@@ -27,9 +27,10 @@ import statistics
 import string
 import time
 from collections import defaultdict
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 import sentry_sdk
 from dotenv import load_dotenv

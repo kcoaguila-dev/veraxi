@@ -7,7 +7,8 @@ production MCP/fact-check/web-RAG callers and evaluation benchmarks share one pa
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from backend.config import get_config
 from backend.mcp_server.tools.query_graph import (
