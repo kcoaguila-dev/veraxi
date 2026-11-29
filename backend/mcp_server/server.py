@@ -471,6 +471,12 @@ AGENT_TOOLS: frozenset[str] = frozenset(
         "mcp_get_ingest_status",
         "mcp_get_database_stats",
         "mcp_fact_check",
+        "mcp_code_symbol",
+        "mcp_code_impact",
+        "mcp_code_overview",
+        "mcp_code_list_files",
+        "mcp_code_read_file",
+        "mcp_vuln_report",
     ]
 )
 

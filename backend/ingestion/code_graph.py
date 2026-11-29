@@ -2498,6 +2498,7 @@ def _write_code_graph_batched(
 ) -> None:
     """Persist nodes and edges in UNWIND batches grouped by label/edge type."""
     from backend.ingestion.graph_write import (
+        ensure_structural_indexes,
         structural_key,
         upsert_structural_edges_batch,
         upsert_structural_nodes_batch,
@@ -2513,6 +2514,13 @@ def _write_code_graph_batched(
         nodes_by_label.setdefault(node.label, []).append(
             {"key": key, "properties": props}
         )
+
+    ensure_structural_indexes(
+        client,
+        labels=tuple(nodes_by_label.keys()),
+        allowed_labels=NODE_LABELS,
+        key_field="code_key",
+    )
 
     total_nodes = sum(len(rows) for rows in nodes_by_label.values())
     written_nodes = 0
@@ -2530,9 +2538,11 @@ def _write_code_graph_batched(
                 "writing_graph", f"Writing graph ({written_nodes}/{total_nodes} nodes)…"
             )
 
-    edges_by_type: dict[str, list[dict[str, Any]]] = {}
+    edges_by_group: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
     for edge in graph.edges:
-        edges_by_type.setdefault(edge.type, []).append(
+        edges_by_group.setdefault(
+            (edge.type, edge.source_label, edge.target_label), []
+        ).append(
             {
                 "from_key": structural_key(
                     tenant_id,
@@ -2547,9 +2557,9 @@ def _write_code_graph_batched(
             }
         )
 
-    total_edges = sum(len(rows) for rows in edges_by_type.values())
+    total_edges = sum(len(rows) for rows in edges_by_group.values())
     written_edges = 0
-    for edge_type, rows in edges_by_type.items():
+    for (edge_type, source_label, target_label), rows in edges_by_group.items():
         upsert_structural_edges_batch(
             client,
             edge_type=edge_type,
@@ -2557,6 +2567,9 @@ def _write_code_graph_batched(
             key_field="code_key",
             rows=rows,
             tenant_id=tenant_id,
+            source_label=source_label,
+            target_label=target_label,
+            allowed_labels=NODE_LABELS,
         )
         written_edges += len(rows)
         if progress_callback is not None and total_edges > 0:

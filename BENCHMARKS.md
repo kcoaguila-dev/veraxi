@@ -118,21 +118,33 @@ PYTHONPATH=. python -m backend.evaluation.benchmark_rag   # full DeepEval suite
 
 ## 4. End-to-End Code Retrieval & Token Efficiency (`code_e2e_benchmark.py`)
 
-Measured offline across **10 multi-file architectural/debugging tasks** on this repository (`258` indexed non-test Python files) using `backend/.venv/bin/python -m backend.evaluation.code_e2e_benchmark`:
+Measured offline across **10 multi-file architectural/debugging tasks** on this repository (`260` indexed non-test Python files) using `backend/.venv/bin/python -m backend.evaluation.code_e2e_benchmark`:
 
 | Strategy | Recall@5 | Symbol Correctness | Avg Latency (ms) | Avg Context Tokens |
 | --- | ---: | ---: | ---: | ---: |
-| `grep_only` (regex scan + full-file read) | 0.8000 | 1.0000 | 12.59 | 16,586 |
-| `vector_ast_chunks` (AST-chunked + identifier-split BM25) | 1.0000 | 1.0000 | 19.95 | 1,248 |
-| `veraxi_full_stack` (`parse_repo` graph + AST chunks) | 0.9500 | 1.0000 | 34.08 | 811 |
+| `grep_only` (regex scan + full-file read) | 0.8000 | 1.0000 | 9.25 | 17,146 |
+| `vector_ast_chunks` (AST-chunked + identifier-split BM25) | 1.0000 | 1.0000 | 19.95 | 1,213 |
+| `veraxi_full_stack` (`parse_repo` graph + AST chunks via RRF) | 1.0000 | 1.0000 | 24.87 | 812 |
 
-- **Token efficiency:** AST-boundary chunking + graph-guided lookup reduces average context tokens from **16,586** (`grep_only`) to **811** (`veraxi_full_stack`, ~20.5× reduction).
+- **Token efficiency:** AST-boundary chunking + graph-guided RRF lookup reduces average context tokens from **17,146** (`grep_only`) to **812** (`veraxi_full_stack`, ~21.1× reduction).
+- **Offline code-graph ablation (`veraxi_code_dataset.json`, 24 cases, `k=5`, TF-IDF dense backend via `run_typed_ablation.py`):**
+  - `vector_only`: Recall@5 `0.378`, Hit rate `0.625`
+  - `hybrid_no_graph`: Recall@5 `0.639`, Hit rate `0.958`
+  - `hybrid_with_graph`: Recall@5 `0.747`, Hit rate `0.958` (`lookup` `1.000`, `multi_hop` `0.677`, `global` `0.562`)
+  - `hybrid_with_graph_rerank`: Recall@5 `0.823`, Hit rate `0.958` (`lookup` `1.000`, `multi_hop` `0.771`, `global` `0.698`)
 - **TypeScript / JavaScript fixture (`ts_code_accuracy.py`):** 13 cases (relative imports, `index.ts` barrel re-exports, `export { a as b }`, `tsconfig.json` path aliases, arrow functions, `this.` / `new Class()` calls, inheritance, same-name collisions, dynamic negative control) — `1.0000` precision, `1.0000` recall.
+- **Dart fixture (`dart_code_accuracy.py`, 17 cases):** `tree-sitter-dart` fallback (`#255`) — `0.8421` precision (`TP 16, FP 3`), `0.6957` recall (`FN 7`), up from `0.0000` baseline (`#253`); `scip_dart` (`ADR-0008` spike) — `0.9565` recall (`22/23`, `0` wrong-target calls).
+- **Go cross-file fixture (`test_ts_go_code_graph.py`):** 4/4 cross-package, same-package cross-file, receiver-method, and struct-instantiation call assertions pass (`3/3` in `test_ts_go_code_graph.py`).
+- **Live Neo4j SCIP smoke test (2026-11-29):**
+  - Initial unindexed run (`scip-python`, `448` files, `31 MB` JSON): `8,236` nodes and `23,860` edges written to live `veraxi-neo4j-1` with `resolution="scip"` in `1,592.31 s` — which uncovered an unlabeled `MATCH (a {code_key: ...})` scan in `upsert_structural_edges_batch` and trailing `()`/`:` in `scip-python` `displayName`s.
+  - After adding per-label `code_key` indexes + labeled edge batching (`graph_write.py` / `code_graph.py`) and normalizing `symbol_display_name` (`scip_ingest.py`): `scip-python` on `backend/retrieval` (`409` nodes, `882` edges) wrote to live `veraxi-neo4j-1` in **`0.80 s`**, and live `symbol_lookup` + `impact_analysis` returned `resolution="scip"`, `confidence="high"`, and `REFERENCES` callers (`0` nodes remaining after cleanup).
 
 **Reproduce:**
 ```bash
 backend/.venv/bin/python -m backend.evaluation.code_e2e_benchmark
+backend/.venv/bin/python -m backend.evaluation.run_typed_ablation --dataset backend/evaluation/veraxi_code_dataset.json --repo-root . --dense-backend tfidf --k 5
 backend/.venv/bin/python -m backend.evaluation.ts_code_accuracy
+backend/.venv/bin/pytest backend/tests/test_ts_go_code_graph.py backend/tests/test_code_e2e_benchmark.py
 ```
 
 ## What we do not claim

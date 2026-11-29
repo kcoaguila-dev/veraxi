@@ -5,18 +5,52 @@
 [![CodeQL](https://github.com/kcoaguila-dev/veraxi/actions/workflows/codeql.yml/badge.svg)](https://github.com/kcoaguila-dev/veraxi/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Veraxi is an evidence-first research workbench built on a **Hybrid GraphRAG** engine: a knowledge graph (Neo4j) combined with dual vector search (Qdrant — MiniLM dense + BM25 sparse by default; SPLADE is available via `SPARSE_EMBEDDING_MODEL_NAME`) and fused via Reciprocal Rank Fusion (RRF).
+**Sovereign, deterministic code intelligence and vulnerability reachability** — built on compiler-grade **SCIP + AST/Tree-sitter code graphs** (Neo4j), **hybrid code-chunk retrieval** (Qdrant dense + identifier-split BM25), and **live LSP sidecar** (`veraxi-runner`), exposed over **MCP**, the **`vx` CLI**, and a **Flutter** workbench.
 
-It gives LLMs autonomous, tool-based access to both relational topology and semantic context over the Model Context Protocol (MCP), so answers to complex multi-hop queries arrive with the sources and graph paths they were built from. An adversarial grounding check (the Skeptic node) scores claims against the retrieved evidence and sends ungrounded claims back for revision. That does not eliminate hallucinations — it makes them detectable and correctable, which is the point. The engine is written in FastAPI/Python and the client is a cross-platform Flutter application.
+### Why Veraxi? (Measured, Not Marketing)
+
+Agentic `grep` burns 15k–85k tokens per multi-file question and cannot prove transitive callers or CVE reachability. Meanwhile, our own 2,062-case prose GraphRAG benchmark showed almost no lift over vector search (`0.7475` vs `0.7457` Recall@K) — so we focused the graph where it actually pays off: **deterministic code and security graphs**:
+
+| Benchmark | Result | Details |
+| --- | --- | --- |
+| **Token efficiency vs `grep`** (`code_e2e_benchmark.py`, 10 tasks) | **812** vs **17,146** avg tokens (**~21.1×** reduction) | `1.0000` Recall@5, `1.0000` symbol correctness |
+| **Code-graph ablation** (`veraxi_code_dataset.json`, 24 cases) | `0.378` (`vector_only`) → **`0.747`** (`+graph`) → **`0.823`** (`+rerank`) | `multi_hop`: `0.292` → `0.771`; `global`: `0.219` → `0.698` |
+| **Resolution provenance** (ADR-0007 / ADR-0008) | `resolution="scip"` (`high` confidence) vs `heuristic` (`low`) | Never silently treats a heuristic miss as "not reachable" |
+
+Full tables, fixtures, and negative results live in **[BENCHMARKS.md](BENCHMARKS.md)**.
 
 ## 🌐 Live Demo & Endpoints
 - **Frontend (Flutter Web):** [https://veraxi.me](https://veraxi.me)
-- **Backend API (FastAPI):** Google Cloud Run
+- **Backend API (FastAPI):** Self-Hosted Docker + Caddy (`https://api.veraxi.me`)
 - **Interactive Documentation:** `http://localhost:8000/docs`
 
 ![Veraxi UI](docs/images/demo.png)
 
-## 🛠 Quickstart (Local Development)
+## ⚡ 3-Minute MCP & CLI Onboarding
+
+Connect Veraxi's deterministic code graph directly to **Claude Code, Cursor, or Antigravity** (or run standalone via `vx`):
+
+```bash
+# 1. Install the zero-dependency vx CLI
+curl -fsSL https://raw.githubusercontent.com/kcoaguila-dev/veraxi/main/install.sh | bash
+
+# 2. Index a repository (Tree-sitter/AST, or compiler-grade SCIP with --generate-scip)
+vx xray index /path/to/repo --generate-scip
+
+# 3. Query symbol callers, blast radius, and reachable CVEs
+vx xray impact merge_rank
+vx vuln report /path/to/repo --reachability
+
+# 4. Inspect MCP endpoint & wire into your coding agent
+vx doctor
+```
+
+**Editions & Pricing (Predictable, No Per-PR Seat Traps):**
+- **Community / Self-Hosted (MIT, Free, BYOK):** Full Docker stack (`make up`), `vx` CLI, MCP server (`/mcp` / `/sse`), SCIP + AST code graphs, and local Ollama/vLLM or your own API keys.
+- **Team / Pro (Hosted or Self-Hosted License):** Flat team/repo tier with managed GitHub App read-only sync ([ADR-0006](docs/adr/0006-github-app-selected-repos-integration.md)), shared multi-tenant workspaces, and team security reachability triage.
+- **Enterprise / Sovereign (Custom):** Air-gapped deployment, SSO/RBAC, audit logs, and SBOM/provenance compliance.
+
+## 🛠 Quickstart (Self-Hosted Docker)
 
 You can run the entire storage stack locally for free via Docker and connect to free cloud LLM models (Gemini, Groq) or local models (Ollama).
 

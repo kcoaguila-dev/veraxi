@@ -290,6 +290,25 @@ def upsert_structural_nodes_batch(
         client.execute_write(query, {"rows": rows[i : i + chunk_size]})
 
 
+def ensure_structural_indexes(
+    client: Any,
+    *,
+    labels: tuple[str, ...],
+    allowed_labels: tuple[str, ...],
+    key_field: str,
+) -> None:
+    """Create idempotent range indexes on ``(label, key_field)`` for batch MATCH/MERGE."""
+    if key_field not in _STRUCTURAL_KEY_FIELDS:
+        raise ValueError(f"Unsupported structural key field: {key_field}")
+    for label in labels:
+        if label not in allowed_labels:
+            raise ValueError(f"Unsupported structural node label: {label}")
+        client.execute_write(
+            f"CREATE INDEX IF NOT EXISTS FOR (n:{label}) ON (n.{key_field})",
+            {},
+        )
+
+
 def upsert_structural_edges_batch(
     client: Any,
     *,
@@ -299,18 +318,31 @@ def upsert_structural_edges_batch(
     rows: list[dict[str, Any]],
     tenant_id: str,
     chunk_size: int = 500,
+    source_label: str | None = None,
+    target_label: str | None = None,
+    allowed_labels: tuple[str, ...] | None = None,
 ) -> None:
     """Batch-MERGE directed structural edges of one whitelisted type via UNWIND."""
     if edge_type not in allowed_edge_types:
         raise ValueError(f"Unsupported structural edge type: {edge_type}")
     if key_field not in _STRUCTURAL_KEY_FIELDS:
         raise ValueError(f"Unsupported structural key field: {key_field}")
+    if source_label is not None or target_label is not None:
+        if not source_label or not target_label or allowed_labels is None:
+            raise ValueError("source_label, target_label, and allowed_labels must be provided together")
+        if source_label not in allowed_labels or target_label not in allowed_labels:
+            raise ValueError(f"Unsupported structural node label: {source_label}/{target_label}")
+        src_clause = f":{source_label}"
+        dst_clause = f":{target_label}"
+    else:
+        src_clause = ""
+        dst_clause = ""
     if not rows:
         return
     query = f"""
     UNWIND $rows AS row
-    MATCH (a {{{key_field}: row.from_key}})
-    MATCH (b {{{key_field}: row.to_key}})
+    MATCH (a{src_clause} {{{key_field}: row.from_key}})
+    MATCH (b{dst_clause} {{{key_field}: row.to_key}})
     MERGE (a)-[r:{edge_type}]->(b)
     SET r.tenant_id = $tenant_id
     """
