@@ -13,7 +13,13 @@ import os
 import re
 from typing import Any, cast
 
-from deepeval.models.base_model import DeepEvalBaseLLM
+try:
+    from deepeval.models.base_model import DeepEvalBaseLLM
+except ImportError:  # pragma: no cover - optional eval dependency in slim CI
+
+    class DeepEvalBaseLLM:  # type: ignore[no-redef]
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
 from openai import AsyncOpenAI, OpenAI
 from pydantic import BaseModel
 
