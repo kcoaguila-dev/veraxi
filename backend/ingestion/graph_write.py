@@ -290,6 +290,9 @@ def upsert_structural_nodes_batch(
         client.execute_write(query, {"rows": rows[i : i + chunk_size]})
 
 
+_ENSURED_STRUCTURAL_INDEXES: set[tuple[int, str, str]] = set()
+
+
 def ensure_structural_indexes(
     client: Any,
     *,
@@ -303,10 +306,22 @@ def ensure_structural_indexes(
     for label in labels:
         if label not in allowed_labels:
             raise ValueError(f"Unsupported structural node label: {label}")
-        client.execute_write(
-            f"CREATE INDEX IF NOT EXISTS FOR (n:{label}) ON (n.{key_field})",
-            {},
-        )
+    driver = getattr(client, "driver", None)
+    if driver is None:
+        return
+    missing = [
+        label
+        for label in labels
+        if (id(driver), label, key_field) not in _ENSURED_STRUCTURAL_INDEXES
+    ]
+    if not missing:
+        return
+    with driver.session() as session:
+        for label in missing:
+            session.run(
+                f"CREATE INDEX IF NOT EXISTS FOR (n:{label}) ON (n.{key_field})"
+            )
+            _ENSURED_STRUCTURAL_INDEXES.add((id(driver), label, key_field))
 
 
 def upsert_structural_edges_batch(
