@@ -183,15 +183,15 @@ def mcp_code_overview(path_prefix: str = "") -> str:
 
 @mcp_server.tool(
     name="mcp_code_list_files",
-    description="List files and directories in an indexed repository (includes README.md, docs, configs, and source files).",
+    description="List files and directories in an indexed repository (includes README.md, docs, configs, and source files). Omit `repo` when a single repo is indexed.",
 )
 async def mcp_code_list_files(
-    repo: str, path: str = "", pattern: str = "", limit: int = 80
+    repo: str = "", path: str = "", pattern: str = "", limit: int = 80
 ) -> str:
     return await _adispatch(
         "mcp_code_list_files",
         {
-            "repo": repo,
+            "repo": repo or None,
             "path": path,
             "pattern": pattern or None,
             "limit": limit,
@@ -201,18 +201,18 @@ async def mcp_code_list_files(
 
 @mcp_server.tool(
     name="mcp_code_read_file",
-    description="Read a UTF-8 text file from an indexed repository with 1-based line numbers.",
+    description="Read a UTF-8 text file from an indexed repository with 1-based line numbers. Omit `repo` when a single repo is indexed.",
 )
 async def mcp_code_read_file(
-    repo: str,
     path: str,
+    repo: str = "",
     start_line: int | None = None,
     end_line: int | None = None,
 ) -> str:
     return await _adispatch(
         "mcp_code_read_file",
         {
-            "repo": repo,
+            "repo": repo or None,
             "path": path,
             "start_line": start_line,
             "end_line": end_line,

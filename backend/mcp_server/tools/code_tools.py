@@ -243,6 +243,29 @@ def code_overview(
         }
 
 
+def _resolve_repo_for_tenant(
+    tenant_id: str, repo: str | None
+) -> tuple[str | None, str | None]:
+    """Return explicit ``repo`` or auto-select when the tenant has exactly one indexed repo."""
+    cleaned = (repo or "").strip()
+    if cleaned:
+        return cleaned, None
+    from backend.retrieval.code_queries import list_indexed_repos
+
+    try:
+        repos = list_indexed_repos(tenant_id=tenant_id)
+    except Exception as exc:
+        sentry_sdk.capture_exception(exc)
+        logger.warning("Failed to list indexed repos for %s: %s", tenant_id, exc)
+        return None, "No active repository specified."
+    keys = [str(r["repo_key"]) for r in repos if r.get("repo_key")]
+    if len(keys) == 1:
+        return keys[0], None
+    if len(keys) > 1:
+        return None, f"Multiple repositories indexed; pass `repo` (available: {', '.join(keys)})."
+    return None, "No active repository specified."
+
+
 async def code_list_files(
     path: str = "",
     *,
@@ -254,18 +277,19 @@ async def code_list_files(
     """List files/directories in a tenant-accessible repository."""
     from backend.services.repo_files import RepoFileError, list_repo_entries
 
-    if not repo:
-        return {"path": path, "entries": [], "error": "No active repository specified."}
+    resolved_repo, err = _resolve_repo_for_tenant(tenant_id, repo)
+    if not resolved_repo:
+        return {"path": path, "entries": [], "error": err}
     try:
         return await list_repo_entries(
-            tenant_id, repo, path=path, pattern=pattern, limit=limit
+            tenant_id, resolved_repo, path=path, pattern=pattern, limit=limit
         )
     except RepoFileError as exc:
-        return {"repo_key": repo, "path": path, "entries": [], "error": exc.detail}
+        return {"repo_key": resolved_repo, "path": path, "entries": [], "error": exc.detail}
     except Exception as exc:
         sentry_sdk.capture_exception(exc)
-        logger.error("code_list_files failed for %s: %s", repo, exc)
-        return {"repo_key": repo, "path": path, "entries": [], "error": str(exc)}
+        logger.error("code_list_files failed for %s: %s", resolved_repo, exc)
+        return {"repo_key": resolved_repo, "path": path, "entries": [], "error": str(exc)}
 
 
 async def code_read_file(
@@ -284,20 +308,21 @@ async def code_read_file(
         read_repo_file,
     )
 
-    if not repo:
-        return {"path": path, "error": "No active repository specified."}
+    resolved_repo, err = _resolve_repo_for_tenant(tenant_id, repo)
+    if not resolved_repo:
+        return {"path": path, "error": err}
     try:
         return await read_repo_file(
             tenant_id,
-            repo,
+            resolved_repo,
             path,
             start_line=start_line,
             end_line=end_line,
             max_chars=max_chars if max_chars is not None else DEFAULT_READ_MAX_CHARS,
         )
     except RepoFileError as exc:
-        return {"repo_key": repo, "path": path, "error": exc.detail}
+        return {"repo_key": resolved_repo, "path": path, "error": exc.detail}
     except Exception as exc:
         sentry_sdk.capture_exception(exc)
-        logger.error("code_read_file failed for %s/%s: %s", repo, path, exc)
-        return {"repo_key": repo, "path": path, "error": str(exc)}
+        logger.error("code_read_file failed for %s/%s: %s", resolved_repo, path, exc)
+        return {"repo_key": resolved_repo, "path": path, "error": str(exc)}
