@@ -27,7 +27,7 @@ import statistics
 import string
 import time
 from collections import defaultdict
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -556,7 +556,11 @@ async def run_judge_stage(
 
                 f1 = round(_token_f1(answer, ans_row["expected_answer"]), 4)
                 grounding = evaluate_deterministic_grounding(answer, ctx_text)
-                de_scores = {"correctness": None, "faithfulness": None, "relevancy": None}
+                de_scores: dict[str, float | None] = {
+                    "correctness": None,
+                    "faithfulness": None,
+                    "relevancy": None,
+                }
                 if use_deepeval and judge_model is not None:
                     de_scores = await _score_deepeval_strategy(
                         lambda: _build_deepeval_metrics(judge_model),
@@ -587,7 +591,7 @@ async def run_judge_stage(
     return completed
 
 
-def _mean_or_none(values: list[float | int | None]) -> float | None:
+def _mean_or_none(values: Sequence[float | int | None]) -> float | None:
     clean = [float(v) for v in values if v is not None]
     return round(statistics.mean(clean), 4) if clean else None
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import os
 import re
-from typing import Any
+from typing import Any, cast
 
 from deepeval.models.base_model import DeepEvalBaseLLM
 from openai import AsyncOpenAI, OpenAI
@@ -90,7 +90,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
     def generate(
         self, prompt: str, schema: type[BaseModel] | None = None
     ) -> BaseModel | str:
-        messages = [{"role": "user", "content": prompt}]
+        messages: Any = [{"role": "user", "content": prompt}]
         if schema is None:
             response = self.client.chat.completions.create(
                 model=self.model_name,
@@ -103,7 +103,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
             response = self.client.chat.completions.create(
                 model=self.model_name,
                 messages=messages,
-                response_format=_schema_response_format(schema),
+                response_format=cast(Any, _schema_response_format(schema)),
                 temperature=0.0,
             )
         except Exception as exc:
@@ -111,7 +111,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
             response = self.client.chat.completions.create(
                 model=self.model_name,
                 messages=messages,
-                response_format={"type": "json_object"},
+                response_format=cast(Any, {"type": "json_object"}),
                 temperature=0.0,
             )
         return _parse_schema_output(response.choices[0].message.content or "", schema)
@@ -119,7 +119,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
     async def a_generate(
         self, prompt: str, schema: type[BaseModel] | None = None
     ) -> BaseModel | str:
-        messages = [{"role": "user", "content": prompt}]
+        messages: Any = [{"role": "user", "content": prompt}]
         if schema is None:
             response = await self.async_client.chat.completions.create(
                 model=self.model_name,
@@ -132,7 +132,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
             response = await self.async_client.chat.completions.create(
                 model=self.model_name,
                 messages=messages,
-                response_format=_schema_response_format(schema),
+                response_format=cast(Any, _schema_response_format(schema)),
                 temperature=0.0,
             )
         except Exception as exc:
@@ -140,7 +140,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
             response = await self.async_client.chat.completions.create(
                 model=self.model_name,
                 messages=messages,
-                response_format={"type": "json_object"},
+                response_format=cast(Any, {"type": "json_object"}),
                 temperature=0.0,
             )
         return _parse_schema_output(response.choices[0].message.content or "", schema)
