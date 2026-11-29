@@ -880,3 +880,130 @@ def test_handle_run_community_detection_passes_tenant_id(mock_rcd):
     res = _handle_run_community_detection({"min_size": 3}, tenant_id="my-tenant")
     assert len(res) == 1
     mock_rcd.assert_called_once_with(3, tenant_id="my-tenant")
+
+
+def test_neo4j_ensure_entity_constraint_creates_tenant_id_index():
+    from unittest.mock import MagicMock
+
+    from backend.storage.neo4j_client import _ENSURED_LABELS_CACHE, Neo4jStorageClient
+
+    _ENSURED_LABELS_CACHE.clear()
+    mock_driver = MagicMock()
+    mock_session = MagicMock()
+    mock_driver.session.return_value.__enter__.return_value = mock_session
+
+    with patch("backend.storage.neo4j_client.GraphDatabase.driver", return_value=mock_driver):
+        client = Neo4jStorageClient(uri="bolt://localhost:7687", user="neo4j", password="pw")
+        client.ensure_entity_constraint("Entity")
+
+    executed_cypher = [call.args[0] for call in mock_session.run.call_args_list]
+    assert any("ON (n.tenant_id, n.id)" in q for q in executed_cypher)
+
+
+@patch("backend.mcp_server.tools.query_graph.get_config")
+@patch("backend.mcp_server.tools.query_graph.Neo4jStorageClient")
+def test_query_graph_by_node_ids_parameterized_and_scoped(mock_neo4j_cls, mock_get_config):
+    from backend.mcp_server.tools.query_graph import query_graph_by_node_ids
+
+    mock_neo4j = mock_neo4j_cls.from_config.return_value
+    mock_neo4j.execute_read.return_value = [
+        {
+            "id": "node-2",
+            "source_entity": "BRCA1",
+            "qdrant_point_id": "q-2",
+            "labels": ["Gene"],
+            "props": {"name": "TP53"},
+            "relation_type": "INTERACTS_WITH",
+            "path_node_names": ["BRCA1", "TP53"],
+            "path_rel_types": ["INTERACTS_WITH"],
+            "min_hops": 1,
+        }
+    ]
+
+    with patch("backend.mcp_server.tools.query_graph._hydrate_graph_hits_from_qdrant"):
+        hits = query_graph_by_node_ids(
+            node_ids=["node-1", "node-1", ""] + [f"extra-{i}" for i in range(15)],
+            max_hops=2,
+            tenant_id="t1",
+            source_scope={"repo_keys": ["org/repo"]},
+        )
+
+    assert len(hits) == 1
+    assert hits[0].id == "q-2"
+    assert hits[0].payload["graph_path"] == [
+        {"node": "BRCA1", "relation": "INTERACTS_WITH"},
+        {"node": "TP53", "relation": None},
+    ]
+    cypher, params = mock_neo4j.execute_read.call_args[0]
+    assert "MATCH (start:Entity)" in cypher
+    assert "start.tenant_id = $tenant_id" in cypher
+    assert "start.id IN $seed_node_ids" in cypher
+    assert "LIMIT 10" in cypher
+    assert "ORDER BY min_hops ASC, min_noisy_hops ASC" in cypher
+    assert len(params["seed_node_ids"]) == 10
+    assert params["seed_node_ids"][0] == "node-1"
+    assert params["tenant_id"] == "t1"
+    assert params["repo_keys"] == ["org/repo"]
+
+
+def test_seed_graph_hits_prefers_neo4j_node_ids_over_entity_names():
+    from backend.mcp_server.tools.query_graph import seed_graph_hits_from_vectors
+
+    v_hits = [
+        VectorHit(
+            id="v1",
+            score=0.95,
+            payload={
+                "text": "BRCA1 and TP53",
+                "neo4j_node_ids": ["n-1", "n-2"],
+                "entity_names": ["BRCA1"],
+            },
+        )
+    ]
+
+    with (
+        patch("backend.mcp_server.tools.query_graph.query_graph_by_node_ids") as mock_by_ids,
+        patch("backend.mcp_server.tools.query_graph.query_graph") as mock_by_name,
+    ):
+        mock_by_ids.return_value = [GraphHit(id="g-from-id", payload={"name": "TP53"})]
+        hits = seed_graph_hits_from_vectors(
+            v_hits=v_hits,
+            query_text="BRCA1 mutation",
+            max_hops=2,
+            tenant_id="t1",
+        )
+
+    assert [h.id for h in hits] == ["g-from-id"]
+    mock_by_ids.assert_called_once()
+    assert mock_by_ids.call_args.kwargs["node_ids"] == ["n-1", "n-2"]
+    mock_by_name.assert_not_called()
+
+
+def test_hybrid_retrieve_oversamples_and_passes_query_text():
+    from backend.mcp_server.tools.hybrid_retrieve import hybrid_retrieve
+
+    with (
+        patch("backend.mcp_server.tools.hybrid_retrieve.search_vectors") as mock_sv,
+        patch("backend.mcp_server.tools.hybrid_retrieve.seed_graph_hits_from_vectors") as mock_seed,
+        patch("backend.mcp_server.tools.hybrid_retrieve.merge_rank") as mock_mr,
+    ):
+        mock_sv.return_value = [VectorHit(id="v1", score=0.9, payload={"text": "chunk 1"})]
+        mock_seed.return_value = [GraphHit(id="g1", payload={"name": "Entity"})]
+        mock_mr.return_value = []
+
+        hybrid_retrieve(
+            query_text="What causes BRCA1?",
+            limit=5,
+            tenant_id="t1",
+            rerank=True,
+        )
+
+    mock_sv.assert_called_once_with(
+        query_text="What causes BRCA1?",
+        limit=15,
+        tenant_id="t1",
+    )
+    mock_mr.assert_called_once()
+    assert mock_mr.call_args.kwargs["limit"] == 5
+    assert mock_mr.call_args.kwargs["query_text"] == "What causes BRCA1?"
+    assert mock_mr.call_args.kwargs["rerank"] is True

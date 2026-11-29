@@ -99,6 +99,16 @@ REGISTERED_TOOLS = [
                     "type": "boolean",
                     "description": "Optional runtime override to enable or disable CPU ONNX cross-encoder reranking on top candidates. If omitted, uses server setting.",
                 },
+                "vector_weight": {
+                    "type": "number",
+                    "default": 1.0,
+                    "description": "Optional non-negative RRF weight for vector hits.",
+                },
+                "graph_weight": {
+                    "type": "number",
+                    "default": 1.0,
+                    "description": "Optional non-negative RRF weight for graph hits. Set to 0.0 to disable graph fusion.",
+                },
             },
             "required": ["query_text"],
         },

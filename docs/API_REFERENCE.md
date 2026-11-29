@@ -201,11 +201,21 @@ Tools allow the Host AI to take actions within the Veraxi ecosystem.
     "max_hops": {
       "type": "integer",
       "default": 2
+    },
+    "rerank": {
+      "type": "boolean"
+    },
+    "vector_weight": {
+      "type": "number",
+      "default": 1.0
+    },
+    "graph_weight": {
+      "type": "number",
+      "default": 1.0
     }
   },
   "required": [
-    "query_text",
-    "entity_name"
+    "query_text"
   ]
 }
 ```

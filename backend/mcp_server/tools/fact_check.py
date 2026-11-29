@@ -12,10 +12,7 @@ from backend.evaluation.lexical import (
     stem_word,
 )
 from backend.ingestion.document_parser import extract_verbatim_quote
-from backend.mcp_server.tools.query_graph import (
-    query_graph,
-    seed_graph_hits_from_vectors,
-)
+from backend.mcp_server.tools.query_graph import query_graph
 from backend.mcp_server.tools.search_vectors import search_vectors
 from backend.retrieval.merge_rank import merge_rank
 
@@ -49,19 +46,18 @@ def _compute_fallback_grounding(
 
 
 def _retrieve_fact_check_hits(claim: str, top_k: int, tenant_id: str) -> list[Any]:
-    """Retrieve fused vector and graph hits for the claim."""
-    v_hits = search_vectors(query_text=claim[:400], limit=top_k, tenant_id=tenant_id)
-    g_hits = seed_graph_hits_from_vectors(
-        v_hits=v_hits,
+    """Retrieve fused vector and graph hits for the claim via shared hybrid_retrieve."""
+    from backend.mcp_server.tools.hybrid_retrieve import hybrid_retrieve
+
+    return hybrid_retrieve(
         query_text=claim[:400],
+        limit=top_k,
         max_hops=2,
         tenant_id=tenant_id,
-        max_seeds=3,
+        search_vectors_fn=search_vectors,
         query_graph_fn=query_graph,
+        merge_rank_fn=merge_rank,
     )
-    if g_hits:
-        return merge_rank(v_hits, g_hits, limit=top_k, query_text=claim[:400])
-    return v_hits
 
 
 def _extract_evidence_from_hits(

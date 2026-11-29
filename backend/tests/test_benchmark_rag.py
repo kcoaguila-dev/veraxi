@@ -281,3 +281,157 @@ def test_retrieve_generate_judge_resume_idempotency(tmp_path: Path):
     assert "lookup" in md
     assert "multi_hop" in md
     assert "hybrid_with_graph" in md
+
+
+def test_retrieve_case_runs_four_unconfounded_arms_and_formats_unhydrated_graph_hits():
+    from backend.evaluation.benchmark_rag import STRATEGIES, _retrieve_case
+
+    assert STRATEGIES == (
+        "vector_only",
+        "vector_only_rerank",
+        "hybrid_with_graph",
+        "hybrid_with_graph_rerank",
+    )
+
+    class _FakeHit:
+        def __init__(self, hid: str, payload: dict, score: float = 0.9):
+            self.id = hid
+            self.score = score
+            self.payload = payload
+
+    def fake_search_vectors(query_text: str, limit: int = 5, tenant_id: str = "benchmark"):
+        return [
+            _FakeHit("v1", {"text": "BRCA1 increases breast cancer risk."}, score=0.95),
+            _FakeHit("v2", {"text": "Unrelated filler chunk."}, score=0.80),
+        ][:limit]
+
+    def fake_query_graph(entity_name: str, max_hops: int = 2, tenant_id: str = "benchmark"):
+        return [
+            _FakeHit(
+                "neo4j:node-1",
+                {
+                    "name": "BRCA1",
+                    "labels": ["Gene"],
+                    "relation_type": "ASSOCIATED_WITH",
+                    "source_entity": "Breast Cancer",
+                },
+            )
+        ]
+
+    mock_encoder = MagicMock()
+    mock_encoder.rerank.side_effect = lambda query, documents: [
+        1.0 if "BRCA1" in doc else 0.1 for doc in documents
+    ]
+
+    with patch("backend.retrieval.merge_rank._get_cross_encoder", return_value=mock_encoder):
+        row = _retrieve_case(
+            case_id="c-0",
+            item={
+                "query": "What does BRCA1 increase?",
+                "question_type": "lookup",
+                "expected_answer": "Breast cancer risk.",
+                "evidence": ["BRCA1 increases breast cancer risk."],
+            },
+            tenant_id="benchmark",
+            top_k=2,
+            search_vectors_fn=fake_search_vectors,
+            query_graph_fn=fake_query_graph,
+            graph_weight=0.5,
+        )
+
+    assert set(row["strategies"].keys()) == set(STRATEGIES)
+    for strat in STRATEGIES:
+        contexts = row["strategies"][strat]["contexts"]
+        assert all(ctx.strip() for ctx in contexts)
+    assert any("BRCA1" in ctx for ctx in row["strategies"]["hybrid_with_graph"]["contexts"])
+
+
+def test_format_hit_context_renders_structured_graph_path_and_strategies_filter(tmp_path: Path):
+    from backend.evaluation.benchmark_rag import (
+        _format_hit_context,
+        _parse_strategies_arg,
+        aggregate_results,
+        render_benchmark_markdown,
+        run_generate_stage,
+        run_judge_stage,
+    )
+    from backend.retrieval.merge_rank import MergedResult
+
+    hit = MergedResult(
+        id="h1",
+        fused_score=0.5,
+        sources=["graph", "vector"],
+        payload={
+            "text": "BRCA1 interacts with TP53.",
+            "graph_path": [
+                {"node": "BRCA1", "relation": "INTERACTS_WITH"},
+                {"node": "TP53", "relation": None},
+            ],
+        },
+    )
+    ctx = _format_hit_context(hit)
+    assert "BRCA1 -[INTERACTS_WITH]-> TP53" in ctx
+    assert "{'node':" not in ctx
+
+    selected = _parse_strategies_arg("vector_only_rerank,hybrid_with_graph_rerank")
+    assert selected == ("vector_only_rerank", "hybrid_with_graph_rerank")
+
+    retrievals = {
+        "c-0": {
+            "case_id": "c-0",
+            "question_type": "lookup",
+            "query": "Q?",
+            "expected_answer": "A.",
+            "strategies": {
+                s: {
+                    "contexts": ["ctx"],
+                    "context_text": "ctx",
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "hit": True,
+                    "latency_ms": 1.0,
+                    "context_tokens": 1,
+                }
+                for s in (
+                    "vector_only",
+                    "vector_only_rerank",
+                    "hybrid_with_graph",
+                    "hybrid_with_graph_rerank",
+                )
+            },
+        }
+    }
+
+    import asyncio
+
+    async def fake_gen(q: str, c: str) -> str:
+        return "A."
+
+    answers = asyncio.run(
+        run_generate_stage(
+            retrievals=retrievals,
+            checkpoint_path=tmp_path / "answers.jsonl",
+            resume=False,
+            generate_fn=fake_gen,
+            strategies=selected,
+        )
+    )
+    assert set(answers["c-0"]["strategies"].keys()) == set(selected)
+
+    scores = asyncio.run(
+        run_judge_stage(
+            answers=answers,
+            checkpoint_path=tmp_path / "scores.jsonl",
+            resume=False,
+            judge_mode="deterministic",
+            strategies=selected,
+        )
+    )
+    assert set(scores["c-0"]["strategies"].keys()) == set(selected)
+
+    summary = aggregate_results(retrievals, scores, strategies=selected)
+    assert set(summary["overall"].keys()) == set(selected)
+    md = render_benchmark_markdown(summary, strategies=selected)
+    assert "vector_only_rerank" in md
+    assert "hybrid_with_graph_rerank" in md
+    assert "`vector_only`" not in md

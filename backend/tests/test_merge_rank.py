@@ -366,3 +366,89 @@ def test_rerank_with_cross_encoder_caps_window_and_preserves_tail():
     assert [r.id for r in results[RERANK_WINDOW_CAP:]] == [
         f"doc-{i:02d}" for i in range(RERANK_WINDOW_CAP, total)
     ]
+
+
+def test_merge_rank_respects_vector_and_graph_weights():
+    vector_hits = [VectorHit(id="v1", score=0.9, payload={"text": "vector"})]
+    graph_hits = [GraphHit(id="g1", payload={"name": "graph"})]
+
+    res_weighted = merge_rank(
+        vector_hits,
+        graph_hits,
+        k=60,
+        vector_weight=1.0,
+        graph_weight=0.5,
+    )
+    assert [r.id for r in res_weighted] == ["v1", "g1"]
+    assert res_weighted[0].fused_score == 1.0 / 61.0
+    assert res_weighted[1].fused_score == 0.5 / 61.0
+
+    # graph_weight=0.0 disables graph contribution cleanly (reverse state)
+    res_zero_graph = merge_rank(
+        vector_hits,
+        graph_hits,
+        k=60,
+        vector_weight=1.0,
+        graph_weight=0.0,
+    )
+    assert [r.id for r in res_zero_graph] == ["v1"]
+
+
+def test_merge_rank_rejects_negative_weights():
+    import pytest
+
+    with pytest.raises(ValueError, match="non-negative"):
+        merge_rank([], [], vector_weight=-0.1)
+
+    with pytest.raises(ValueError, match="non-negative"):
+        merge_rank([], [], graph_weight=-1.0)
+
+
+def test_merge_rank_reranks_oversampled_pool_down_to_limit():
+    from unittest.mock import MagicMock, patch
+
+    vector_hits = [
+        VectorHit(id=f"v{i}", score=0.9 - i * 0.01, payload={"text": f"Vector doc {i}"})
+        for i in range(12)
+    ]
+    graph_hits = [
+        GraphHit(id="g-best", payload={"text": "Exact BRCA1 mechanism from graph"})
+    ]
+
+    mock_encoder = MagicMock()
+    # Give g-best the highest cross-encoder score regardless of RRF order
+    mock_encoder.rerank.side_effect = lambda query, documents: [
+        5.0 if "BRCA1" in doc else 0.05 for doc in documents
+    ]
+
+    with patch("backend.retrieval.merge_rank._get_cross_encoder", return_value=mock_encoder):
+        results = merge_rank(
+            vector_hits,
+            graph_hits,
+            limit=5,
+            query_text="BRCA1 mechanism",
+            rerank=True,
+        )
+
+    assert len(results) == 5
+    assert results[0].id == "g-best"
+
+
+def test_format_reranker_document_renders_structured_graph_path_cleanly():
+    from backend.retrieval.merge_rank import MergedResult, _format_reranker_document
+
+    item = MergedResult(
+        id="n1",
+        fused_score=0.5,
+        sources=["graph"],
+        payload={
+            "name": "TP53",
+            "graph_path": [
+                {"node": "BRCA1", "relation": "INTERACTS_WITH"},
+                {"node": "TP53", "relation": None},
+            ],
+        },
+    )
+    rendered = _format_reranker_document(item)
+    assert "BRCA1 -[INTERACTS_WITH]-> TP53" in rendered
+    assert "{'node':" not in rendered

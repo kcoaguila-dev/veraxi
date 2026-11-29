@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 import logging
 import threading
 
+from backend.retrieval.provenance import format_graph_path
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_RRF_K = 60
@@ -117,7 +119,7 @@ def _format_reranker_document(item: MergedResult) -> str:
     rel_type = item.payload.get("relation_type")
     if rel_type:
         parts.append(f"relation: {rel_type}")
-    graph_path = item.payload.get("graph_path")
+    graph_path = format_graph_path(item.payload.get("graph_path"))
     if graph_path:
         parts.append(f"graph_path: {graph_path}")
     description = item.payload.get("description")
@@ -218,6 +220,8 @@ def merge_rank(
     limit: int | None = None,
     query_text: str | None = None,
     rerank: bool | None = None,
+    vector_weight: float = 1.0,
+    graph_weight: float = 1.0,
 ) -> list[MergedResult]:
     """Fuse vector search results and graph traversal results via RRF.
 
@@ -240,22 +244,30 @@ def merge_rank(
         query_text: optional query string used for cross-encoder reranking.
         rerank: whether to apply ONNX cross-encoder reranking on top candidates.
                 If None, defaults to config.reranker_enabled when query_text is given.
+        vector_weight: non-negative RRF multiplier for vector hits (default 1.0).
+        graph_weight: non-negative RRF multiplier for graph hits (default 1.0).
+                      Setting 0.0 disables graph contribution cleanly.
 
     Returns:
         Fused, deduplicated results sorted by fused_score descending.
     """
+    if vector_weight < 0 or graph_weight < 0:
+        raise ValueError("vector_weight and graph_weight must be non-negative")
+
     fused_scores: dict[str, float] = {}
     payloads: dict[str, dict] = {}
     sources: dict[str, set[str]] = {}
 
-    def _accumulate(hits, source_name: str) -> None:
+    def _accumulate(hits, source_name: str, weight: float) -> None:
+        if weight <= 0.0:
+            return
         for rank, hit in enumerate(hits, start=1):
-            fused_scores[hit.id] = fused_scores.get(hit.id, 0.0) + 1.0 / (k + rank)
+            fused_scores[hit.id] = fused_scores.get(hit.id, 0.0) + weight / (k + rank)
             payloads.setdefault(hit.id, hit.payload)
             sources.setdefault(hit.id, set()).add(source_name)
 
-    _accumulate(vector_hits, "vector")
-    _accumulate(graph_hits, "graph")
+    _accumulate(vector_hits, "vector", vector_weight)
+    _accumulate(graph_hits, "graph", graph_weight)
 
     merged = [
         MergedResult(
