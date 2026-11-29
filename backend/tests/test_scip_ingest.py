@@ -539,3 +539,11 @@ class TestRepoKeyPartition:
         )
         assert ast_result["resolution"] == "heuristic"
         assert ast_result["confidence"] == "low"
+
+
+def test_symbol_display_name_normalizes_scip_punctuation():
+    from backend.ingestion.scip_ingest import symbol_display_name
+
+    assert symbol_display_name("scip-python python pkg 0.1 a/foo().", "foo()") == "foo"
+    assert symbol_display_name("scip-python python pkg 0.1 a/C#__init__:", "__init__:") == "__init__"
+    assert symbol_display_name("scip-python python pkg 0.1 a/mod/bar().", "mod.bar()") == "bar"

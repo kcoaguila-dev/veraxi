@@ -249,9 +249,12 @@ def descriptor_path(symbol: str) -> str:
 
 
 def symbol_display_name(symbol: str, fallback: str = "") -> str:
-    """Best-effort human name for a SCIP symbol (display_name wins)."""
+    """Best-effort human name for a SCIP symbol (display_name wins, normalized)."""
     if fallback:
-        return str(fallback)
+        cleaned = str(fallback).strip().rstrip("()./:#[]")
+        if cleaned:
+            tokens = [t for t in _NAME_SPLIT_RE.split(cleaned) if t]
+            return tokens[-1] if tokens else cleaned
     path = descriptor_path(symbol)
     tokens = [t for t in _NAME_SPLIT_RE.split(path) if t and t not in ("()", "[]")]
     return tokens[-1] if tokens else path or str(symbol)

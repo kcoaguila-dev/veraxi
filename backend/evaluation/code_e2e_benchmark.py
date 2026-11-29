@@ -206,11 +206,18 @@ def _run_veraxi_full_stack(
             if src and src.path and src.path not in graph_files:
                 graph_files.append(src.path)
 
-    # 2. Hybrid AST chunk retrieval
-    chunk_hits = _score_bm25_chunks(task.query, corpus, idf, top_k=3)
-    combined_files = list(dict.fromkeys([*graph_files, *(rel for rel, _ in chunk_hits)]))[:5]
+    # 2. Hybrid AST chunk retrieval + RRF fusion with graph hits
+    chunk_hits = _score_bm25_chunks(task.query, corpus, idf, top_k=5)
+    rrf_scores: dict[str, float] = {}
+    for rank, rel in enumerate(graph_files, start=1):
+        rrf_scores[rel] = rrf_scores.get(rel, 0.0) + 1.0 / (60 + rank)
+    chunk_files = list(dict.fromkeys(rel for rel, _ in chunk_hits))
+    for rank, rel in enumerate(chunk_files, start=1):
+        rrf_scores[rel] = rrf_scores.get(rel, 0.0) + 1.0 / (60 + rank)
+    combined_files = sorted(rrf_scores, key=lambda r: rrf_scores[r], reverse=True)[:5]
+    top_chunks = [(rel, chunk) for rel, chunk in chunk_hits if rel in set(combined_files)][:3]
     graph_summary = "\n".join(f"{n.qualified_name} ({n.path}:{n.line})" for n in matching_nodes[:5])
-    chunk_text_joined = "\n".join(chunk for _, chunk in chunk_hits)
+    chunk_text_joined = "\n".join(chunk for _, chunk in top_chunks)
     total_chars = len(graph_summary) + len(chunk_text_joined)
     found_sym = bool(matching_nodes) or (task.target_symbol in chunk_text_joined)
     return combined_files, found_sym, max(1, total_chars // 4)

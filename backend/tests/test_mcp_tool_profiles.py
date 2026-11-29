@@ -78,6 +78,20 @@ def test_real_agent_tools_exclude_web_search():
 
     assert "mcp_web_search" not in AGENT_TOOLS
     assert "mcp_ephemeral_web_rag" in AGENT_TOOLS
+
+
+def test_real_agent_tools_include_code_and_vuln_tools():
+    from backend.mcp_server.server import AGENT_TOOLS
+
+    expected = {
+        "mcp_code_symbol",
+        "mcp_code_impact",
+        "mcp_code_overview",
+        "mcp_code_list_files",
+        "mcp_code_read_file",
+        "mcp_vuln_report",
+    }
+    assert expected.issubset(AGENT_TOOLS)
     assert "mcp_merge_rank" in AGENT_TOOLS
     assert "mcp_search_vectors" in AGENT_TOOLS
     assert "mcp_query_graph" in AGENT_TOOLS
