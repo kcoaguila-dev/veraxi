@@ -91,6 +91,9 @@ class Neo4jStorageClient:
         name_index_query = (
             f"CREATE INDEX IF NOT EXISTS FOR (n:{label}) ON (n.tenant_id, n.name)"
         )
+        id_index_query = (
+            f"CREATE INDEX IF NOT EXISTS FOR (n:{label}) ON (n.tenant_id, n.id)"
+        )
         tenant_index_query = (
             f"CREATE INDEX IF NOT EXISTS FOR (n:{label}) ON (n.tenant_id)"
         )
@@ -99,6 +102,7 @@ class Neo4jStorageClient:
             session.run(constraint_query)
             session.run(index_query)
             session.run(name_index_query)
+            session.run(id_index_query)
             session.run(tenant_index_query)
 
         self._ensured_labels.add(label)

@@ -58,7 +58,7 @@ Measured while evaluating scip-python as an ingestion source
 Caveat: single-machine spike numbers from the ADR, kept for the
 decision record — not a performance claim about current ingestion.
 
-## 3. Retrieval / RAG evaluation — infrastructure yes, headline number not yet
+## 3. Retrieval / RAG evaluation — Colab T4 baseline (2,062 cases, 2026-11-28)
 
 **Infrastructure (in `backend/evaluation/`):**
 
@@ -71,15 +71,44 @@ decision record — not a performance claim about current ingestion.
 - Retrieval ablation tooling (`ablation.py`, `code_ablation.py`)
   reporting per-query-type recall@k and hit-rate.
 
-**Current recorded state — read this before quoting anything:**
-`backend/evaluation/results.json` records average correctness of
-0.4473 (vector) vs 0.5629 (hybrid), **but that run scored only 1 of
-150 test cases**; the rest were rate-limited. Those averages are
-therefore *not* reliable and are **not** a published result. A clean
-full run is required before any retrieval-quality number appears
-here, and when it does it will be reported per query type
-(recall@k / hit-rate), with the run's date, corpus, and config —
-not as a single blended average.
+**Published run (2026-11-28T19:52:10Z, `feat/colab-moe-rag-eval`):**
+- **Corpus & fixture:** `graphrag_bench` medical corpus (`2,062` cases, `top_k=5`)
+- **Hardware & models:** Google Colab **Tesla T4 16GB** (`T4-16GB-Fallback` profile — L4/A100 had no capacity at run time)
+- **Extractor / Generator / Judge:** `Qwen/Qwen2.5-7B-Instruct-AWQ` (`FAST_EXTRACTION=False`, `--judge-mode both`)
+- **Caveat:** Both graph entity extraction and answer generation/judging ran on the 7B 4-bit fallback model rather than the 30B MoE profile (`Qwen3-30B-A3B` + `gpt-oss-20b`), so graph edge quality and reasoning reflect the 7B ceiling. (`backend/evaluation/results.json` remains an older partial 1/150 local run and is not a published result.)
+
+### Overall (`2,062` cases)
+
+| Strategy | Cases | Recall@K | MRR | Hit Rate | F1 | Grounding | Correctness | Faithfulness | Relevancy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `vector_only` | 2062 | 0.7457 | 0.7450 | 0.9282 | 0.4779 | 0.6944 | 0.4138 | 0.8298 | 0.9007 |
+| `hybrid_with_graph` | 2062 | 0.7475 | 0.7438 | 0.9268 | 0.4789 | 0.6967 | 0.4152 | 0.8292 | 0.8980 |
+
+### Per Question Type
+
+**`Complex Reasoning` (`509` cases)**
+| Strategy | Recall@K | MRR | Hit Rate | F1 | Grounding | Correctness | Faithfulness | Relevancy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `vector_only` | 0.7438 | 0.7458 | 0.9332 | 0.3938 | 0.6280 | 0.4163 | 0.8240 | 0.9089 |
+| `hybrid_with_graph` | 0.7436 | 0.7517 | 0.9332 | 0.3918 | 0.6261 | 0.4365 | 0.8329 | 0.9171 |
+
+**`Contextual Summarize` (`289` cases)**
+| Strategy | Recall@K | MRR | Hit Rate | F1 | Grounding | Correctness | Faithfulness | Relevancy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `vector_only` | 0.6044 | 0.7702 | 0.9239 | 0.3746 | 0.6407 | 0.3391 | 0.8557 | 0.8624 |
+| `hybrid_with_graph` | 0.6023 | 0.7593 | 0.9170 | 0.3724 | 0.6427 | 0.3256 | 0.8472 | 0.8284 |
+
+**`Creative Generation` (`166` cases)**
+| Strategy | Recall@K | MRR | Hit Rate | F1 | Grounding | Correctness | Faithfulness | Relevancy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `vector_only` | 0.2224 | 0.7294 | 0.9578 | 0.3509 | 0.4085 | 0.6620 | 0.9018 | 0.9398 |
+| `hybrid_with_graph` | 0.2221 | 0.7239 | 0.9578 | 0.3515 | 0.4195 | 0.6440 | 0.9274 | 0.9419 |
+
+**`Fact Retrieval` (`1,098` cases)**
+| Strategy | Recall@K | MRR | Hit Rate | F1 | Grounding | Correctness | Faithfulness | Relevancy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `vector_only` | 0.8629 | 0.7403 | 0.9226 | 0.5633 | 0.7825 | 0.3948 | 0.8151 | 0.9024 |
+| `hybrid_with_graph` | 0.8671 | 0.7389 | 0.9217 | 0.5666 | 0.7855 | 0.3943 | 0.8083 | 0.9025 |
 
 **Reproduce:**
 ```bash

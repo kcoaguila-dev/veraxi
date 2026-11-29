@@ -91,6 +91,24 @@ def build_graph_path(
     return steps
 
 
+def format_graph_path(graph_path: Any) -> str:
+    """Format a structured or pre-formatted graph path into a readable arrow string."""
+    if isinstance(graph_path, str):
+        return graph_path.strip()
+    steps = _normalize_graph_path(graph_path)
+    if not steps:
+        return ""
+    parts: list[str] = []
+    for idx, step in enumerate(steps):
+        parts.append(step["node"])
+        rel = step.get("relation")
+        if rel and idx < len(steps) - 1:
+            parts.append(f"-[{rel}]->")
+        elif idx < len(steps) - 1:
+            parts.append("->")
+    return " ".join(parts)
+
+
 def build_provenance(result: Any) -> dict[str, Any] | None:
     """Build the provenance dict for one retrieval result, or None.
 

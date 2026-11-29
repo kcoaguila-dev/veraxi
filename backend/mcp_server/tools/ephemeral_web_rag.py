@@ -225,7 +225,12 @@ def mcp_ephemeral_web_rag(
                 neo4j_client.close()
 
         # Fuse results using Reciprocal Rank Fusion
-        results = merge_rank(v_hits, g_hits, limit=config.default_search_limit)
+        results = merge_rank(
+            v_hits,
+            g_hits,
+            limit=config.default_search_limit,
+            query_text=query,
+        )
 
         dict_results = [dataclasses.asdict(r) for r in results]
         for dict_result in dict_results:

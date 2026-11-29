@@ -11,6 +11,7 @@ from backend.storage.scope import scope_filter_values
 logger = logging.getLogger(__name__)
 
 MAX_ALLOWED_HOPS = 3
+MAX_SEED_NODE_IDS = 10
 
 
 def _build_query_graph_params(
@@ -69,6 +70,92 @@ def _hydrate_graph_hits_from_qdrant(config, hits: list[GraphHit]) -> None:
         logger.warning(f"Failed to hydrate graph hits from Qdrant payloads: {exc}")
 
 
+_SHARED_PATH_TAIL = """
+    MATCH path = (start)-[rels*1..{max_hops}]-(end)
+    WHERE (end.tenant_id = $tenant_id
+       OR ((end:CVE OR end:CWE OR end:Package OR end:AttackTechnique OR end:AttackTactic OR end:AttackMitigation) AND end.tenant_id = 'public'))
+      AND ($repo_keys = [] OR coalesce(end.repo_key, '') IN $repo_keys
+           OR NOT (end:CodeFile OR end:CodeModule OR end:Class OR end:Function))
+      AND (NOT $exclude_code_nodes
+           OR NOT (end:CodeFile OR end:CodeModule OR end:Class OR end:Function))
+      AND ($repo_keys = [] OR all(n IN nodes(path) WHERE
+            NOT (n:CodeFile OR n:CodeModule OR n:Class OR n:Function)
+            OR coalesce(n.repo_key, '') IN $repo_keys))
+      AND (NOT $exclude_code_nodes OR all(n IN nodes(path) WHERE
+            NOT (n:CodeFile OR n:CodeModule OR n:Class OR n:Function)))
+    WITH start, start_label, end, last(rels) AS last_rel, size(rels) AS hop_distance,
+         size([r IN rels WHERE type(r) IN ['MENTIONED_WITH', 'ASSOCIATED_WITH', 'RELATED_TO']]) AS noisy_hops,
+         [n IN nodes(path) | coalesce(n.name, n.id, n.qualified_name)] AS path_node_names,
+         [r IN relationships(path) | type(r)] AS path_rel_types
+    ORDER BY hop_distance ASC, noisy_hops ASC
+    WITH DISTINCT start, start_label, end, head(collect(last_rel)) AS last_rel, min(hop_distance) AS min_hops, min(noisy_hops) AS min_noisy_hops,
+         head(collect(path_node_names)) AS path_node_names, head(collect(path_rel_types)) AS path_rel_types
+    ORDER BY min_hops ASC, min_noisy_hops ASC
+    LIMIT 50
+    UNWIND (CASE WHEN size(coalesce(end.qdrant_point_ids, [])) > 0 THEN end.qdrant_point_ids ELSE ['neo4j:' + toString(coalesce(end.id, end.vuln_key, end.qualified_name, end.name))] END) AS qid
+    RETURN DISTINCT coalesce(end.id, end.vuln_key, end.qualified_name, end.name) AS id,
+           start_label AS source_entity,
+           qid AS qdrant_point_id,
+           labels(end) AS labels,
+           properties(end) AS props,
+           type(last_rel) AS relation_type,
+           last_rel.last_confirmed_at AS last_confirmed_at,
+           last_rel.source AS relation_source,
+           path_node_names,
+           path_rel_types,
+           min_hops,
+           min_noisy_hops
+    ORDER BY min_hops ASC, min_noisy_hops ASC
+    LIMIT 100
+"""
+
+
+def _rows_to_graph_hits(config, results: list[dict]) -> list[GraphHit]:
+    """Convert raw Neo4j traversal rows into deduplicated, hydrated GraphHit objects."""
+    hits: list[GraphHit] = []
+    seen: set[str] = set()
+    for row in results:
+        q_id = row.get("qdrant_point_id")
+        if not q_id:
+            if row.get("id"):
+                q_id = f"neo4j:{row['id']}"
+            else:
+                continue
+
+        if q_id in seen:
+            continue
+        seen.add(q_id)
+        payload = (
+            row.get("props", {}).copy()
+            if isinstance(row.get("props"), dict)
+            else {}
+        )
+        payload.pop("qdrant_point_ids", None)
+        payload["labels"] = row.get("labels", [])
+        src = row.get("source_entity")
+        if src:
+            payload["source_entity"] = src
+        rel = row.get("relation_type")
+        if rel:
+            payload["relation_type"] = rel
+        if row.get("last_confirmed_at"):
+            payload["last_confirmed_at"] = row.get("last_confirmed_at")
+        if row.get("relation_source"):
+            payload["relation_source"] = row.get("relation_source")
+        # Provenance: store the captured traversal path only when the
+        # Cypher capture is complete; never reconstruct a partial one.
+        graph_path = build_graph_path(
+            row.get("path_node_names") or [],
+            row.get("path_rel_types") or [],
+        )
+        if graph_path is not None:
+            payload["graph_path"] = graph_path
+        hits.append(GraphHit(id=q_id, payload=payload))
+
+    _hydrate_graph_hits_from_qdrant(config, hits)
+    return hits
+
+
 def query_graph(
     entity_name: str,
     max_hops: int = 2,
@@ -116,7 +203,7 @@ def query_graph(
     # Tier 1: Token match or whole-phrase boundary containment (raw and punctuation-normalized)
     # Tier 2: Substring match on longer entity names
     # Includes Entity plus security/code nodes (CVE, CWE, Package, CodeModule, Class, Function, CodeFile).
-    query = f"""
+    start_clause = """
     MATCH (start)
     WHERE (
         (start:Entity AND start.tenant_id = $tenant_id)
@@ -155,92 +242,60 @@ def query_graph(
          END AS match_tier
     ORDER BY match_tier ASC, size(start_label) DESC
     LIMIT 5
-    MATCH path = (start)-[rels*1..{max_hops}]-(end)
-    WHERE (end.tenant_id = $tenant_id
-       OR ((end:CVE OR end:CWE OR end:Package OR end:AttackTechnique OR end:AttackTactic OR end:AttackMitigation) AND end.tenant_id = 'public'))
-      AND ($repo_keys = [] OR coalesce(end.repo_key, '') IN $repo_keys
-           OR NOT (end:CodeFile OR end:CodeModule OR end:Class OR end:Function))
-      AND (NOT $exclude_code_nodes
-           OR NOT (end:CodeFile OR end:CodeModule OR end:Class OR end:Function))
-      AND ($repo_keys = [] OR all(n IN nodes(path) WHERE
-            NOT (n:CodeFile OR n:CodeModule OR n:Class OR n:Function)
-            OR coalesce(n.repo_key, '') IN $repo_keys))
-      AND (NOT $exclude_code_nodes OR all(n IN nodes(path) WHERE
-            NOT (n:CodeFile OR n:CodeModule OR n:Class OR n:Function)))
-    WITH start, start_label, end, last(rels) AS last_rel, size(rels) AS hop_distance,
-         size([r IN rels WHERE type(r) IN ['MENTIONED_WITH', 'ASSOCIATED_WITH', 'RELATED_TO']]) AS noisy_hops,
-         [n IN nodes(path) | coalesce(n.name, n.id, n.qualified_name)] AS path_node_names,
-         [r IN relationships(path) | type(r)] AS path_rel_types
-    ORDER BY hop_distance ASC, noisy_hops ASC
-    WITH DISTINCT start, start_label, end, head(collect(last_rel)) AS last_rel, min(hop_distance) AS min_hops, min(noisy_hops) AS min_noisy_hops,
-         head(collect(path_node_names)) AS path_node_names, head(collect(path_rel_types)) AS path_rel_types
-    ORDER BY min_hops ASC, min_noisy_hops ASC
-    LIMIT 50
-    UNWIND (CASE WHEN size(coalesce(end.qdrant_point_ids, [])) > 0 THEN end.qdrant_point_ids ELSE ['neo4j:' + toString(coalesce(end.id, end.vuln_key, end.qualified_name, end.name))] END) AS qid
-    RETURN DISTINCT coalesce(end.id, end.vuln_key, end.qualified_name, end.name) AS id,
-           start_label AS source_entity,
-           qid AS qdrant_point_id,
-           labels(end) AS labels,
-           properties(end) AS props,
-           type(last_rel) AS relation_type,
-           last_rel.last_confirmed_at AS last_confirmed_at,
-           last_rel.source AS relation_source,
-           path_node_names,
-           path_rel_types,
-           min_hops
-    ORDER BY min_hops ASC
-    LIMIT 100
     """
+    query = start_clause + _SHARED_PATH_TAIL.format(max_hops=max_hops)
 
-    # Execute query
     results = neo4j.execute_read(query, params)
     neo4j.close()
+    return _rows_to_graph_hits(config, results)
 
-    # Return as GraphHit objects
-    hits = []
-    # Deduplicate node IDs explicitly just in case
-    seen = set()
-    for row in results:
-        q_id = row.get("qdrant_point_id")
-        if not q_id:
-            if row.get("id"):
-                q_id = f"neo4j:{row['id']}"
-            else:
-                continue
 
-        if q_id not in seen:
-            seen.add(q_id)
-            payload = (
-                row.get("props", {}).copy()
-                if isinstance(row.get("props"), dict)
-                else {}
-            )
-            payload.pop("qdrant_point_ids", None)
-            payload["labels"] = row.get("labels", [])
-            src = row.get("source_entity")
-            if src:
-                payload["source_entity"] = src
-            rel = row.get("relation_type")
-            if rel:
-                payload["relation_type"] = rel
-            if row.get("last_confirmed_at"):
-                payload["last_confirmed_at"] = row.get("last_confirmed_at")
-            if row.get("relation_source"):
-                payload["relation_source"] = row.get("relation_source")
-            # Provenance: store the captured traversal path only when the
-            # Cypher capture is complete; never reconstruct a partial one.
-            graph_path = build_graph_path(
-                row.get("path_node_names") or [],
-                row.get("path_rel_types") or [],
-            )
-            if graph_path is not None:
-                payload["graph_path"] = graph_path
-            hits.append(GraphHit(id=q_id, payload=payload))
+def query_graph_by_node_ids(
+    node_ids: list[str],
+    max_hops: int = 2,
+    tenant_id: str = "default",
+    source_scope: dict | None = None,
+) -> list[GraphHit]:
+    """Perform a single batched Cypher traversal from known Neo4j Entity node IDs."""
+    clean_ids = list(
+        dict.fromkeys(str(nid).strip() for nid in node_ids if nid and str(nid).strip())
+    )[:MAX_SEED_NODE_IDS]
+    if not clean_ids:
+        return []
 
-    # Hydrate GraphHits with document chunk text, page_number, and source from Qdrant
-    _hydrate_graph_hits_from_qdrant(config, hits)
+    config = get_config()
+    neo4j = Neo4jStorageClient.from_config(config)
+    neo4j.ensure_entity_constraint("Entity")
 
-    return hits
+    max_hops = min(max(1, int(max_hops)), MAX_ALLOWED_HOPS)
+    repo_keys, source_ids = scope_filter_values(source_scope)
+    params = {
+        "seed_node_ids": clean_ids,
+        "tenant_id": tenant_id,
+        "repo_keys": list(repo_keys or []),
+        "exclude_code_nodes": (
+            isinstance(source_scope, dict)
+            and not repo_keys
+            and bool(source_ids)
+        ),
+    }
+
+    start_clause = """
+    MATCH (start:Entity)
+    WHERE start.tenant_id = $tenant_id
+      AND start.id IN $seed_node_ids
+      AND ($repo_keys = [] OR coalesce(start.repo_key, '') IN $repo_keys
+           OR NOT (start:CodeFile OR start:CodeModule OR start:Class OR start:Function))
+      AND (NOT $exclude_code_nodes
+           OR NOT (start:CodeFile OR start:CodeModule OR start:Class OR start:Function))
+    WITH start, coalesce(start.name, start.id, start.qualified_name) AS start_label
+    LIMIT 10
+    """
+    query = start_clause + _SHARED_PATH_TAIL.format(max_hops=max_hops)
+
+    results = neo4j.execute_read(query, params)
+    neo4j.close()
+    return _rows_to_graph_hits(config, results)
 
 
 def extract_seed_entity_candidates(v_hits: list, query_text: str = "") -> list[str]:
@@ -274,6 +329,22 @@ def extract_seed_entity_candidates(v_hits: list, query_text: str = "") -> list[s
     return candidates
 
 
+def extract_seed_node_ids(v_hits: list, max_chunks: int = 5) -> list[str]:
+    """Extract distinct Neo4j node IDs linked from top Qdrant vector hits."""
+    node_ids: list[str] = []
+    seen: set[str] = set()
+    for v in v_hits[:max_chunks]:
+        payload = getattr(v, "payload", {}) or {}
+        raw_ids = payload.get("neo4j_node_ids") or []
+        for nid in raw_ids:
+            if nid and isinstance(nid, str):
+                trimmed = nid.strip()
+                if trimmed and trimmed not in seen:
+                    seen.add(trimmed)
+                    node_ids.append(trimmed)
+    return node_ids
+
+
 def seed_graph_hits_from_vectors(
     v_hits: list,
     query_text: str,
@@ -283,7 +354,28 @@ def seed_graph_hits_from_vectors(
     query_graph_fn=None,
     source_scope: dict | None = None,
 ) -> list[GraphHit]:
-    """Traverse graph for up to max_seeds distinct entities discovered in top vector hits."""
+    """Traverse graph from top vector hits, preferring linked neo4j_node_ids over entity names."""
+    # Prefer batched ID-based traversal using Qdrant->Neo4j ID links when no custom
+    # name-based traversal function was injected.
+    if query_graph_fn is None or query_graph_fn is query_graph:
+        seed_node_ids = extract_seed_node_ids(v_hits, max_chunks=max(max_seeds, 5))
+        if seed_node_ids:
+            try:
+                id_hits = query_graph_by_node_ids(
+                    node_ids=seed_node_ids,
+                    max_hops=max_hops,
+                    tenant_id=tenant_id,
+                    source_scope=source_scope,
+                )
+                if id_hits:
+                    return id_hits
+            except Exception as exc:
+                sentry_sdk.capture_exception(exc)
+                logger.warning(
+                    "Batched node-ID graph traversal failed, falling back to entity names: %s",
+                    exc,
+                )
+
     traverse_fn = query_graph_fn or query_graph
     # Only forward the scope when one is set, so injected traversal
     # functions with the pre-scope signature keep working unchanged.

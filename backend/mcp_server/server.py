@@ -94,12 +94,16 @@ def mcp_merge_rank(
     limit: int = 10,
     max_hops: int = 2,
     rerank: bool | None = None,
+    vector_weight: float = 1.0,
+    graph_weight: float = 1.0,
 ) -> str:
-    payload = {
+    payload: dict = {
         "query_text": query_text,
         "entity_name": entity_name,
         "limit": limit,
         "max_hops": max_hops,
+        "vector_weight": vector_weight,
+        "graph_weight": graph_weight,
     }
     if rerank is not None:
         payload["rerank"] = rerank

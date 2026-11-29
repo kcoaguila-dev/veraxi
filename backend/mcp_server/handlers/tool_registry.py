@@ -20,10 +20,7 @@ from backend.mcp_server.tools.ingest_document import (
     mcp_ingest_document,
 )
 from backend.mcp_server.tools.insert_vector import insert_vectors
-from backend.mcp_server.tools.query_graph import (
-    query_graph,
-    seed_graph_hits_from_vectors,
-)
+from backend.mcp_server.tools.query_graph import query_graph
 from backend.mcp_server.tools.run_analytics import run_community_detection
 from backend.mcp_server.tools.search_vectors import search_vectors
 from backend.mcp_server.tools.update_document import update_document_metadata
@@ -358,40 +355,24 @@ def _handle_insert_vectors(args: dict, tenant_id: str) -> list[TextContent]:
 
 
 def _handle_merge_rank(args: dict, tenant_id: str) -> list[TextContent]:
-    from backend.retrieval.merge_rank import merge_rank
+    from backend.mcp_server.tools.hybrid_retrieve import hybrid_retrieve
 
     config = get_config()
-
-    v_hits = search_vectors(
-        query_text=args["query_text"],
-        limit=args.get("limit", config.default_search_limit),
-        tenant_id=tenant_id,
-    )
-
+    limit = args.get("limit", config.default_search_limit)
     entity_name = (args.get("entity_name") or "").strip()
     max_hops = args.get("max_hops", config.default_max_hops)
-    if entity_name:
-        g_hits = query_graph(
-            entity_name=entity_name,
-            max_hops=max_hops,
-            tenant_id=tenant_id,
-        )
-    else:
-        g_hits = seed_graph_hits_from_vectors(
-            v_hits=v_hits,
-            query_text=args.get("query_text", ""),
-            max_hops=max_hops,
-            tenant_id=tenant_id,
-            max_seeds=3,
-            query_graph_fn=query_graph,
-        )
 
-    results = merge_rank(
-        v_hits,
-        g_hits,
-        limit=args.get("limit", config.default_search_limit),
-        query_text=args.get("query_text"),
+    results = hybrid_retrieve(
+        query_text=args["query_text"],
+        entity_name=entity_name,
+        limit=limit,
+        max_hops=max_hops,
+        tenant_id=tenant_id,
         rerank=args.get("rerank"),
+        vector_weight=args.get("vector_weight", 1.0),
+        graph_weight=args.get("graph_weight", 1.0),
+        search_vectors_fn=search_vectors,
+        query_graph_fn=query_graph,
     )
     dict_results = _serialize_hits_for_mcp(results)
     proof_card = _format_mcp_proof_card(args["query_text"], results)
