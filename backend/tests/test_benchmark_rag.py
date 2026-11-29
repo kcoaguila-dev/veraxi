@@ -43,9 +43,9 @@ def test_openai_deepeval_model_uses_judge_env_and_json_schema(monkeypatch):
     monkeypatch.setenv("JUDGE_LLM_API_KEY", "judge-local")
     monkeypatch.setenv("JUDGE_LLM_MODEL_NAME", "openai/gpt-oss-20b")
 
-    from backend.config import get_config
+    from backend.config import Config
 
-    get_config.cache_clear()
+    fresh_cfg = Config.from_env()
 
     mock_sync_client = MagicMock()
     mock_sync_resp = MagicMock()
@@ -62,6 +62,7 @@ def test_openai_deepeval_model_uses_judge_env_and_json_schema(monkeypatch):
     mock_async_client.chat.completions.create = AsyncMock(return_value=mock_sync_resp)
 
     with (
+        patch("backend.evaluation.deepeval_model.get_config", return_value=fresh_cfg),
         patch("backend.evaluation.deepeval_model.OpenAI", return_value=mock_sync_client) as sync_cls,
         patch(
             "backend.evaluation.deepeval_model.AsyncOpenAI",
@@ -90,9 +91,9 @@ async def test_openai_deepeval_model_async_fallback_to_json_object(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "local")
     monkeypatch.setenv("LLM_MODEL_NAME", "Qwen/Qwen3-30B-A3B-Instruct-2507-AWQ")
 
-    from backend.config import get_config
+    from backend.config import Config
 
-    get_config.cache_clear()
+    fresh_cfg = Config.from_env()
 
     mock_sync_client = MagicMock()
     mock_async_client = MagicMock()
@@ -106,6 +107,7 @@ async def test_openai_deepeval_model_async_fallback_to_json_object(monkeypatch):
     )
 
     with (
+        patch("backend.evaluation.deepeval_model.get_config", return_value=fresh_cfg),
         patch("backend.evaluation.deepeval_model.OpenAI", return_value=mock_sync_client),
         patch(
             "backend.evaluation.deepeval_model.AsyncOpenAI",
