@@ -674,3 +674,45 @@ def test_query_graph_source_ids_only_scope_excludes_code_nodes():
         assert params["repo_keys"] == []
         assert params["exclude_code_nodes"] is True
         assert "$exclude_code_nodes" in query
+
+
+@pytest.mark.asyncio
+async def test_code_list_files_and_read_file_auto_select_single_repo():
+    from unittest.mock import AsyncMock, patch
+    from backend.mcp_server.tools.code_tools import code_list_files, code_read_file
+
+    with (
+        patch(
+            "backend.retrieval.code_queries.list_indexed_repos",
+            return_value=[{"repo_key": "owner/only-repo"}],
+        ),
+        patch(
+            "backend.services.repo_files.list_repo_entries",
+            new=AsyncMock(return_value={"repo_key": "owner/only-repo", "entries": []}),
+        ) as mock_list,
+        patch(
+            "backend.services.repo_files.read_repo_file",
+            new=AsyncMock(return_value={"repo_key": "owner/only-repo", "path": "README.md", "content": "hi"}),
+        ) as mock_read,
+    ):
+        listed = await code_list_files()
+        assert listed["repo_key"] == "owner/only-repo"
+        mock_list.assert_awaited_once_with("default", "owner/only-repo", path="", pattern=None, limit=80)
+
+        read = await code_read_file("README.md")
+        assert read["repo_key"] == "owner/only-repo"
+        mock_read.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_code_list_files_hints_available_repos_when_multiple_indexed():
+    from unittest.mock import patch
+    from backend.mcp_server.tools.code_tools import code_list_files
+
+    with patch(
+        "backend.retrieval.code_queries.list_indexed_repos",
+        return_value=[{"repo_key": "owner/repo-a"}, {"repo_key": "owner/repo-b"}],
+    ):
+        res = await code_list_files()
+        assert "owner/repo-a" in res["error"]
+        assert "owner/repo-b" in res["error"]
