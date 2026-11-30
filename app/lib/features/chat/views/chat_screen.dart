@@ -1171,7 +1171,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                                       thinkingLevel:
                                                                           _effectiveThinkingLevel()),
                                                                   errorText:
-                                                                      state.error,
+                                                                      state
+                                                                          .error,
                                                                   onDismissError:
                                                                       () => viewModel
                                                                           .clearError(),

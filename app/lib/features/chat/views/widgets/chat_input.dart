@@ -1222,8 +1222,7 @@ class _ChatInputState extends State<ChatInput> {
                   children: [
                     Icon(
                       Icons.extension_outlined,
-                      color:
-                          selected ? const Color(0xFF60A5FA) : ext.iconColor,
+                      color: selected ? const Color(0xFF60A5FA) : ext.iconColor,
                       size: 16,
                     ),
                     const SizedBox(width: 10),
