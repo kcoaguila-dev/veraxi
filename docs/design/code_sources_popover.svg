@@ -1,0 +1,70 @@
+<svg width="420" height="470" viewBox="0 0 420 470" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Visual Contract: Code Mode Sources Popover & Pill States
+       Cleanly separates:
+       1. Active Workspace (implicit, always included, read-only banner)
+       2. Reference Repos (optional other indexed repos)
+       3. Knowledge Hub Docs (category == 'doc' only; no repos or feeds) -->
+  <defs>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="420" height="470" fill="#0A0B0D"/>
+
+  <!-- Popover Container (320px wide) -->
+  <rect x="50" y="18" width="320" height="384" rx="12" fill="#141519" stroke="#27272A" stroke-width="1"/>
+
+  <!-- Search Header -->
+  <text x="64" y="42" fill="#71717A" font-size="12.5" class="sans">Search sources</text>
+  <text x="308" y="42" fill="#4F8EF7" font-size="11.5" font-weight="600" class="sans">Select all</text>
+  <line x1="50" y1="56" x2="370" y2="56" stroke="#23252C" stroke-width="1"/>
+
+  <!-- 1. Active Workspace Banner (read-only, always included) -->
+  <rect x="60" y="66" width="300" height="42" rx="8" fill="#1B1D24" stroke="#272A34" stroke-width="1"/>
+  <path d="M72 82h4.5l1.3 1.6h5.2v6.4H72v-8z" stroke="#A1A1AA" stroke-width="1.2" fill="none"/>
+  <text x="90" y="84" fill="#E4E4E7" font-size="12" font-weight="600" class="sans">kcoaguila-dev/veraxi</text>
+  <text x="90" y="99" fill="#71717A" font-size="10.5" class="sans">Active Workspace</text>
+  <rect x="298" y="77" width="54" height="20" rx="10" fill="#1E293B" stroke="#334155" stroke-width="0.8"/>
+  <text x="306" y="90" fill="#93C5FD" font-size="10" font-weight="600" class="sans">Included</text>
+
+  <!-- 2. Reference Repos Section -->
+  <text x="64" y="128" fill="#6E6E6E" font-size="10.5" font-weight="700" letter-spacing="0.6" class="sans">REFERENCE REPOS</text>
+  <rect x="64" y="140" width="14" height="14" rx="3" stroke="#52525B" stroke-width="1.3" fill="none"/>
+  <path d="M85 144h4l1 1.2h4v5h-9v-6.2z" stroke="#71717A" stroke-width="1.1" fill="none"/>
+  <text x="100" y="150" fill="#E4E4E7" font-size="12.5" font-weight="500" class="sans">veraxi/docs-site</text>
+  <text x="100" y="164" fill="#6E6E6E" font-size="11" class="sans">48 files · 120 symbols</text>
+
+  <!-- 3. Knowledge Hub Docs Section (category == 'doc' only) -->
+  <text x="64" y="190" fill="#6E6E6E" font-size="10.5" font-weight="700" letter-spacing="0.6" class="sans">KNOWLEDGE HUB DOCS</text>
+
+  <rect x="64" y="204" width="14" height="14" rx="3" stroke="#52525B" stroke-width="1.3" fill="none"/>
+  <rect x="85" y="205" width="9" height="11" rx="1.5" stroke="#71717A" stroke-width="1.1" fill="none"/>
+  <text x="100" y="214" fill="#E4E4E7" font-size="12.5" font-weight="500" class="sans">Financial Shenanigans, Fourth Edition...</text>
+  <text x="100" y="228" fill="#6E6E6E" font-size="11" class="sans">142 chunks · 38 nodes</text>
+
+  <rect x="64" y="244" width="14" height="14" rx="3" fill="#4F8EF7"/>
+  <path d="M67.5 251l2.3 2.3 4.7-4.7" stroke="#0A0B0D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="85" y="245" width="9" height="11" rx="1.5" stroke="#71717A" stroke-width="1.1" fill="none"/>
+  <text x="100" y="254" fill="#E4E4E7" font-size="12.5" font-weight="500" class="sans">Quality of earnings _ the investor's guide...</text>
+  <text x="100" y="268" fill="#6E6E6E" font-size="11" class="sans">96 chunks · 24 nodes</text>
+
+  <rect x="64" y="284" width="14" height="14" rx="3" stroke="#52525B" stroke-width="1.3" fill="none"/>
+  <circle cx="89.5" cy="290.5" r="4.8" stroke="#71717A" stroke-width="1.1" fill="none"/>
+  <text x="100" y="294" fill="#E4E4E7" font-size="12.5" font-weight="500" class="sans">https://docs.python.org/3/library/ast</text>
+  <text x="100" y="308" fill="#6E6E6E" font-size="11" class="sans">18 chunks · 9 nodes</text>
+
+  <!-- Footer -->
+  <line x1="50" y1="364" x2="370" y2="364" stroke="#23252C" stroke-width="1"/>
+  <text x="64" y="388" fill="#4F8EF7" font-size="12" font-weight="600" class="sans">+ Add sources in Knowledge Hub -></text>
+
+  <!-- Composer Pill States -->
+  <rect x="50" y="420" width="92" height="24" rx="12" fill="#141519" stroke="#27272A"/>
+  <text x="68" y="436" fill="#D4D4D8" font-size="11.5" font-weight="500" class="sans">All sources</text>
+
+  <rect x="156" y="420" width="84" height="24" rx="12" fill="#141519" stroke="#27272A"/>
+  <text x="174" y="436" fill="#D4D4D8" font-size="11.5" font-weight="500" class="sans">1 source</text>
+
+  <rect x="254" y="420" width="90" height="24" rx="12" fill="#141519" stroke="#27272A"/>
+  <text x="272" y="436" fill="#D4D4D8" font-size="11.5" font-weight="500" class="sans">3 sources</text>
+</svg>

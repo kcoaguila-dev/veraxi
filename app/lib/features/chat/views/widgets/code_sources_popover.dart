@@ -5,6 +5,36 @@ import 'package:veraxi_app/core/providers/indexed_sources_provider.dart';
 import 'package:veraxi_app/core/providers/workspace_mode_provider.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
 
+/// Counts only additional sources beyond the already-active workspace repo
+/// so the pill badge never shows a ghost count for the implicit project repo.
+int countExtraSelectedSources(
+  CodeSelectedSources selected,
+  String? activeRepoKey,
+) {
+  final extraRepos = activeRepoKey == null
+      ? selected.repoKeys.length
+      : selected.repoKeys.where((k) => k != activeRepoKey).length;
+  return extraRepos + selected.docIds.length;
+}
+
+/// Formats the composer pill label for [extraCount] additional sources.
+String formatSourcesPillLabel(int extraCount) {
+  if (extraCount == 0) return 'All sources';
+  if (extraCount == 1) return '1 source';
+  return '$extraCount sources';
+}
+
+/// Keeps only Knowledge Hub documents (`category == 'doc'`) and excludes any
+/// entry matching [activeRepoKey] so repos and feeds never leak into Docs.
+List<IndexedSourceSummary> filterKnowledgeHubDocs(
+  List<IndexedSourceSummary> sources,
+  String? activeRepoKey,
+) {
+  return sources
+      .where((doc) => doc.category == 'doc' && doc.id != activeRepoKey)
+      .toList();
+}
+
 /// The `N sources` pill rendered in the Code composer, with its
 /// 320px anchored popover for choosing the thread's source scope.
 ///
@@ -60,7 +90,8 @@ class _CodeSourcesPillState extends ConsumerState<CodeSourcesPill> {
         child: Consumer(
           builder: (context, ref, _) {
             final selected = ref.watch(codeSelectedSourcesProvider);
-            final count = selected.repoKeys.length + selected.docIds.length;
+            final activeRepoKey = ref.watch(selectedIndexedRepoProvider);
+            final count = countExtraSelectedSources(selected, activeRepoKey);
             final ext = Theme.of(context).extension<AppThemeExtension>()!;
             return InkWell(
               onTap: () {
@@ -88,7 +119,7 @@ class _CodeSourcesPillState extends ConsumerState<CodeSourcesPill> {
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      count == 0 ? 'All sources' : '$count sources',
+                      formatSourcesPillLabel(count),
                       style: const TextStyle(
                         color: Color(0xFFD4D4D8),
                         fontSize: 11.5,
@@ -138,6 +169,7 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
     StateController<CodeSelectedSources> notifier,
     AppThemeExtension ext,
     int count,
+    String? activeRepoKey,
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -168,8 +200,23 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
       ),
     );
     if (confirmed == true) {
-      notifier.state = const CodeSelectedSources();
+      final current = notifier.state;
+      final preservedRepos =
+          activeRepoKey != null && current.repoKeys.contains(activeRepoKey)
+              ? {activeRepoKey}
+              : const <String>{};
+      notifier.state = CodeSelectedSources(repoKeys: preservedRepos);
     }
+  }
+
+  String _activeRepoDisplayName(
+    List<IndexedRepoItem> repos,
+    String activeRepoKey,
+  ) {
+    for (final repo in repos) {
+      if (repo.repoKey == activeRepoKey) return repo.displayName;
+    }
+    return activeRepoKey;
   }
 
   @override
@@ -181,16 +228,19 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
     final notifier = ref.read(codeSelectedSourcesProvider.notifier);
 
     // Exclude the repo already selected in the composer's top bar to avoid
-    // showing it redundantly as an extra source.
+    // showing it redundantly as an extra source, and keep only doc-category
+    // entries in Knowledge Hub Docs.
     final otherRepos =
         repos.where((repo) => repo.repoKey != activeRepoKey).toList();
+    final docSources = filterKnowledgeHubDocs(docs, activeRepoKey);
     final visibleRepos =
         otherRepos.where((repo) => _matches(repo.displayName)).toList();
-    final visibleDocs = docs.where((doc) => _matches(doc.name)).toList();
+    final visibleDocs = docSources.where((doc) => _matches(doc.name)).toList();
     final allKeys = <String>{
       for (final repo in otherRepos) repo.repoKey,
     };
-    final allDocIds = <String>{for (final doc in docs) doc.id};
+    final allDocIds = <String>{for (final doc in docSources) doc.id};
+    final extraCount = countExtraSelectedSources(selected, activeRepoKey);
     final hasAny = allKeys.isNotEmpty || allDocIds.isNotEmpty;
     final allSelected = hasAny &&
         selected.repoKeys.containsAll(allKeys) &&
@@ -245,8 +295,7 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
                                 setState(() => _filter = value),
                           ),
                         ),
-                        if (selected.repoKeys.isNotEmpty ||
-                            selected.docIds.isNotEmpty)
+                        if (extraCount > 0)
                           IconButton(
                             tooltip: 'Clear selected sources',
                             padding: EdgeInsets.zero,
@@ -261,14 +310,20 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
                               context,
                               notifier,
                               ext,
-                              selected.repoKeys.length + selected.docIds.length,
+                              extraCount,
+                              activeRepoKey,
                             ),
                           ),
                         if (!allSelected && hasAny)
                           TextButton(
                             onPressed: () {
                               notifier.state = CodeSelectedSources(
-                                repoKeys: allKeys,
+                                repoKeys: {
+                                  if (activeRepoKey != null &&
+                                      selected.repoKeys.contains(activeRepoKey))
+                                    activeRepoKey,
+                                  ...allKeys,
+                                },
                                 docIds: allDocIds,
                               );
                             },
@@ -290,10 +345,19 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
                       shrinkWrap: true,
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       children: [
+                        if (activeRepoKey != null && _filter.isEmpty)
+                          _ActiveWorkspaceBanner(
+                            label: _activeRepoDisplayName(repos, activeRepoKey),
+                          ),
                         if (visibleRepos.isNotEmpty)
-                          const _SourcesSectionLabel('Indexed Repos'),
+                          _SourcesSectionLabel(
+                            activeRepoKey != null
+                                ? 'Reference Repos'
+                                : 'Indexed Repos',
+                          ),
                         for (final repo in visibleRepos)
                           _SourceCheckboxRow(
+                            icon: Icons.folder_outlined,
                             label: repo.displayName,
                             subtitle: repo.subtitle,
                             checked: selected.repoKeys.contains(repo.repoKey),
@@ -304,6 +368,9 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
                           const _SourcesSectionLabel('Knowledge Hub Docs'),
                         for (final doc in visibleDocs)
                           _SourceCheckboxRow(
+                            icon: doc.type == 'URL'
+                                ? Icons.language_outlined
+                                : Icons.description_outlined,
                             label: doc.name,
                             subtitle: doc.subtitle,
                             checked: selected.docIds.contains(doc.id),
@@ -373,13 +440,79 @@ class _SourcesSectionLabel extends StatelessWidget {
   }
 }
 
+class _ActiveWorkspaceBanner extends StatelessWidget {
+  final String label;
+
+  const _ActiveWorkspaceBanner({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final ext = Theme.of(context).extension<AppThemeExtension>()!;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(10, 2, 10, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: ext.surfaceHighlight,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: ext.borderColor),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.folder_outlined, size: 15, color: ext.iconColor),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Color(0xFFE4E4E7),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  'Active Workspace',
+                  style: TextStyle(color: ext.textTertiary, fontSize: 10.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E293B),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFF334155)),
+            ),
+            child: const Text(
+              'Included',
+              style: TextStyle(
+                color: Color(0xFF93C5FD),
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SourceCheckboxRow extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String subtitle;
   final bool checked;
   final VoidCallback onChanged;
 
   const _SourceCheckboxRow({
+    required this.icon,
     required this.label,
     required this.subtitle,
     required this.checked,
@@ -401,6 +534,8 @@ class _SourceCheckboxRow extends StatelessWidget {
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             const SizedBox(width: 4),
+            Icon(icon, size: 14, color: const Color(0xFF71717A)),
+            const SizedBox(width: 6),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
