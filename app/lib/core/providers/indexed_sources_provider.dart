@@ -73,18 +73,38 @@ final indexedKnowledgeSourcesLoadedProvider =
 /// constructor fetch on first creation satisfies the request.
 final indexedSourcesLoadRequestProvider = StateProvider<int>((ref) => 0);
 
+/// Whether a cold-start `/admin/sources` fetch is currently in flight.
+final indexedKnowledgeSourcesLoadingProvider =
+    StateProvider<bool>((ref) => false);
+
+Future<void>? _inFlightSourcesLoad;
+
 /// Ensures [indexedKnowledgeSourcesProvider] is populated on cold start
 /// even when the Knowledge Hub screen has not been visited yet.
-Future<void> ensureIndexedKnowledgeSourcesLoaded(WidgetRef ref) async {
-  if (ref.read(indexedKnowledgeSourcesLoadedProvider)) return;
-  ref.read(indexedSourcesLoadRequestProvider.notifier).state++;
-  try {
-    final client = ref.read(apiClientProvider);
-    final data = await client.get('/admin/sources');
-    ref.read(indexedKnowledgeSourcesProvider.notifier).state =
-        parseIndexedSourceSummaries(data);
-    ref.read(indexedKnowledgeSourcesLoadedProvider.notifier).state = true;
-  } catch (_) {
-    // Fail-soft: KnowledgeHubViewModel will still populate when visited.
+/// Concurrent calls coalesce onto the same in-flight request.
+Future<void> ensureIndexedKnowledgeSourcesLoaded(WidgetRef ref) {
+  if (ref.read(indexedKnowledgeSourcesLoadedProvider)) {
+    return Future.value();
   }
+  if (_inFlightSourcesLoad != null) {
+    return _inFlightSourcesLoad!;
+  }
+  ref.read(indexedSourcesLoadRequestProvider.notifier).state++;
+  ref.read(indexedKnowledgeSourcesLoadingProvider.notifier).state = true;
+  final future = () async {
+    try {
+      final client = ref.read(apiClientProvider);
+      final data = await client.get('/admin/sources');
+      ref.read(indexedKnowledgeSourcesProvider.notifier).state =
+          parseIndexedSourceSummaries(data);
+      ref.read(indexedKnowledgeSourcesLoadedProvider.notifier).state = true;
+    } catch (_) {
+      // Fail-soft: KnowledgeHubViewModel will still populate when visited.
+    } finally {
+      ref.read(indexedKnowledgeSourcesLoadingProvider.notifier).state = false;
+      _inFlightSourcesLoad = null;
+    }
+  }();
+  _inFlightSourcesLoad = future;
+  return future;
 }

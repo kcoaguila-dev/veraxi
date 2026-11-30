@@ -199,11 +199,13 @@ void main() {
       expect(find.text('Financial Shenanigans'), findsOneWidget);
       expect(find.text('NVD + CISA KEV Catalog'), findsNothing);
 
-      // Clear button is hidden when only activeRepoKey is in state.
-      expect(find.byIcon(Icons.delete_outline), findsNothing);
+      // Deselect all is hidden when nothing is selected; Select all is shown.
+      expect(find.text('Select all'), findsOneWidget);
+      expect(find.text('Deselect all'), findsNothing);
     });
 
-    testWidgets('Select all and Clear operate on extra sources only',
+    testWidgets(
+        'Select all toggles to Deselect all and clears instantly without modal',
         (WidgetTester tester) async {
       await tester.pumpWidget(buildHarness(
         repos: repos,
@@ -230,16 +232,62 @@ void main() {
       expect(afterSelectAll.docIds, {'financial-shenanigans.pdf'});
       expect(find.text('2 sources'), findsOneWidget);
 
-      // Clear should reset extra selections while preserving activeRepoKey.
-      await tester.tap(find.byIcon(Icons.delete_outline));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Clear'));
+      // Button now toggles to Deselect all and clears in one tap (no dialog).
+      expect(find.text('Deselect all'), findsOneWidget);
+      expect(find.text('Select all'), findsNothing);
+      await tester.tap(find.text('Deselect all'));
       await tester.pumpAndSettle();
 
-      final afterClear = container.read(codeSelectedSourcesProvider);
-      expect(afterClear.repoKeys, {'kcoaguila-dev/veraxi'});
-      expect(afterClear.docIds, isEmpty);
+      final afterDeselectAll = container.read(codeSelectedSourcesProvider);
+      expect(afterDeselectAll.repoKeys, {'kcoaguila-dev/veraxi'});
+      expect(afterDeselectAll.docIds, isEmpty);
       expect(find.text('All sources'), findsOneWidget);
+      expect(find.text('Select all'), findsOneWidget);
+    });
+
+    testWidgets('Select all / Deselect all respects active search filter',
+        (WidgetTester tester) async {
+      const twoDocs = [
+        IndexedSourceSummary(
+          id: 'doc-a.pdf',
+          name: 'Alpha Guide',
+          subtitle: '10 chunks',
+          category: 'doc',
+          type: 'PDF',
+        ),
+        IndexedSourceSummary(
+          id: 'doc-b.pdf',
+          name: 'Beta Manual',
+          subtitle: '20 chunks',
+          category: 'doc',
+          type: 'PDF',
+        ),
+      ];
+
+      await tester.pumpWidget(buildHarness(
+        repos: repos,
+        activeRepoKey: 'kcoaguila-dev/veraxi',
+        knowledgeSources: twoDocs,
+        initialSelected: const CodeSelectedSources(
+          repoKeys: {'kcoaguila-dev/veraxi'},
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('All sources'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Alpha');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Select all'));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CodeSourcesPill)),
+      );
+      expect(container.read(codeSelectedSourcesProvider).docIds, {'doc-a.pdf'});
+      expect(find.text('Deselect all'), findsOneWidget);
     });
   });
 }
