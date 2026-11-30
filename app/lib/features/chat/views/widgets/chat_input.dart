@@ -9,8 +9,10 @@ import 'web_search_dialog.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
+import 'package:veraxi_app/core/widgets/veraxi_switch.dart';
 import 'package:veraxi_app/features/chat/view_models/auto_compact.dart';
 import 'package:veraxi_app/features/chat/view_models/integration_chips_view_model.dart';
+import 'package:veraxi_app/features/chat/view_models/sandbox_toggle_view_model.dart';
 import 'package:veraxi_app/features/chat/view_models/token_usage.dart';
 import 'package:veraxi_app/features/chat/views/widgets/deep_cost_preflight.dart';
 import 'package:veraxi_app/features/chat/views/widgets/integration_chips_bar.dart';
@@ -128,6 +130,7 @@ class _ChatInputState extends State<ChatInput> {
   bool _artifactsActive = false;
   final List<PlatformFile> _attachedFiles = [];
   final List<({String name, String content})> _pastedSnippets = [];
+  List<({String name, String description})> _configuredSkills = const [];
 
   final SpeechToText _speechToText = SpeechToText();
   bool _speechEnabled = false;
@@ -318,6 +321,20 @@ class _ChatInputState extends State<ChatInput> {
     final skillsStored = settings['skills_enabled'] as bool? ?? false;
     final runCodeStored = settings['run_code_enabled'] as bool? ?? false;
     final artifactsStored = settings['artifacts_enabled'] as bool? ?? false;
+    final rawSkills = settings['skills'];
+    final parsedSkills = <({String name, String description})>[];
+    if (rawSkills is List) {
+      for (final item in rawSkills.whereType<Map>()) {
+        final enabled = item['enabled'] as bool? ?? true;
+        final name = item['name']?.toString() ?? '';
+        if (enabled && name.isNotEmpty) {
+          parsedSkills.add((
+            name: name,
+            description: item['description']?.toString() ?? '',
+          ));
+        }
+      }
+    }
 
     final filePinned = overrides['file_search'] ?? fileStored;
     final webPinned = overrides['web_search'] ?? webStored;
@@ -327,6 +344,7 @@ class _ChatInputState extends State<ChatInput> {
 
     if (mounted) {
       setState(() {
+        _configuredSkills = parsedSkills;
         _fileSearchPinned = filePinned;
         _fileSearchActive = filePinned;
         _webSearchPinned = webPinned;
@@ -951,72 +969,220 @@ class _ChatInputState extends State<ChatInput> {
 
   Widget _buildAddContextMenu() {
     final ext = Theme.of(context).extension<AppThemeExtension>()!;
-    return Theme(
-      data: Theme.of(context).copyWith(
-        hoverColor: Colors.transparent,
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-      ),
-      child: PopupMenuButton<String>(
-        tooltip: 'Add context',
-        enabled: !widget.isLoading,
-        padding: EdgeInsets.zero,
-        color: ext.sidebarBackground,
-        elevation: 10,
-        position: PopupMenuPosition.over,
-        offset: const Offset(0, -10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: ext.borderColorStrong),
-        ),
-        icon: Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: ext.borderColor.withValues(alpha: 0.45),
+    final menuStyle = MenuStyle(
+      backgroundColor: WidgetStatePropertyAll(ext.sidebarBackground),
+      elevation: const WidgetStatePropertyAll(10),
+      shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: ext.borderColorStrong),
+      )),
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
+    );
+    return MenuAnchor(
+      style: menuStyle,
+      alignmentOffset: const Offset(0, 8),
+      builder: (context, controller, child) {
+        return Tooltip(
+          message: 'Add context',
+          child: InkWell(
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: ext.borderColorStrong),
+            onTap: widget.isLoading
+                ? null
+                : () {
+                    if (controller.isOpen) {
+                      controller.close();
+                    } else {
+                      controller.open();
+                    }
+                  },
+            child: Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: ext.borderColor.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: ext.borderColorStrong),
+              ),
+              child: Icon(Icons.add, color: ext.iconColor, size: 18),
+            ),
           ),
-          child: Icon(Icons.add, color: ext.iconColor, size: 18),
+        );
+      },
+      menuChildren: [
+        _buildAddContextHeader('ADD CONTEXT'),
+        _buildAddContextItem(
+          icon: Icons.attach_file,
+          label: 'Files',
+          trailingHint: 'Auto',
+          onPressed: _pickFiles,
         ),
-        onSelected: _handleAddContextSelection,
-        itemBuilder: (context) => <PopupMenuEntry<String>>[
-          _buildAddContextHeader('ADD CONTEXT'),
-          _buildAddContextItem(
-            value: 'files',
-            icon: Icons.attach_file,
-            label: 'Files',
-            trailingHint: 'Auto',
+        _buildAddContextItem(
+          icon: Icons.alternate_email,
+          label: 'Mentions',
+          keycap: '@',
+          onPressed: () => _insertTriggerSigil('@'),
+        ),
+        const Divider(height: 8),
+        _buildSkillsSubmenu(menuStyle),
+        _buildAddContextItem(
+          icon: Icons.terminal,
+          label: 'Commands',
+          keycap: '/',
+          onPressed: () => _insertTriggerSigil('/'),
+        ),
+        _buildSandboxAddContextItem(),
+        _buildWebAddContextItem(),
+        _buildAddContextItem(
+          icon: Icons.description_outlined,
+          label: 'Paste Text',
+          trailingHint: 'Snippet',
+          onPressed: _showPasteTextDialog,
+        ),
+        const Divider(height: 8),
+        _buildConnectorsSubmenu(menuStyle),
+      ],
+    );
+  }
+
+  SandboxToggleState? _readSandboxState() {
+    try {
+      final container = ProviderScope.containerOf(context);
+      final state = container.read(sandboxToggleViewModelProvider);
+      return state.loaded ? state : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Widget _buildSandboxAddContextItem() {
+    final ext = Theme.of(context).extension<AppThemeExtension>()!;
+    final sandboxState = _readSandboxState();
+    final isActive = sandboxState?.enabled ?? false;
+    void toggleSandbox() {
+      try {
+        ProviderScope.containerOf(context)
+            .read(sandboxToggleViewModelProvider.notifier)
+            .toggle();
+        setState(() {});
+      } catch (_) {}
+    }
+
+    return MenuItemButton(
+      closeOnActivate: false,
+      onPressed: sandboxState == null ? null : toggleSandbox,
+      child: SizedBox(
+        width: 210,
+        child: Row(
+          children: [
+            Icon(
+              Icons.code_rounded,
+              color: isActive ? const Color(0xFF60A5FA) : ext.iconColor,
+              size: 16,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Sandbox',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            VeraxiSwitch(
+              value: isActive,
+              onChanged: sandboxState == null ? null : (_) => toggleSandbox(),
+              semanticLabel: 'Sandbox',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSkillsSubmenu(MenuStyle menuStyle) {
+    final ext = Theme.of(context).extension<AppThemeExtension>()!;
+    return SubmenuButton(
+      menuStyle: menuStyle,
+      menuChildren: [
+        if (_configuredSkills.isEmpty)
+          MenuItemButton(
+            onPressed: () => _insertTriggerSigil(r'$'),
+            child: SizedBox(
+              width: 200,
+              child: Text(
+                'No skills configured — insert \$',
+                style: TextStyle(color: ext.textTertiary, fontSize: 12.5),
+              ),
+            ),
+          )
+        else
+          ..._configuredSkills.map(
+            (skill) => MenuItemButton(
+              onPressed: () => _insertTriggerSigil('\$${skill.name} '),
+              child: SizedBox(
+                width: 210,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      skill.name,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (skill.description.isNotEmpty)
+                      Text(
+                        skill.description,
+                        style: TextStyle(color: ext.textTertiary, fontSize: 11),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          _buildAddContextItem(
-            value: 'mentions',
-            icon: Icons.alternate_email,
-            label: 'Mentions',
-            keycap: '@',
-          ),
-          const PopupMenuDivider(height: 8),
-          _buildAddContextItem(
-            value: 'skills',
-            icon: Icons.bolt_outlined,
-            label: 'Skills',
-            keycap: r'$',
-          ),
-          _buildAddContextItem(
-            value: 'commands',
-            icon: Icons.terminal,
-            label: 'Commands',
-            keycap: '/',
-          ),
-          _buildWebAddContextItem(),
-          _buildAddContextItem(
-            value: 'paste_text',
-            icon: Icons.description_outlined,
-            label: 'Paste Text',
-            trailingHint: 'Snippet',
-          ),
-          const PopupMenuDivider(height: 8),
-          ..._buildConnectorAddContextItems(),
-        ],
+      ],
+      child: SizedBox(
+        width: 186,
+        child: Row(
+          children: [
+            Icon(Icons.bolt_outlined, color: ext.iconColor, size: 16),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Skills',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: ext.cardBackground,
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(color: ext.borderColorStrong),
+              ),
+              child: Text(
+                r'$',
+                style: TextStyle(
+                  color: ext.textTertiary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1031,75 +1197,110 @@ class _ChatInputState extends State<ChatInput> {
     }
   }
 
-  List<PopupMenuEntry<String>> _buildConnectorAddContextItems() {
-    final integrationState = _readIntegrationState();
-    if (integrationState == null) {
-      return [
-        _buildAddContextItem(
-          value: 'connectors',
-          icon: Icons.extension_outlined,
-          label: 'Connectors',
-          trailingHint: 'Set up',
-          trailingAccent: true,
-        ),
-      ];
-    }
+  Widget _buildConnectorsSubmenu(MenuStyle menuStyle) {
     final ext = Theme.of(context).extension<AppThemeExtension>()!;
-    return [
-      _buildAddContextHeader('CONNECTED APPS'),
-      ...integrationState.integrations.map((item) {
-        final selected = integrationState.isSelected(item);
-        return PopupMenuItem<String>(
-          value: 'integration:${item.id}',
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+    final integrationState = _readIntegrationState();
+    return SubmenuButton(
+      menuStyle: menuStyle,
+      menuChildren: [
+        if (integrationState != null)
+          ...integrationState.integrations.map((item) {
+            final selected = integrationState.isSelected(item);
+            void toggleConnector() {
+              ProviderScope.containerOf(context)
+                  .read(integrationChipsViewModelProvider.notifier)
+                  .toggle(item);
+              setState(() {});
+            }
+
+            return MenuItemButton(
+              closeOnActivate: false,
+              onPressed: toggleConnector,
+              child: SizedBox(
+                width: 210,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.extension_outlined,
+                      color:
+                          selected ? const Color(0xFF60A5FA) : ext.iconColor,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        item.displayName,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    VeraxiSwitch(
+                      value: selected,
+                      onChanged: (_) => toggleConnector(),
+                      semanticLabel: item.displayName,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        if (integrationState != null) const Divider(height: 8),
+        MenuItemButton(
+          onPressed: () => context.go('/admin'),
           child: SizedBox(
             width: 210,
             child: Row(
               children: [
-                Icon(
-                  Icons.extension_outlined,
-                  color: selected ? const Color(0xFF60A5FA) : ext.iconColor,
-                  size: 16,
-                ),
+                Icon(Icons.tune, color: ext.iconColor, size: 16),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    item.displayName,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
+                    integrationState == null
+                        ? 'Set up connectors'
+                        : 'Manage connectors',
+                    style: const TextStyle(
+                      color: Color(0xFF60A5FA),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
                     ),
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                Icon(
-                  selected ? Icons.check_box : Icons.check_box_outline_blank,
-                  size: 16,
-                  color: selected ? const Color(0xFF60A5FA) : ext.textTertiary,
                 ),
               ],
             ),
           ),
-        );
-      }),
-      _buildAddContextItem(
-        value: 'connectors',
-        icon: Icons.tune,
-        label: 'Connectors',
-        trailingHint: 'Manage',
-        trailingAccent: true,
+        ),
+      ],
+      child: SizedBox(
+        width: 186,
+        child: Row(
+          children: [
+            Icon(Icons.extension_outlined, color: ext.iconColor, size: 16),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Connectors',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-    ];
+    );
   }
 
-  PopupMenuItem<String> _buildWebAddContextItem() {
+  Widget _buildWebAddContextItem() {
     final ext = Theme.of(context).extension<AppThemeExtension>()!;
-    return PopupMenuItem<String>(
-      value: 'web',
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+    return MenuItemButton(
+      closeOnActivate: false,
+      onPressed: () => _toggleActive('web_search', _webSearchActive),
       child: SizedBox(
         width: 210,
         child: Row(
@@ -1133,7 +1334,6 @@ class _ChatInputState extends State<ChatInput> {
             ],
             GestureDetector(
               onTap: () async {
-                Navigator.of(context).pop();
                 await showDialog(
                   context: context,
                   builder: (_) => const WebSearchDialog(),
@@ -1155,44 +1355,9 @@ class _ChatInputState extends State<ChatInput> {
     );
   }
 
-  void _handleAddContextSelection(String value) {
-    if (value.startsWith('integration:')) {
-      final id = value.substring('integration:'.length);
-      final state = _readIntegrationState();
-      if (state == null) return;
-      for (final item in state.integrations) {
-        if (item.id == id) {
-          ProviderScope.containerOf(context)
-              .read(integrationChipsViewModelProvider.notifier)
-              .toggle(item);
-          break;
-        }
-      }
-      return;
-    }
-    switch (value) {
-      case 'files':
-        _pickFiles();
-      case 'mentions':
-        _insertTriggerSigil('@');
-      case 'skills':
-        _insertTriggerSigil(r'$');
-      case 'commands':
-        _insertTriggerSigil('/');
-      case 'web':
-        _toggleActive('web_search', _webSearchActive);
-      case 'paste_text':
-        _showPasteTextDialog();
-      case 'connectors':
-        context.go('/admin');
-    }
-  }
-
-  PopupMenuEntry<String> _buildAddContextHeader(String title) {
-    return PopupMenuItem<String>(
-      enabled: false,
-      height: 28,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+  Widget _buildAddContextHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
       child: Text(
         title,
         style: TextStyle(
@@ -1205,19 +1370,17 @@ class _ChatInputState extends State<ChatInput> {
     );
   }
 
-  PopupMenuItem<String> _buildAddContextItem({
-    required String value,
+  Widget _buildAddContextItem({
     required IconData icon,
     required String label,
+    required VoidCallback onPressed,
     String? keycap,
     String? trailingHint,
     bool trailingAccent = false,
   }) {
     final ext = Theme.of(context).extension<AppThemeExtension>()!;
-    return PopupMenuItem<String>(
-      value: value,
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+    return MenuItemButton(
+      onPressed: onPressed,
       child: SizedBox(
         width: 210,
         child: Row(
