@@ -107,6 +107,8 @@ class ChatInput extends StatefulWidget {
 
 class _ChatInputState extends State<ChatInput> {
   final TextEditingController _controller = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+  bool _isFocused = false;
 
   /// The controller the field actually edits: the externally-owned
   /// one when supplied (Code composer), otherwise the internal one.
@@ -154,11 +156,20 @@ class _ChatInputState extends State<ChatInput> {
     }
   }
 
+  void _handleFocusChange() {
+    if (_focusNode.hasFocus != _isFocused) {
+      setState(() {
+        _isFocused = _focusNode.hasFocus;
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _loadToolSettings();
     _effectiveController.addListener(_handleControllerChange);
+    _focusNode.addListener(_handleFocusChange);
     _initSpeech();
   }
 
@@ -585,7 +596,8 @@ class _ChatInputState extends State<ChatInput> {
               ],
             ),
           ),
-        Container(
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
           width: double.infinity,
           decoration: widget.embedded
               ? null
@@ -593,11 +605,22 @@ class _ChatInputState extends State<ChatInput> {
                   color: Theme.of(context)
                       .extension<AppThemeExtension>()!
                       .surfaceHighlight,
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: _isFocused
+                        ? Theme.of(context)
+                            .extension<AppThemeExtension>()!
+                            .iconColor
+                            .withValues(alpha: 0.45)
+                        : Theme.of(context)
+                            .extension<AppThemeExtension>()!
+                            .borderColorStrong,
+                    width: 0.9,
+                  ),
                 ),
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.embedded ? 14.0 : 12.0,
-            vertical: widget.embedded ? 6.0 : 4.0,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14.0,
+            vertical: 6.0,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -689,6 +712,7 @@ class _ChatInputState extends State<ChatInput> {
                 children: [
                   TextField(
                     controller: _effectiveController,
+                    focusNode: _focusNode,
                     minLines: 1,
                     maxLines: _isExpanded ? 20 : 1,
                     style: TextStyle(color: Colors.white, fontSize: 16),
@@ -1549,6 +1573,8 @@ class _ChatInputState extends State<ChatInput> {
     // The effective controller may be externally owned (Code
     // composer): detach from it, but only dispose our own.
     _effectiveController.removeListener(_handleControllerChange);
+    _focusNode.removeListener(_handleFocusChange);
+    _focusNode.dispose();
     _controller.dispose();
     super.dispose();
   }
