@@ -467,17 +467,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final usageSummary = summarizeTokenUsage(state.messages);
     final theme = Theme.of(context);
     final ext = theme.extension<AppThemeExtension>()!;
-    final allProviderModels = ref.watch(providerModelsProvider);
-
-    String? currentProvider;
-    if (_selectedModel != 'Select a model') {
-      for (final entry in allProviderModels.entries) {
-        if (entry.value.contains(_selectedModel)) {
-          currentProvider = entry.key;
-          break;
-        }
-      }
-    }
 
     ref.listen<String?>(
       chatViewModelProvider.select((s) => s.threadId),
@@ -802,7 +791,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                   ),
                                                 ),
 
-                                                // Top Bar: Model Selector (like LibreChat)
+                                                // Top Bar: Metrics & Token Usage Indicator (Model & Thinking moved into composer footer)
                                                 Positioned(
                                                   top: 12,
                                                   left: isMobile ? 56 : 16,
@@ -816,110 +805,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                     spacing: 12,
                                                     runSpacing: 8,
                                                     children: [
-                                                      ModelSelectorMenu(
-                                                        selectedModel:
-                                                            _selectedModel,
-                                                        pinnedModels:
-                                                            _pinnedModels
-                                                                .toList(),
-                                                        onModelSelected:
-                                                            (model) async {
-                                                          setState(() {
-                                                            _selectedModel =
-                                                                model;
-                                                          });
-                                                          ref
-                                                              .read(
-                                                                  modelSelectionProvider
-                                                                      .notifier)
-                                                              .selectModel(
-                                                                  model);
-                                                          final prefs =
-                                                              await SharedPreferences
-                                                                  .getInstance();
-                                                          await prefs.setString(
-                                                              'selected_model',
-                                                              model);
-                                                        },
-                                                        onModelPinned: (model) {
-                                                          setState(() =>
-                                                              _pinnedModels
-                                                                  .add(model));
-                                                        },
-                                                        onModelUnpinned:
-                                                            (model) {
-                                                          setState(() =>
-                                                              _pinnedModels
-                                                                  .remove(
-                                                                      model));
-                                                        },
-                                                        child: Container(
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .symmetric(
-                                                                  horizontal:
-                                                                      12,
-                                                                  vertical: 6),
-                                                          decoration:
-                                                              BoxDecoration(
-                                                            color: const Color(
-                                                                0xFF1E1E1E),
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                                        8),
-                                                            border: Border.all(
-                                                                color: const Color(
-                                                                    0xFF2A2A2A)),
-                                                          ),
-                                                          child: Row(
-                                                            mainAxisSize:
-                                                                MainAxisSize
-                                                                    .min,
-                                                            children: [
-                                                              if (_selectedModel !=
-                                                                  'Select a model') ...[
-                                                                currentProvider !=
-                                                                        null
-                                                                    ? buildProviderIcon(
-                                                                        currentProvider)
-                                                                    : const Icon(
-                                                                        Icons
-                                                                            .psychology,
-                                                                        size:
-                                                                            16,
-                                                                        color: Colors
-                                                                            .white),
-                                                                const SizedBox(
-                                                                    width: 8),
-                                                              ],
-                                                              Text(
-                                                                  _selectedModel,
-                                                                  style: const TextStyle(
-                                                                      color: Colors
-                                                                          .white,
-                                                                      fontSize:
-                                                                          14,
-                                                                      fontWeight:
-                                                                          FontWeight
-                                                                              .w500)),
-                                                              const SizedBox(
-                                                                  width: 4),
-                                                              const Icon(
-                                                                  Icons
-                                                                      .keyboard_arrow_down,
-                                                                  size: 16,
-                                                                  color: Colors
-                                                                      .white),
-                                                            ],
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      ThinkingLevelSelector(
-                                                        selectedModel:
-                                                            _selectedModel,
-                                                      ),
-                                                      // Metrics toggle — flush next to the model pill
+                                                      // Metrics toggle
                                                       Tooltip(
                                                         message: state
                                                                 .showTelemetry
@@ -1225,55 +1111,73 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                                   height: 8),
                                                             ],
                                                             const AcpPermissionBanner(),
-                                                            ChatInput(
-                                                              usageSummary: viewModel
-                                                                          .tokenUsageStyle ==
-                                                                      TokenUsageIndicatorStyle
-                                                                          .ring
-                                                                  ? usageSummary
-                                                                  : null,
-                                                              tokenUsageStyle:
-                                                                  viewModel
-                                                                      .tokenUsageStyle,
-                                                              onTokenUsageStyleChanged:
-                                                                  viewModel
-                                                                      .setTokenUsageStyle,
-                                                              autoCompactMode:
-                                                                  viewModel
-                                                                      .autoCompactMode,
-                                                              onAutoCompactModeChanged:
-                                                                  viewModel
-                                                                      .setAutoCompactMode,
-                                                              onCompactPressed: () =>
-                                                                  _openCompaction(
-                                                                      context,
-                                                                      viewModel),
-                                                              model: _selectedModel ==
-                                                                      'Select a model'
-                                                                  ? null
-                                                                  : _selectedModel,
-                                                              projectName: state
-                                                                  .activeProjectName,
-                                                              isLoading: state
-                                                                      .isLoading ||
-                                                                  _autoCompactBusy,
-                                                              onStop: viewModel
-                                                                  .stopGeneration,
-                                                              onSend: (text, {attachments}) => viewModel.sendMessage(
-                                                                  text,
+                                                            LayoutBuilder(
+                                                              builder: (context,
+                                                                  constraints) {
+                                                                final isCompact =
+                                                                    constraints
+                                                                            .maxWidth <
+                                                                        430;
+                                                                return ChatInput(
+                                                                  usageSummary: viewModel
+                                                                              .tokenUsageStyle ==
+                                                                          TokenUsageIndicatorStyle
+                                                                              .ring
+                                                                      ? usageSummary
+                                                                      : null,
+                                                                  tokenUsageStyle:
+                                                                      viewModel
+                                                                          .tokenUsageStyle,
+                                                                  onTokenUsageStyleChanged:
+                                                                      viewModel
+                                                                          .setTokenUsageStyle,
+                                                                  autoCompactMode:
+                                                                      viewModel
+                                                                          .autoCompactMode,
+                                                                  onAutoCompactModeChanged:
+                                                                      viewModel
+                                                                          .setAutoCompactMode,
+                                                                  onCompactPressed: () =>
+                                                                      _openCompaction(
+                                                                          context,
+                                                                          viewModel),
                                                                   model: _selectedModel ==
                                                                           'Select a model'
                                                                       ? null
                                                                       : _selectedModel,
-                                                                  attachments:
-                                                                      attachments,
-                                                                  thinkingLevel:
-                                                                      _effectiveThinkingLevel()),
-                                                              errorText:
-                                                                  state.error,
-                                                              onDismissError:
-                                                                  () => viewModel
-                                                                      .clearError(),
+                                                                  projectName: state
+                                                                      .activeProjectName,
+                                                                  isLoading: state
+                                                                          .isLoading ||
+                                                                      _autoCompactBusy,
+                                                                  onStop: viewModel
+                                                                      .stopGeneration,
+                                                                  showToolsMenu:
+                                                                      false,
+                                                                  leadingFooterSlot:
+                                                                      _buildComposerFooterControls(
+                                                                    context,
+                                                                    compact:
+                                                                        isCompact,
+                                                                  ),
+                                                                  onSend: (text, {attachments}) => viewModel.sendMessage(
+                                                                      text,
+                                                                      model: _selectedModel ==
+                                                                              'Select a model'
+                                                                          ? null
+                                                                          : _selectedModel,
+                                                                      attachments:
+                                                                          attachments,
+                                                                      thinkingLevel:
+                                                                          _effectiveThinkingLevel()),
+                                                                  errorText:
+                                                                      state
+                                                                          .error,
+                                                                  onDismissError:
+                                                                      () => viewModel
+                                                                          .clearError(),
+                                                                );
+                                                              },
                                                             ),
                                                           ],
                                                         ),
@@ -1445,6 +1349,90 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
+  Widget _buildComposerFooterControls(
+    BuildContext context, {
+    bool compact = false,
+  }) {
+    final theme = Theme.of(context);
+    final ext = theme.extension<AppThemeExtension>()!;
+    final allProviderModels = ref.watch(providerModelsProvider);
+    String? currentProvider;
+    if (_selectedModel != 'Select a model') {
+      for (final entry in allProviderModels.entries) {
+        if (entry.value.contains(_selectedModel)) {
+          currentProvider = entry.key;
+          break;
+        }
+      }
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ModelSelectorMenu(
+          selectedModel: _selectedModel,
+          pinnedModels: _pinnedModels.toList(),
+          openUpward: true,
+          onModelSelected: (model) async {
+            setState(() {
+              _selectedModel = model;
+            });
+            ref.read(modelSelectionProvider.notifier).selectModel(model);
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('selected_model', model);
+          },
+          onModelPinned: (model) {
+            setState(() => _pinnedModels.add(model));
+          },
+          onModelUnpinned: (model) {
+            setState(() => _pinnedModels.remove(model));
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_selectedModel != 'Select a model') ...[
+                  currentProvider != null
+                      ? buildProviderIcon(currentProvider)
+                      : Icon(Icons.psychology_outlined,
+                          size: 14, color: ext.iconColor),
+                  const SizedBox(width: 5),
+                ],
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: compact ? 96 : 130),
+                  child: Text(
+                    _selectedModel,
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.9),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  size: 14,
+                  color: ext.iconColor,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (!compact) ...[
+          const SizedBox(width: 6),
+          ThinkingLevelSelector(
+            selectedModel: _selectedModel,
+            openUpward: true,
+            backgroundColor: ext.cardBackground,
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _buildEmptyState(ThemeData theme, AppThemeExtension ext,
       ChatState state, ChatViewModel viewModel,
       {bool sandboxEnabled = false}) {
@@ -1467,20 +1455,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ).animate().fade(duration: 800.ms).slideY(begin: 0.1, end: 0),
               const SizedBox(height: 32),
               const AcpPermissionBanner(),
-              ChatInput(
-                model:
-                    _selectedModel == 'Select a model' ? null : _selectedModel,
-                projectName: state.activeProjectName,
-                isLoading: state.isLoading,
-                onStop: viewModel.stopGeneration,
-                onSend: (text, {attachments}) => viewModel.sendMessage(text,
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final isCompact = constraints.maxWidth < 430;
+                  return ChatInput(
                     model: _selectedModel == 'Select a model'
                         ? null
                         : _selectedModel,
-                    attachments: attachments,
-                    thinkingLevel: _effectiveThinkingLevel()),
-                errorText: state.error,
-                onDismissError: () => viewModel.clearError(),
+                    projectName: state.activeProjectName,
+                    isLoading: state.isLoading,
+                    onStop: viewModel.stopGeneration,
+                    showToolsMenu: false,
+                    leadingFooterSlot: _buildComposerFooterControls(
+                      context,
+                      compact: isCompact,
+                    ),
+                    onSend: (text, {attachments}) => viewModel.sendMessage(text,
+                        model: _selectedModel == 'Select a model'
+                            ? null
+                            : _selectedModel,
+                        attachments: attachments,
+                        thinkingLevel: _effectiveThinkingLevel()),
+                    errorText: state.error,
+                    onDismissError: () => viewModel.clearError(),
+                  );
+                },
               )
                   .animate()
                   .fade(duration: 800.ms, delay: 100.ms)

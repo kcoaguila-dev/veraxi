@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420">
+  <defs>
+    <style>
+      .bg { fill: #121212; }
+      .surface { fill: #1C1C1E; }
+      .pill { fill: #262629; }
+      .border { stroke: #2E2E32; stroke-width: 0.9; fill: none; }
+      .text-primary { fill: #F4F4F5; font-family: Inter, system-ui, sans-serif; font-size: 13px; }
+      .text-muted { fill: #8E8E93; font-family: Inter, system-ui, sans-serif; font-size: 13px; }
+      .text-sm { fill: #E4E4E7; font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 500; }
+      .text-xs { fill: #8E8E93; font-family: Inter, system-ui, sans-serif; font-size: 11px; }
+      .label { fill: #60A5FA; font-family: Inter, system-ui, sans-serif; font-size: 11px; font-weight: 600; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect class="bg" width="920" height="420" rx="12" />
+
+  <!-- Top Bar (Decluttered: Metrics + Token Usage Style) -->
+  <g transform="translate(24, 20)">
+    <text class="text-xs" x="0" y="18">Metrics</text>
+    <rect x="46" y="6" width="32" height="18" rx="9" fill="#2A2A2D" />
+    <circle cx="55" cy="15" r="6" fill="#8E8E93" />
+    <circle cx="96" cy="15" r="7" stroke="#8E8E93" stroke-width="1.5" fill="none" />
+    <text class="label" x="120" y="19">Decluttered header (Model &amp; Thinking moved to composer)</text>
+  </g>
+
+  <!-- Unified Chat Composer Container (16px radius + 0.9px border) -->
+  <g transform="translate(60, 210)">
+    <rect class="surface" x="0" y="0" width="800" height="104" rx="16" />
+    <rect class="border" x="0" y="0" width="800" height="104" rx="16" />
+
+    <!-- Input Prompt Row -->
+    <text class="text-muted" x="18" y="34" style="font-size: 15px;">Message Veraxi...</text>
+
+    <!-- Bottom Action Row -->
+    <g transform="translate(14, 62)">
+      <!-- Plus (+) button -->
+      <circle cx="14" cy="14" r="13" fill="transparent" />
+      <path d="M14 8v12M8 14h12" stroke="#A1A1AA" stroke-width="1.8" stroke-linecap="round" />
+
+      <!-- Model Selector Pill (inline, openUpward) -->
+      <g transform="translate(40, 1)">
+        <circle cx="8" cy="13" r="6" fill="#EF4444" />
+        <circle cx="8" cy="13" r="2.5" fill="#1C1C1E" />
+        <text class="text-sm" x="20" y="17">openai/gpt-oss-20b</text>
+        <path d="M142 11l4 4 4-4" stroke="#8E8E93" stroke-width="1.4" fill="none" stroke-linecap="round" />
+      </g>
+
+      <!-- Thinking Level Pill (openUpward) -->
+      <g transform="translate(204, 1)">
+        <rect class="pill" x="0" y="0" width="122" height="26" rx="8" />
+        <rect class="border" x="0" y="0" width="122" height="26" rx="8" />
+        <text class="text-sm" x="10" y="17">Thinking: Medium</text>
+        <path d="M106 11l3.5 3.5 3.5-3.5" stroke="#8E8E93" stroke-width="1.4" fill="none" stroke-linecap="round" />
+      </g>
+
+      <!-- Right Controls: Token Ring + Mic + Send -->
+      <g transform="translate(656, 0)">
+        <!-- Token Usage Ring -->
+        <circle cx="14" cy="14" r="11" stroke="#3F3F46" stroke-width="2.2" fill="none" />
+        <path d="M14 3 A11 11 0 0 1 25 14" stroke="#60A5FA" stroke-width="2.2" fill="none" stroke-linecap="round" />
+        <text class="text-xs" x="5" y="17" style="font-size: 9px; fill: #E4E4E7;">4.2k</text>
+
+        <!-- Mic -->
+        <g transform="translate(38, 4)">
+          <rect x="6" y="2" width="6" height="10" rx="3" stroke="#A1A1AA" stroke-width="1.5" fill="none" />
+          <path d="M3 9a6 6 0 0 0 12 0M9 15v3" stroke="#A1A1AA" stroke-width="1.5" fill="none" stroke-linecap="round" />
+        </g>
+
+        <!-- Send Button -->
+        <circle cx="88" cy="14" r="15" fill="#424242" />
+        <path d="M88 20V8M83 13l5-5 5 5" stroke="#A1A1AA" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+    </g>
+  </g>
+
+  <!-- Callouts -->
+  <text class="label" x="60" y="196">16px border-radius + 0.9px hairline border (matches Code composer)</text>
+  <text class="label" x="134" y="340">Model &amp; Thinking pills anchored in composer footer (openUpward: true)</text>
+</svg>
