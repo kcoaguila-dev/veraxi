@@ -695,3 +695,34 @@ def test_xray_index_generate_scip_go_auto_detect(tmp_path, monkeypatch):
         run_xray_index_generate_scip(str(repo))
     assert exc.value.code == 0
     assert any(cmd[0] == "/tools/scip-go" for cmd in seen_cmds)
+
+
+def test_xray_offline_index_symbol_and_impact(tmp_path, capsys):
+    from veraxi.cli.code_intel import run_xray_impact, run_xray_index, run_xray_symbol
+
+    repo = tmp_path / "offline_repo"
+    repo.mkdir()
+    (repo / "impl.py").write_text("def target():\n    return 1\n", encoding="utf-8")
+    (repo / "caller.py").write_text("import impl\n\ndef run():\n    return impl.target()\n", encoding="utf-8")
+    graph_file = tmp_path / "graph.json"
+
+    with pytest.raises(SystemExit) as exc:
+        run_xray_index(str(repo), as_json=True, offline=True, graph_file=str(graph_file))
+    assert exc.value.code == 0
+    idx_out = json.loads(capsys.readouterr().out)
+    assert idx_out["mode"] == "offline"
+    assert idx_out["nodes_written"] > 0
+
+    with pytest.raises(SystemExit) as exc:
+        run_xray_symbol("target", as_json=True, offline=True, graph_file=str(graph_file))
+    assert exc.value.code == 0
+    sym_out = json.loads(capsys.readouterr().out)
+    assert sym_out["match_type"] == "name"
+    assert any(m["qualified_name"] == "impl.target" for m in sym_out["matches"])
+
+    with pytest.raises(SystemExit) as exc:
+        run_xray_impact("impl", as_json=True, offline=True, graph_file=str(graph_file))
+    assert exc.value.code == 0
+    imp_out = json.loads(capsys.readouterr().out)
+    assert imp_out["found"] is True
+    assert any(row["qualified_name"] == "caller" and row["via_edge"] == "IMPORTS" for row in imp_out["impacted"])

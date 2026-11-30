@@ -34,10 +34,12 @@ Connect Veraxi's deterministic code graph directly to **Claude Code, Cursor, or 
 # 1. Install the zero-dependency vx CLI
 curl -fsSL https://raw.githubusercontent.com/kcoaguila-dev/veraxi/main/install.sh | bash
 
-# 2. Index a repository (Tree-sitter/AST, or compiler-grade SCIP with --generate-scip)
-vx xray index /path/to/repo --generate-scip
+# 2. Index a repository (zero-Docker --offline mode, or --generate-scip for Neo4j)
+vx xray index /path/to/repo --offline
+vx xray impact merge_rank --offline
 
-# 3. Query symbol callers, blast radius, and reachable CVEs
+# Or with hosted / self-hosted Docker + compiler-grade SCIP:
+vx xray index /path/to/repo --generate-scip
 vx xray impact merge_rank
 vx vuln report /path/to/repo --reachability
 
