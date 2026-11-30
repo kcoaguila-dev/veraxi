@@ -168,9 +168,9 @@ class Config:
     @classmethod
     def from_env(cls) -> "Config":
         mcp_profile = os.environ.get("VERAXI_MCP_PROFILE", "agent").lower()
-        if mcp_profile not in ("agent", "admin", "all"):
+        if mcp_profile not in ("agent", "code", "admin", "all"):
             raise ValueError(
-                f"Invalid VERAXI_MCP_PROFILE: {mcp_profile}. Must be agent, admin, or all."
+                f"Invalid VERAXI_MCP_PROFILE: {mcp_profile}. Must be agent, code, admin, or all."
             )
 
         profile = os.environ.get("INGESTION_PROFILE", "lite").lower()
