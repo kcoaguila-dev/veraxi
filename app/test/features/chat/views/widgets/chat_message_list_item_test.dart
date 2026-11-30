@@ -142,7 +142,7 @@ void main() {
       );
     });
 
-    test('shows minutes, hours, days, and calendar dates', () {
+    test('shows minutes, hours, days, months, and years', () {
       expect(
         formatRelativeTimestamp(now.subtract(const Duration(minutes: 5)),
             now: now),
@@ -161,11 +161,16 @@ void main() {
       expect(
         formatRelativeTimestamp(now.subtract(const Duration(days: 10)),
             now: now),
-        'Nov 7',
+        '10d ago',
+      );
+      expect(
+        formatRelativeTimestamp(now.subtract(const Duration(days: 45)),
+            now: now),
+        '1mo ago',
       );
       expect(
         formatRelativeTimestamp(DateTime(2025, 11, 7, 12, 0, 0), now: now),
-        'Nov 7, 2025',
+        '1y ago',
       );
     });
   });
@@ -183,10 +188,10 @@ void main() {
       );
     });
 
-    test('returns null once the message is at least 7 days old', () {
+    test('returns null once the message is at least 30 days old', () {
       expect(
         nextRelativeTimestampDelay(
-          now.subtract(const Duration(days: 7)),
+          now.subtract(const Duration(days: 30)),
           now: now,
         ),
         isNull,

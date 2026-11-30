@@ -14,6 +14,7 @@ import 'package:veraxi_app/features/chat/views/widgets/token_usage_ring.dart';
 import 'package:veraxi_app/features/chat/views/widgets/compaction_sheet.dart';
 import 'package:veraxi_app/features/chat/views/widgets/acp_permission_banner.dart';
 import 'package:veraxi_app/features/chat/views/widgets/chat_input.dart';
+import 'package:veraxi_app/features/chat/views/widgets/code_sources_popover.dart';
 import 'package:veraxi_app/features/chat/views/widgets/chat_empty_state.dart';
 import 'package:veraxi_app/features/chat/views/widgets/chat_sidebar.dart';
 import 'package:veraxi_app/features/chat/views/widgets/chat_message_list_item.dart';
@@ -1027,6 +1028,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                                     compact:
                                                                         isCompact,
                                                                   ),
+                                                                  trailingSlot:
+                                                                      isCompact
+                                                                          ? null
+                                                                          : const CodeSourcesPill(),
                                                                   onSend: (text, {attachments}) => viewModel.sendMessage(
                                                                       text,
                                                                       model: _selectedModel ==
@@ -1337,6 +1342,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       context,
                       compact: isCompact,
                     ),
+                    trailingSlot: isCompact ? null : const CodeSourcesPill(),
                     onSend: (text, {attachments}) => viewModel.sendMessage(text,
                         model: _selectedModel == 'Select a model'
                             ? null

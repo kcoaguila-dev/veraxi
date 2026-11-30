@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'dart:convert';
+import 'package:cross_file/cross_file.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:super_clipboard/super_clipboard.dart';
 import 'web_search_dialog.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -527,6 +530,65 @@ class _ChatInputState extends State<ChatInput> {
     });
   }
 
+  static const _clipboardImageFormats = <({
+    DataFormat<Uint8List> format,
+    String ext,
+    String mime,
+  })>[
+    (format: Formats.png, ext: 'png', mime: 'image/png'),
+    (format: Formats.jpeg, ext: 'jpg', mime: 'image/jpeg'),
+    (format: Formats.webp, ext: 'webp', mime: 'image/webp'),
+    (format: Formats.gif, ext: 'gif', mime: 'image/gif'),
+  ];
+
+  /// Handles Ctrl/Cmd+V paste: attaches clipboard images as [PlatformFile]
+  /// chips across Web/Desktop/Mobile, falling back to plain-text paste.
+  Future<void> _handleClipboardPaste() async {
+    if (widget.isLoading) return;
+    final attachedImage = await _tryAttachClipboardImage();
+    if (attachedImage || !mounted) return;
+    await _pastePlainText();
+  }
+
+  Future<bool> _tryAttachClipboardImage() async {
+    try {
+      final reader = await ClipboardReader.readClipboard();
+      for (final entry in _clipboardImageFormats) {
+        if (!reader.hasValue(entry.format)) continue;
+        final bytes = await reader.readValue<Uint8List>(entry.format);
+        if (bytes == null || bytes.isEmpty || !mounted) continue;
+        final idx = _attachedFiles.length + 1;
+        setState(() {
+          _attachedFiles.add(_MemoryPlatformFile(
+            name: 'pasted-image-$idx.${entry.ext}',
+            bytes: bytes,
+            mimeType: entry.mime,
+          ));
+        });
+        return true;
+      }
+    } catch (e) {
+      debugPrint('[ChatInput] Clipboard image read skipped: $e');
+    }
+    return false;
+  }
+
+  Future<void> _pastePlainText() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final pasted = data?.text;
+    if (pasted == null || pasted.isEmpty || !mounted) return;
+    final current = _effectiveController.text;
+    final selection = _effectiveController.selection;
+    final start = selection.isValid ? selection.start : current.length;
+    final end = selection.isValid ? selection.end : current.length;
+    final nextText = current.replaceRange(start, end, pasted);
+    _effectiveController.value = TextEditingValue(
+      text: nextText,
+      selection: TextSelection.collapsed(offset: start + pasted.length),
+    );
+    widget.onChanged?.call(nextText);
+  }
+
   /// Inserts an inline trigger sigil (`@`, `$`, `/`) at the end of the
   /// draft and notifies listeners so autocomplete overlays open immediately.
   void _insertTriggerSigil(String sigil) {
@@ -728,39 +790,49 @@ class _ChatInputState extends State<ChatInput> {
                 ),
               Stack(
                 children: [
-                  TextField(
-                    controller: _effectiveController,
-                    focusNode: _focusNode,
-                    minLines: 1,
-                    maxLines: _isExpanded ? 20 : 1,
-                    style: TextStyle(color: Colors.white, fontSize: 16),
-                    cursorColor: Colors.white,
-                    decoration: InputDecoration(
-                      hintText: widget.hintText ??
-                          (widget.projectName != null
-                              ? 'New chat in ${widget.projectName}'
-                              : 'Message Veraxi...'),
-                      hintStyle: TextStyle(
-                          color: Theme.of(context)
-                              .extension<AppThemeExtension>()!
-                              .textTertiary,
-                          fontSize: 16),
-                      border: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      filled: false,
-                      isDense: true,
-                      contentPadding: EdgeInsets.only(
-                          left: 4, right: 32, top: 8, bottom: 8),
+                  Actions(
+                    actions: <Type, Action<Intent>>{
+                      PasteTextIntent: CallbackAction<PasteTextIntent>(
+                        onInvoke: (_) {
+                          _handleClipboardPaste();
+                          return null;
+                        },
+                      ),
+                    },
+                    child: TextField(
+                      controller: _effectiveController,
+                      focusNode: _focusNode,
+                      minLines: 1,
+                      maxLines: _isExpanded ? 20 : 1,
+                      style: TextStyle(color: Colors.white, fontSize: 16),
+                      cursorColor: Colors.white,
+                      decoration: InputDecoration(
+                        hintText: widget.hintText ??
+                            (widget.projectName != null
+                                ? 'New chat in ${widget.projectName}'
+                                : 'Message Veraxi...'),
+                        hintStyle: TextStyle(
+                            color: Theme.of(context)
+                                .extension<AppThemeExtension>()!
+                                .textTertiary,
+                            fontSize: 16),
+                        border: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        filled: false,
+                        isDense: true,
+                        contentPadding: EdgeInsets.only(
+                            left: 4, right: 32, top: 8, bottom: 8),
+                      ),
+                      onSubmitted: (_) => _handleSend(),
+                      onChanged: widget.onChanged,
+                      enabled: !widget.isLoading,
+                      textInputAction: _isExpanded
+                          ? TextInputAction.newline
+                          : TextInputAction.send,
                     ),
-                    onSubmitted: (_) => _handleSend(),
-                    onChanged: widget.onChanged,
-                    enabled: !widget.isLoading,
-                    textInputAction: _isExpanded
-                        ? TextInputAction.newline
-                        : TextInputAction.send,
                   ),
                   if (_showExpandIcon)
                     Positioned(
@@ -1728,6 +1800,38 @@ class _ChatInputState extends State<ChatInput> {
     _controller.dispose();
     super.dispose();
   }
+}
+
+final class _MemoryPlatformFile extends PlatformFile {
+  _MemoryPlatformFile({
+    required this.name,
+    required Uint8List bytes,
+    required String mimeType,
+  })  : _bytes = bytes,
+        _mimeType = mimeType;
+
+  @override
+  final String name;
+  final Uint8List _bytes;
+  final String _mimeType;
+
+  @override
+  Uri get uri => Uri.dataFromBytes(_bytes, mimeType: _mimeType);
+
+  @override
+  XFile get xFile => XFile.fromData(_bytes, name: name, mimeType: _mimeType);
+
+  @override
+  int? lengthSync() => _bytes.length;
+
+  @override
+  Future<int?> length() async => _bytes.length;
+
+  @override
+  Future<Uint8List> readAsBytes() async => _bytes;
+
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream<Uint8List>.value(_bytes);
 }
 
 class _PasteTextDialog extends StatefulWidget {

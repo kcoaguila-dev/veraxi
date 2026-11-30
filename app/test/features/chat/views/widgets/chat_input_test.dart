@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:veraxi_app/core/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -155,6 +156,39 @@ void main() {
           textField.controller!.text,
           'Stack trace line 1\nStack trace line 2',
         );
+      });
+
+      testWidgets('PasteTextIntent falls back to plain-text paste',
+          (tester) async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.getData') {
+            return <String, dynamic>{'text': 'hello from clipboard'};
+          }
+          return null;
+        });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
+
+        final controller = TextEditingController();
+        await tester.pumpWidget(wrap(ChatInput(
+          isLoading: false,
+          controller: controller,
+          onSend: (_, {attachments}) {},
+        )));
+
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        Actions.invoke(
+          tester.element(find.byType(TextField)),
+          const PasteTextIntent(SelectionChangedCause.keyboard),
+        );
+        await tester.pumpAndSettle();
+
+        expect(controller.text, 'hello from clipboard');
+        controller.dispose();
       });
     });
 
