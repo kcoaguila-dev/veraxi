@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import 'package:veraxi_app/features/chat/view_models/auto_compact.dart';
+import 'package:veraxi_app/features/chat/view_models/chat_history_provider.dart';
 import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
 import 'package:veraxi_app/features/chat/view_models/token_usage.dart';
 import 'package:veraxi_app/features/chat/views/widgets/token_usage_ring.dart';
@@ -791,42 +792,61 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                   ),
                                                 ),
 
-                                                // Temporary Chat before the first message; afterward,
-                                                // this becomes the action for starting a new thread.
+                                                // Top-right actions (both Desktop & Phone):
+                                                // New chat / Temporary Chat on the left of the three-dots menu.
                                                 Positioned(
                                                   top: 12,
                                                   right: 16,
-                                                  child: Tooltip(
-                                                    message: state
-                                                            .messages.isNotEmpty
-                                                        ? 'New chat'
-                                                        : state.isTemporary
-                                                            ? 'Temporary Chat (Enabled)'
-                                                            : 'Temporary Chat',
-                                                    child: IconButton(
-                                                      icon: Icon(
-                                                        state.messages
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Tooltip(
+                                                        message: state.messages
                                                                 .isNotEmpty
-                                                            ? Icons.edit_square
-                                                            : Icons.data_usage,
-                                                        color: state.messages
-                                                                .isNotEmpty
-                                                            ? const Color(
-                                                                0xFF878787)
+                                                            ? 'New chat'
                                                             : state.isTemporary
-                                                                ? ext
-                                                                    .primaryGradientStart
-                                                                : const Color(
-                                                                    0xFF878787),
-                                                        size: 20,
+                                                                ? 'Temporary Chat (Enabled)'
+                                                                : 'Temporary Chat',
+                                                        child: IconButton(
+                                                          icon: Icon(
+                                                            state.messages
+                                                                    .isNotEmpty
+                                                                ? Icons
+                                                                    .edit_square
+                                                                : Icons
+                                                                    .data_usage,
+                                                            color: state
+                                                                    .messages
+                                                                    .isNotEmpty
+                                                                ? const Color(
+                                                                    0xFF878787)
+                                                                : state
+                                                                        .isTemporary
+                                                                    ? ext
+                                                                        .primaryGradientStart
+                                                                    : const Color(
+                                                                        0xFF878787),
+                                                            size: 20,
+                                                          ),
+                                                          onPressed: state
+                                                                  .messages
+                                                                  .isNotEmpty
+                                                              ? viewModel
+                                                                  .startNewChat
+                                                              : viewModel
+                                                                  .toggleTemporaryChat,
+                                                        ),
                                                       ),
-                                                      onPressed: state.messages
-                                                              .isNotEmpty
-                                                          ? viewModel
-                                                              .startNewChat
-                                                          : viewModel
-                                                              .toggleTemporaryChat,
-                                                    ),
+                                                      if (state.threadId !=
+                                                          null)
+                                                        _buildThreadMoreMenu(
+                                                          context,
+                                                          ext,
+                                                          viewModel,
+                                                          state,
+                                                        ),
+                                                    ],
                                                   ),
                                                 ),
                                               ],
@@ -1218,6 +1238,149 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       modelName: _selectedModel,
       savedByModel: ref.read(thinkingLevelByModelProvider),
       capabilities: caps,
+    );
+  }
+
+  Widget _buildThreadMoreMenu(
+    BuildContext context,
+    AppThemeExtension ext,
+    ChatViewModel viewModel,
+    ChatState state,
+  ) {
+    final threadId = state.threadId!;
+    final pastThreads = ref.watch(chatHistoryProvider).pastThreads;
+    final currentThread = pastThreads.cast<Map<String, dynamic>?>().firstWhere(
+          (t) => t?['id']?.toString() == threadId,
+          orElse: () => null,
+        );
+    final isPinned = currentThread?['is_pinned'] == true;
+    final isArchived = currentThread?['is_archived'] == true;
+    final title = currentThread?['title']?.toString() ?? 'Conversation';
+
+    return PopupMenuButton<String>(
+      tooltip: 'Conversation options',
+      color: ext.sidebarBackground,
+      elevation: 10,
+      offset: const Offset(0, 8),
+      position: PopupMenuPosition.under,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: ext.borderColorStrong),
+      ),
+      icon: const Icon(
+        Icons.more_vert,
+        color: Color(0xFF878787),
+        size: 20,
+      ),
+      onSelected: (value) async {
+        switch (value) {
+          case 'share':
+            final shareId = await viewModel.shareThread(threadId);
+            if (!context.mounted || shareId == null) return;
+            final url = '${Uri.base.origin}/#/share/$shareId';
+            await Clipboard.setData(ClipboardData(text: url));
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Share link copied to clipboard')),
+            );
+          case 'pin':
+            await viewModel.togglePinThread(threadId);
+          case 'rename':
+            final controller = TextEditingController(text: title);
+            final newTitle = await showDialog<String>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                backgroundColor: ext.cardBackground,
+                title: const Text('Rename chat',
+                    style: TextStyle(color: Colors.white, fontSize: 16)),
+                content: TextField(
+                  controller: controller,
+                  autofocus: true,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(
+                    hintText: 'Conversation title',
+                  ),
+                  onSubmitted: (v) => Navigator.of(dialogContext).pop(v.trim()),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton(
+                    onPressed: () =>
+                        Navigator.of(dialogContext).pop(controller.text.trim()),
+                    child: const Text('Save'),
+                  ),
+                ],
+              ),
+            );
+            controller.dispose();
+            if (newTitle != null && newTitle.isNotEmpty) {
+              await viewModel.renameThread(threadId, newTitle);
+            }
+          case 'duplicate':
+            await viewModel.duplicateThread(threadId);
+          case 'archive':
+            await viewModel.toggleArchiveThread(threadId);
+          case 'delete':
+            await viewModel.deleteThread(threadId);
+        }
+      },
+      itemBuilder: (menuContext) => [
+        _buildThreadMenuItem('share', Icons.share_outlined, 'Share', ext),
+        _buildThreadMenuItem(
+          'pin',
+          isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+          isPinned ? 'Unpin' : 'Pin',
+          ext,
+        ),
+        _buildThreadMenuItem('rename', Icons.edit_outlined, 'Rename', ext),
+        _buildThreadMenuItem(
+            'duplicate', Icons.copy_outlined, 'Duplicate', ext),
+        _buildThreadMenuItem(
+          'archive',
+          isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+          isArchived ? 'Unarchive' : 'Archive',
+          ext,
+        ),
+        const PopupMenuDivider(height: 8),
+        _buildThreadMenuItem(
+          'delete',
+          Icons.delete_outline,
+          'Delete',
+          ext,
+          isDestructive: true,
+        ),
+      ],
+    );
+  }
+
+  PopupMenuItem<String> _buildThreadMenuItem(
+    String value,
+    IconData icon,
+    String label,
+    AppThemeExtension ext, {
+    bool isDestructive = false,
+  }) {
+    final color = isDestructive ? const Color(0xFFEF4444) : Colors.white;
+    return PopupMenuItem<String>(
+      value: value,
+      height: 36,
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 16,
+            color: isDestructive ? const Color(0xFFEF4444) : ext.iconColor,
+          ),
+          const SizedBox(width: 10),
+          Text(
+            label,
+            style: TextStyle(color: color, fontSize: 13),
+          ),
+        ],
+      ),
     );
   }
 
