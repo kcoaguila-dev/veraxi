@@ -111,34 +111,14 @@ void main() {
 
         expect(find.text('ADD CONTEXT'), findsOneWidget);
         expect(find.text('Files'), findsOneWidget);
-        expect(find.text('Mentions'), findsOneWidget);
         expect(find.text('Skills'), findsOneWidget);
-        expect(find.text('Commands'), findsOneWidget);
+        expect(find.text('Sandbox'), findsOneWidget);
         expect(find.text('Web & Browser'), findsOneWidget);
         expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
         expect(find.text('Paste Text'), findsOneWidget);
         expect(find.text('Connectors'), findsOneWidget);
-      });
-
-      testWidgets('selecting Mentions inserts @ and notifies onChanged',
-          (tester) async {
-        final controller = TextEditingController();
-        String? changed;
-        await tester.pumpWidget(wrap(ChatInput(
-          isLoading: false,
-          controller: controller,
-          onChanged: (v) => changed = v,
-          onSend: (_, {attachments}) {},
-        )));
-
-        await tester.tap(find.byIcon(Icons.add));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Mentions'));
-        await tester.pumpAndSettle();
-
-        expect(controller.text, '@');
-        expect(changed, '@');
-        controller.dispose();
+        expect(find.text('Mentions'), findsNothing);
+        expect(find.text('Commands'), findsNothing);
       });
 
       testWidgets('Paste Text attaches a conditional snippet chip',

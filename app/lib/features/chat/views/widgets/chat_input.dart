@@ -1016,20 +1016,8 @@ class _ChatInputState extends State<ChatInput> {
           trailingHint: 'Auto',
           onPressed: _pickFiles,
         ),
-        _buildAddContextItem(
-          icon: Icons.alternate_email,
-          label: 'Mentions',
-          keycap: '@',
-          onPressed: () => _insertTriggerSigil('@'),
-        ),
         const Divider(height: 8),
         _buildSkillsSubmenu(menuStyle),
-        _buildAddContextItem(
-          icon: Icons.terminal,
-          label: 'Commands',
-          keycap: '/',
-          onPressed: () => _insertTriggerSigil('/'),
-        ),
         _buildSandboxAddContextItem(),
         _buildWebAddContextItem(),
         _buildAddContextItem(
