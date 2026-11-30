@@ -23,8 +23,7 @@ void main() {
         if (apiClient != null) apiClientProvider.overrideWithValue(apiClient),
         indexedReposProvider.overrideWith((ref) => repos),
         selectedIndexedRepoProvider.overrideWith((ref) => activeRepoKey),
-        indexedKnowledgeSourcesProvider
-            .overrideWith((ref) => knowledgeSources),
+        indexedKnowledgeSourcesProvider.overrideWith((ref) => knowledgeSources),
         indexedKnowledgeSourcesLoadedProvider.overrideWith((ref) => true),
         codeSelectedSourcesProvider.overrideWith((ref) => initialSelected),
       ],
@@ -301,10 +300,12 @@ void main() {
         'per-row trash icon deletes Knowledge Hub doc after confirmation',
         (WidgetTester tester) async {
       final mockApi = _MockApiClient();
-      when(() => mockApi.delete(any())).thenAnswer(
-        (_) async =>
-            {'status': 'deleted', 'source_id': 'financial-shenanigans.pdf'},
-      );
+      const deletedResponse = {
+        'status': 'deleted',
+        'source_id': 'financial-shenanigans.pdf',
+      };
+      when(() => mockApi.delete(any()))
+          .thenAnswer((_) async => deletedResponse);
 
       await tester.pumpWidget(buildHarness(
         repos: repos,
@@ -331,11 +332,9 @@ void main() {
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
 
-      verify(
-        () => mockApi.delete(
-          '/admin/sources?source_id=financial-shenanigans.pdf&category=doc',
-        ),
-      ).called(1);
+      const expectedUrl =
+          '/admin/sources?source_id=financial-shenanigans.pdf&category=doc';
+      verify(() => mockApi.delete(expectedUrl)).called(1);
 
       final container = ProviderScope.containerOf(
         tester.element(find.byType(CodeSourcesPill)),
