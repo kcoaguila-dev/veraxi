@@ -17,8 +17,7 @@ void main() {
       overrides: [
         indexedReposProvider.overrideWith((ref) => repos),
         selectedIndexedRepoProvider.overrideWith((ref) => activeRepoKey),
-        indexedKnowledgeSourcesProvider
-            .overrideWith((ref) => knowledgeSources),
+        indexedKnowledgeSourcesProvider.overrideWith((ref) => knowledgeSources),
         indexedKnowledgeSourcesLoadedProvider.overrideWith((ref) => true),
         codeSelectedSourcesProvider.overrideWith((ref) => initialSelected),
       ],
