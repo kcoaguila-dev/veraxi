@@ -480,26 +480,41 @@ AGENT_TOOLS: frozenset[str] = frozenset(
     ]
 )
 
+CODE_TOOLS: frozenset[str] = frozenset(
+    [
+        "mcp_code_overview",
+        "mcp_code_symbol",
+        "mcp_code_impact",
+        "mcp_code_list_files",
+        "mcp_code_read_file",
+        "mcp_vuln_report",
+        "mcp_merge_rank",
+    ]
+)
+
 AGENT_PROMPTS: frozenset[str] = frozenset(
     [
         "crag_orchestrator",
     ]
 )
 
+_PROFILE_ALLOWLISTS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
+    "agent": (AGENT_TOOLS, AGENT_PROMPTS),
+    "code": (CODE_TOOLS, frozenset()),
+}
+
 
 def apply_mcp_profile(server: MCPServer, profile: str) -> None:
-    if profile == "agent":
-        # Remove tools not in AGENT_TOOLS
-        tools = [tool.name for tool in server._tool_manager.list_tools()]
-        for tool_name in tools:
-            if tool_name not in AGENT_TOOLS:
-                server.remove_tool(tool_name)
-
-        # Remove prompts not in AGENT_PROMPTS
-        prompts = [prompt.name for prompt in server._prompt_manager.list_prompts()]
-        for prompt_name in prompts:
-            if prompt_name not in AGENT_PROMPTS:
-                server.remove_prompt(prompt_name)
+    allowlist = _PROFILE_ALLOWLISTS.get(profile)
+    if allowlist is None:
+        return
+    allowed_tools, allowed_prompts = allowlist
+    for tool_name in [tool.name for tool in server._tool_manager.list_tools()]:
+        if tool_name not in allowed_tools:
+            server.remove_tool(tool_name)
+    for prompt_name in [prompt.name for prompt in server._prompt_manager.list_prompts()]:
+        if prompt_name not in allowed_prompts:
+            server.remove_prompt(prompt_name)
 
 
 apply_mcp_profile(mcp_server, get_config().mcp_tool_profile)

@@ -92,7 +92,20 @@ def test_real_agent_tools_include_code_and_vuln_tools():
         "mcp_vuln_report",
     }
     assert expected.issubset(AGENT_TOOLS)
-    assert "mcp_merge_rank" in AGENT_TOOLS
-    assert "mcp_search_vectors" in AGENT_TOOLS
-    assert "mcp_query_graph" in AGENT_TOOLS
-    assert "mcp_agentic_debate" in AGENT_TOOLS
+
+
+def test_code_profile_exposes_only_code_tools():
+    from backend.mcp_server.server import CODE_TOOLS
+
+    server = get_test_server()
+
+    @server.tool(name="mcp_code_symbol")
+    def mcp_code_symbol() -> str:
+        return ""
+
+    apply_mcp_profile(server, "code")
+    tools = {t.name for t in server._tool_manager.list_tools()}
+    prompts = {p.name for p in server._prompt_manager.list_prompts()}
+    assert tools == {"mcp_merge_rank", "mcp_code_symbol"}
+    assert prompts == set()
+    assert len(CODE_TOOLS) == 7

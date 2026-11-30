@@ -219,12 +219,13 @@ vx chat
 
 ## 🛠 Core Model Context Protocol (MCP) Tools
 
-Veraxi exposes its hybrid engine over standard MCP endpoints (`/sse`):
+Veraxi exposes its engine over **Streamable HTTP (`POST /mcp`, recommended)** and legacy SSE (`/sse`):
 
 ### MCP tool profiles
 The exact set of tools exposed via MCP depends on the `VERAXI_MCP_PROFILE` environment variable (defaults to `agent`):
-- `agent`: The default profile. Exposes a streamlined, safe set of tools needed for autonomous research, deep search, and ingestion (`mcp_merge_rank`, `mcp_search_vectors`, `mcp_query_graph`, `mcp_evaluate_grounding`, `mcp_ephemeral_web_rag`, `mcp_agentic_debate`, `mcp_ingest_document`, `mcp_get_ingest_status`, `mcp_get_database_stats`).
-- `admin` (or `all`): Exposes all available tools (including raw `mcp_web_search`). This profile is required for the `ingest_knowledge` / manual graph-editing workflow and raw CRUD operations.
+- `code` *(recommended for Claude Code / Cursor)*: Exposes **7** focused code-intelligence & reachability tools (`mcp_code_overview`, `mcp_code_symbol`, `mcp_code_impact`, `mcp_code_list_files`, `mcp_code_read_file`, `mcp_vuln_report`, `mcp_merge_rank`) to minimize context bloat when stacked with other MCP servers.
+- `agent`: The default profile. Exposes **16** tools combining research, grounding, and code/vuln tools.
+- `admin` (or `all`): Exposes all available tools (including raw `mcp_web_search`, CRUD, and ingestion tools).
 
 | Tool | Purpose |
 | :--- | :--- |
