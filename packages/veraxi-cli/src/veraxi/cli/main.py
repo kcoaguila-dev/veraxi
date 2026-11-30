@@ -803,6 +803,8 @@ def main():
         _sp.add_argument("--incremental", action="store_true", dest="incremental", help="Index: with --generate-scip, skip regeneration when HEAD matches server source_commit (clean tree) or only non-code files changed")
         _sp.add_argument("--lang", choices=("auto", "python", "dart", "typescript", "go"), default="auto", help="Index: language for --generate-scip (default: auto-detect from pubspec.yaml / go.mod / tsconfig.json)")
         _sp.add_argument("--resolved-only", action="store_true", dest="resolved_only", help="Symbol: hide external/unresolved placeholders")
+        _sp.add_argument("--offline", action="store_true", help="Run locally without Docker/backend using .veraxi/graph.json")
+        _sp.add_argument("--graph-file", dest="graph_file", help="Path to offline graph JSON (default: .veraxi/graph.json)")
         _sp.add_argument("--key", help="Veraxi API key (vx-...)")
         _sp.add_argument("--tenant", help="Tenant ID")
         _sp.add_argument("--endpoint", default="https://api.veraxi.me/sse", help="Veraxi API endpoint")
@@ -1364,11 +1366,11 @@ def main():
                 parser.parse_args(["xray", "index", "--help"])
                 sys.exit(0)
             else:
-                run_xray_index(args.target, endpoint=endpoint, key=key, tenant=tenant_id, as_json=args.json, local=getattr(args, "local", False), update=getattr(args, "update", False))
+                run_xray_index(args.target, endpoint=endpoint, key=key, tenant=tenant_id, as_json=args.json, local=getattr(args, "local", False), update=getattr(args, "update", False), offline=getattr(args, "offline", False), graph_file=getattr(args, "graph_file", None))
         elif args.xray_command == "symbol":
-            run_xray_symbol(args.target, endpoint=endpoint, key=key, tenant=tenant_id, as_json=args.json, resolved_only=getattr(args, "resolved_only", False))
+            run_xray_symbol(args.target, endpoint=endpoint, key=key, tenant=tenant_id, as_json=args.json, resolved_only=getattr(args, "resolved_only", False), offline=getattr(args, "offline", False), graph_file=getattr(args, "graph_file", None))
         else:
-            run_xray_impact(args.target, endpoint=endpoint, key=key, tenant=tenant_id, as_json=args.json, max_depth=args.max_depth)
+            run_xray_impact(args.target, endpoint=endpoint, key=key, tenant=tenant_id, as_json=args.json, max_depth=args.max_depth, offline=getattr(args, "offline", False), graph_file=getattr(args, "graph_file", None))
 
     elif args.subcommand == "vuln":
         if getattr(args, "vuln_command", None) not in ("sync", "report", "sarif", "attack-sync", "recon"):

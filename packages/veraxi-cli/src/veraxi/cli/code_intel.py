@@ -192,7 +192,119 @@ def parse_repo_locally(repo_path):
     }
 
 
-def run_xray_index(repo_path, endpoint=None, key=None, tenant=None, as_json=False, local=False, update=False):
+def _offline_graph_path(repo_path=".", graph_file=None):
+    if graph_file:
+        return Path(graph_file)
+    return Path(repo_path).resolve() / ".veraxi" / "graph.json"
+
+
+def _load_offline_graph(graph_file=None):
+    path = _offline_graph_path(".", graph_file=graph_file)
+    if not path.exists():
+        print(
+            f"Error: offline graph not found at {path}. Run `vx xray index . --offline` first.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"Error: invalid offline graph in {path}: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+
+def _offline_symbol_matches(nodes, query, resolved_only=False):
+    exact = [n for n in nodes if n.get("qualified_name") == query]
+    matches = exact if exact else [n for n in nodes if n.get("name") == query]
+    if resolved_only:
+        matches = [n for n in matches if n.get("resolved", True)]
+    return ("qualified_name" if exact else ("name" if matches else None)), matches
+
+
+def _offline_impact(payload, symbol, max_depth=3):
+    nodes = payload.get("nodes") or []
+    edges = payload.get("edges") or []
+    by_qn = {n.get("qualified_name"): n for n in nodes if n.get("qualified_name")}
+    _, roots = _offline_symbol_matches(nodes, symbol)
+    if not roots:
+        return {
+            "symbol": symbol,
+            "found": False,
+            "roots": [],
+            "max_depth": max_depth,
+            "impacted": [],
+            "resolution": "heuristic",
+            "confidence": "low",
+        }
+    impact_types = {"CALLS", "IMPORTS", "INHERITS", "REFERENCES"}
+    incoming = {}
+    for edge in edges:
+        if edge.get("type") in impact_types:
+            incoming.setdefault(edge.get("target_qn"), []).append(edge)
+
+    root_qns = {r["qualified_name"] for r in roots if r.get("qualified_name")}
+    visited = set(root_qns)
+    frontier = list(root_qns)
+    impacted = []
+    for depth in range(1, max(1, int(max_depth)) + 1):
+        next_frontier = []
+        for target_qn in frontier:
+            for edge in incoming.get(target_qn, ()):
+                src_qn = edge.get("source_qn")
+                if not src_qn or src_qn in visited:
+                    continue
+                visited.add(src_qn)
+                next_frontier.append(src_qn)
+                src_node = by_qn.get(src_qn, {})
+                impacted.append(
+                    {
+                        "qualified_name": src_qn,
+                        "name": src_node.get("name") or src_qn.rsplit(".", 1)[-1],
+                        "label": src_node.get("label") or edge.get("source_label") or "",
+                        "path": src_node.get("path") or "",
+                        "line": src_node.get("line") or 0,
+                        "depth": depth,
+                        "via_edge": edge.get("type"),
+                        "via_target": target_qn,
+                    }
+                )
+        frontier = next_frontier
+        if not frontier:
+            break
+    return {
+        "symbol": symbol,
+        "found": True,
+        "roots": roots,
+        "max_depth": max_depth,
+        "impacted": impacted,
+        "resolution": "heuristic",
+        "confidence": "low",
+    }
+
+
+def run_xray_index(repo_path, endpoint=None, key=None, tenant=None, as_json=False, local=False, update=False, offline=False, graph_file=None):
+    if offline:
+        payload = parse_repo_locally(repo_path)
+        out_path = _offline_graph_path(repo_path, graph_file=graph_file)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        summary = {
+            "mode": "offline",
+            "repo_name": payload["repo_name"],
+            "graph_file": str(out_path),
+            "nodes_written": len(payload["nodes"]),
+            "edges_written": len(payload["edges"]),
+            "source_commit": payload.get("source_commit"),
+        }
+        _print_result(
+            summary,
+            as_json,
+            lambda d: print(
+                f"Indexed offline {d['repo_name']}: nodes={d['nodes_written']} edges={d['edges_written']} -> {d['graph_file']}"
+            ),
+        )
+        sys.exit(0)
+
     from veraxi.cli.http_client import api_request
 
     if update and not local:
@@ -572,16 +684,28 @@ def run_xray_index_generate_scip(
         )
 
 
-def run_xray_symbol(name, endpoint=None, key=None, tenant=None, as_json=False, resolved_only=False):
-    from veraxi.cli.http_client import api_request
+def run_xray_symbol(name, endpoint=None, key=None, tenant=None, as_json=False, resolved_only=False, offline=False, graph_file=None):
+    if offline:
+        payload = _load_offline_graph(graph_file=graph_file)
+        match_type, matches = _offline_symbol_matches(
+            payload.get("nodes") or [], name, resolved_only=resolved_only
+        )
+        data = {
+            "query": name,
+            "mode": "offline",
+            "match_type": match_type,
+            "matches": matches,
+        }
+    else:
+        from veraxi.cli.http_client import api_request
 
-    data = api_request("GET", "/api/v1/code/symbol", endpoint=endpoint, key=key,
-                       tenant=tenant, params={"name": name})
-    if resolved_only and isinstance(data, dict):
-        for field in ("symbols", "matches"):
-            if isinstance(data.get(field), list):
-                data = {**data, field: [s for s in data[field] if s.get("resolved", True)]}
-                break
+        data = api_request("GET", "/api/v1/code/symbol", endpoint=endpoint, key=key,
+                           tenant=tenant, params={"name": name})
+        if resolved_only and isinstance(data, dict):
+            for field in ("symbols", "matches"):
+                if isinstance(data.get(field), list):
+                    data = {**data, field: [s for s in data[field] if s.get("resolved", True)]}
+                    break
 
     def render(d):
         symbols = d.get("symbols") or d.get("matches") or []
@@ -596,11 +720,15 @@ def run_xray_symbol(name, endpoint=None, key=None, tenant=None, as_json=False, r
     sys.exit(0)
 
 
-def run_xray_impact(name, endpoint=None, key=None, tenant=None, as_json=False, max_depth=3):
-    from veraxi.cli.http_client import api_request
+def run_xray_impact(name, endpoint=None, key=None, tenant=None, as_json=False, max_depth=3, offline=False, graph_file=None):
+    if offline:
+        payload = _load_offline_graph(graph_file=graph_file)
+        data = _offline_impact(payload, name, max_depth=max_depth)
+    else:
+        from veraxi.cli.http_client import api_request
 
-    data = api_request("GET", "/api/v1/code/impact", endpoint=endpoint, key=key,
-                       tenant=tenant, params={"symbol": name, "max_depth": max_depth})
+        data = api_request("GET", "/api/v1/code/impact", endpoint=endpoint, key=key,
+                           tenant=tenant, params={"symbol": name, "max_depth": max_depth})
 
     def render(d):
         print(json.dumps(d, indent=2))
