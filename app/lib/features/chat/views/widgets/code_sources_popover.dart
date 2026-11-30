@@ -164,49 +164,29 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
   bool _matches(String label) =>
       _filter.isEmpty || label.toLowerCase().contains(_filter.toLowerCase());
 
-  Future<void> _confirmClearSources(
-    BuildContext context,
+  void _selectVisible(
     StateController<CodeSelectedSources> notifier,
-    AppThemeExtension ext,
-    int count,
-    String? activeRepoKey,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: ext.cardBackground,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: ext.borderColorStrong),
-        ),
-        title: const Text(
-          'Clear selected sources?',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-        ),
-        content: Text(
-          'This will deselect $count ${count == 1 ? 'source' : 'sources'} for this thread.',
-          style: TextStyle(color: ext.textTertiary, fontSize: 13),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Clear'),
-          ),
-        ],
-      ),
+    CodeSelectedSources current,
+    Set<String> visibleRepoKeys,
+    Set<String> visibleDocIds,
+  ) {
+    notifier.state = CodeSelectedSources(
+      repoKeys: {...current.repoKeys, ...visibleRepoKeys},
+      docIds: {...current.docIds, ...visibleDocIds},
     );
-    if (confirmed == true) {
-      final current = notifier.state;
-      final preservedRepos =
-          activeRepoKey != null && current.repoKeys.contains(activeRepoKey)
-              ? {activeRepoKey}
-              : const <String>{};
-      notifier.state = CodeSelectedSources(repoKeys: preservedRepos);
-    }
+  }
+
+  void _deselectVisible(
+    StateController<CodeSelectedSources> notifier,
+    CodeSelectedSources current,
+    Set<String> visibleRepoKeys,
+    Set<String> visibleDocIds,
+    String? activeRepoKey,
+  ) {
+    final nextRepos = {...current.repoKeys}
+      ..removeWhere((k) => visibleRepoKeys.contains(k) && k != activeRepoKey);
+    final nextDocs = {...current.docIds}..removeAll(visibleDocIds);
+    notifier.state = CodeSelectedSources(repoKeys: nextRepos, docIds: nextDocs);
   }
 
   String _activeRepoDisplayName(
@@ -224,6 +204,7 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
     final repos = ref.watch(indexedReposProvider);
     final activeRepoKey = ref.watch(selectedIndexedRepoProvider);
     final docs = ref.watch(indexedKnowledgeSourcesProvider);
+    final isLoadingDocs = ref.watch(indexedKnowledgeSourcesLoadingProvider);
     final selected = ref.watch(codeSelectedSourcesProvider);
     final notifier = ref.read(codeSelectedSourcesProvider.notifier);
 
@@ -236,182 +217,192 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
     final visibleRepos =
         otherRepos.where((repo) => _matches(repo.displayName)).toList();
     final visibleDocs = docSources.where((doc) => _matches(doc.name)).toList();
-    final allKeys = <String>{
-      for (final repo in otherRepos) repo.repoKey,
-    };
-    final allDocIds = <String>{for (final doc in docSources) doc.id};
-    final extraCount = countExtraSelectedSources(selected, activeRepoKey);
-    final hasAny = allKeys.isNotEmpty || allDocIds.isNotEmpty;
-    final allSelected = hasAny &&
-        selected.repoKeys.containsAll(allKeys) &&
-        selected.docIds.containsAll(allDocIds);
+    final visibleKeys = <String>{for (final repo in visibleRepos) repo.repoKey};
+    final visibleDocIds = <String>{for (final doc in visibleDocs) doc.id};
+    final hasVisible = visibleKeys.isNotEmpty || visibleDocIds.isNotEmpty;
+    final allVisibleSelected = hasVisible &&
+        selected.repoKeys.containsAll(visibleKeys) &&
+        selected.docIds.containsAll(visibleDocIds);
 
     return TapRegion(
       onTapOutside: (_) => widget.onClose(),
-      child: Material(
-        color: Colors.transparent,
-        elevation: 12,
-        child: Builder(
-          builder: (context) {
-            final ext = Theme.of(context).extension<AppThemeExtension>()!;
-            final onSurface = Theme.of(context).colorScheme.onSurface;
-            return Container(
-              width: 320,
-              constraints: const BoxConstraints(maxHeight: 380),
-              decoration: BoxDecoration(
-                color: ext.cardBackground,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: ext.borderColorStrong),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.45),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 8, 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            style: TextStyle(color: onSurface, fontSize: 12.5),
-                            cursorColor: onSurface,
-                            decoration: InputDecoration(
-                              hintText: 'Search sources',
-                              hintStyle: TextStyle(
-                                  color: ext.textTertiary, fontSize: 12.5),
-                              isDense: true,
-                              border: InputBorder.none,
-                              contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 6),
-                            ),
-                            onChanged: (value) =>
-                                setState(() => _filter = value),
-                          ),
-                        ),
-                        if (extraCount > 0)
-                          IconButton(
-                            tooltip: 'Clear selected sources',
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                                minWidth: 28, minHeight: 28),
-                            icon: Icon(
-                              Icons.delete_outline,
-                              size: 16,
-                              color: ext.textTertiary,
-                            ),
-                            onPressed: () => _confirmClearSources(
-                              context,
-                              notifier,
-                              ext,
-                              extraCount,
-                              activeRepoKey,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.0, end: 1.0),
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, child) => Opacity(
+          opacity: t,
+          child: Transform.scale(
+            scale: 0.97 + (0.03 * t),
+            alignment: Alignment.bottomRight,
+            child: child,
+          ),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          elevation: 0,
+          child: Builder(
+            builder: (context) {
+              final ext = Theme.of(context).extension<AppThemeExtension>()!;
+              final onSurface = Theme.of(context).colorScheme.onSurface;
+              return Container(
+                width: 320,
+                constraints: const BoxConstraints(maxHeight: 380),
+                decoration: BoxDecoration(
+                  color: ext.cardBackground,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: ext.borderColorStrong),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 8, 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              style:
+                                  TextStyle(color: onSurface, fontSize: 12.5),
+                              cursorColor: onSurface,
+                              decoration: InputDecoration(
+                                hintText: 'Search sources',
+                                hintStyle: TextStyle(
+                                    color: ext.textTertiary, fontSize: 12.5),
+                                isDense: true,
+                                border: InputBorder.none,
+                                contentPadding:
+                                    const EdgeInsets.symmetric(vertical: 6),
+                              ),
+                              onChanged: (value) =>
+                                  setState(() => _filter = value),
                             ),
                           ),
-                        if (!allSelected && hasAny)
-                          TextButton(
-                            onPressed: () {
-                              notifier.state = CodeSelectedSources(
-                                repoKeys: {
-                                  if (activeRepoKey != null &&
-                                      selected.repoKeys.contains(activeRepoKey))
+                          if (hasVisible)
+                            TextButton(
+                              onPressed: () {
+                                if (allVisibleSelected) {
+                                  _deselectVisible(
+                                    notifier,
+                                    selected,
+                                    visibleKeys,
+                                    visibleDocIds,
                                     activeRepoKey,
-                                  ...allKeys,
-                                },
-                                docIds: allDocIds,
-                              );
-                            },
-                            child: const Text(
-                              'Select all',
-                              style: TextStyle(
-                                color: Color(0xFF4F8EF7),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
+                                  );
+                                } else {
+                                  _selectVisible(
+                                    notifier,
+                                    selected,
+                                    visibleKeys,
+                                    visibleDocIds,
+                                  );
+                                }
+                              },
+                              child: Text(
+                                allVisibleSelected
+                                    ? 'Deselect all'
+                                    : 'Select all',
+                                style: const TextStyle(
+                                  color: Color(0xFF4F8EF7),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  Divider(height: 1, color: ext.borderColor),
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      children: [
-                        if (activeRepoKey != null && _filter.isEmpty)
-                          _ActiveWorkspaceBanner(
-                            label: _activeRepoDisplayName(repos, activeRepoKey),
-                          ),
-                        if (visibleRepos.isNotEmpty)
-                          _SourcesSectionLabel(
-                            activeRepoKey != null
-                                ? 'Reference Repos'
-                                : 'Indexed Repos',
-                          ),
-                        for (final repo in visibleRepos)
-                          _SourceCheckboxRow(
-                            icon: Icons.folder_outlined,
-                            label: repo.displayName,
-                            subtitle: repo.subtitle,
-                            checked: selected.repoKeys.contains(repo.repoKey),
-                            onChanged: () => notifier.state =
-                                selected.toggleRepoKey(repo.repoKey),
-                          ),
-                        if (visibleDocs.isNotEmpty)
-                          const _SourcesSectionLabel('Knowledge Hub Docs'),
-                        for (final doc in visibleDocs)
-                          _SourceCheckboxRow(
-                            icon: doc.type == 'URL'
-                                ? Icons.language_outlined
-                                : Icons.description_outlined,
-                            label: doc.name,
-                            subtitle: doc.subtitle,
-                            checked: selected.docIds.contains(doc.id),
-                            onChanged: () =>
-                                notifier.state = selected.toggleDocId(doc.id),
-                          ),
-                        if (visibleRepos.isEmpty && visibleDocs.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Text(
-                              'No sources match.',
-                              style: TextStyle(
-                                  color: ext.textTertiary, fontSize: 12),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Divider(height: 1, color: ext.borderColor),
-                  InkWell(
-                    onTap: () {
-                      widget.onClose();
-                      context.go('/knowledge-hub');
-                    },
-                    child: const Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      child: Text(
-                        '+ Add sources in Knowledge Hub ->',
-                        style: TextStyle(
-                          color: Color(0xFF4F8EF7),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                    if (isLoadingDocs && visibleDocs.isEmpty)
+                      const LinearProgressIndicator(minHeight: 1.5),
+                    Divider(height: 1, color: ext.borderColor),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (activeRepoKey != null && _filter.isEmpty)
+                              _ActiveWorkspaceBanner(
+                                label: _activeRepoDisplayName(
+                                    repos, activeRepoKey),
+                              ),
+                            if (visibleRepos.isNotEmpty)
+                              _SourcesSectionLabel(
+                                activeRepoKey != null
+                                    ? 'Reference Repos'
+                                    : 'Indexed Repos',
+                              ),
+                            for (final repo in visibleRepos)
+                              _SourceCheckboxRow(
+                                icon: Icons.folder_outlined,
+                                label: repo.displayName,
+                                subtitle: repo.subtitle,
+                                checked:
+                                    selected.repoKeys.contains(repo.repoKey),
+                                onChanged: () => notifier.state =
+                                    selected.toggleRepoKey(repo.repoKey),
+                              ),
+                            if (visibleDocs.isNotEmpty)
+                              const _SourcesSectionLabel('Knowledge Hub Docs'),
+                            for (final doc in visibleDocs)
+                              _SourceCheckboxRow(
+                                icon: doc.type == 'URL'
+                                    ? Icons.language_outlined
+                                    : Icons.description_outlined,
+                                label: doc.name,
+                                subtitle: doc.subtitle,
+                                checked: selected.docIds.contains(doc.id),
+                                onChanged: () => notifier.state =
+                                    selected.toggleDocId(doc.id),
+                              ),
+                            if (visibleRepos.isEmpty && visibleDocs.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Text(
+                                  isLoadingDocs
+                                      ? 'Loading sources...'
+                                      : 'No sources match.',
+                                  style: TextStyle(
+                                      color: ext.textTertiary, fontSize: 12),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
+                    Divider(height: 1, color: ext.borderColor),
+                    InkWell(
+                      onTap: () {
+                        widget.onClose();
+                        context.go('/knowledge-hub');
+                      },
+                      child: const Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        child: Text(
+                          '+ Add sources in Knowledge Hub ->',
+                          style: TextStyle(
+                            color: Color(0xFF4F8EF7),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
