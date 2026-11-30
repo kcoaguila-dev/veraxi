@@ -149,6 +149,8 @@ class _CodeSourcesPopover extends ConsumerStatefulWidget {
 
 class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
   String _filter = '';
+  String? _deletingDocId;
+  bool _dialogOpen = false;
 
   @override
   void initState() {
@@ -189,6 +191,69 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
     notifier.state = CodeSelectedSources(repoKeys: nextRepos, docIds: nextDocs);
   }
 
+  Future<void> _confirmAndDeleteDoc(
+    BuildContext context,
+    IndexedSourceSummary doc,
+    AppThemeExtension ext,
+  ) async {
+    _dialogOpen = true;
+    bool? confirmed;
+    try {
+      confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: ext.cardBackground,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: ext.borderColorStrong),
+          ),
+          title: const Text(
+            'Delete source?',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+          content: Text(
+            'Permanently remove "${doc.name}" from Knowledge Hub (Neo4j + Qdrant)?',
+            style: TextStyle(color: ext.textTertiary, fontSize: 13),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFEF4444),
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      _dialogOpen = false;
+    }
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deletingDocId = doc.id);
+    try {
+      await deleteIndexedKnowledgeSource(
+        ref,
+        sourceId: doc.id,
+        category: doc.category,
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to delete source: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _deletingDocId = null);
+      }
+    }
+  }
+
   String _activeRepoDisplayName(
     List<IndexedRepoItem> repos,
     String activeRepoKey,
@@ -225,7 +290,10 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
         selected.docIds.containsAll(visibleDocIds);
 
     return TapRegion(
-      onTapOutside: (_) => widget.onClose(),
+      onTapOutside: (_) {
+        if (_dialogOpen || _deletingDocId != null) return;
+        widget.onClose();
+      },
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0.0, end: 1.0),
         duration: const Duration(milliseconds: 110),
@@ -361,8 +429,13 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
                                 label: doc.name,
                                 subtitle: doc.subtitle,
                                 checked: selected.docIds.contains(doc.id),
+                                isDeleting: _deletingDocId == doc.id,
                                 onChanged: () => notifier.state =
                                     selected.toggleDocId(doc.id),
+                                onDelete: _deletingDocId == null
+                                    ? () =>
+                                        _confirmAndDeleteDoc(context, doc, ext)
+                                    : null,
                               ),
                             if (visibleRepos.isEmpty && visibleDocs.isEmpty)
                               Padding(
@@ -500,14 +573,18 @@ class _SourceCheckboxRow extends StatelessWidget {
   final String label;
   final String subtitle;
   final bool checked;
+  final bool isDeleting;
   final VoidCallback onChanged;
+  final VoidCallback? onDelete;
 
   const _SourceCheckboxRow({
     required this.icon,
     required this.label,
     required this.subtitle,
     required this.checked,
+    this.isDeleting = false,
     required this.onChanged,
+    this.onDelete,
   });
 
   @override
@@ -554,6 +631,27 @@ class _SourceCheckboxRow extends StatelessWidget {
                 ],
               ),
             ),
+            if (isDeleting)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 1.5),
+                ),
+              )
+            else if (onDelete != null)
+              IconButton(
+                tooltip: 'Delete source from Knowledge Hub',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 15,
+                  color: Color(0xFF71717A),
+                ),
+                onPressed: onDelete,
+              ),
           ],
         ),
       ),

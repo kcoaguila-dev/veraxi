@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:veraxi_app/core/network/api_client.dart';
+import 'package:veraxi_app/core/providers/workspace_mode_provider.dart';
 
 /// Lightweight summary of one indexed Knowledge Hub source, shared
 /// across features through `core/` (AGENTS.md: features never import
@@ -107,4 +109,37 @@ Future<void> ensureIndexedKnowledgeSourcesLoaded(WidgetRef ref) {
   }();
   _inFlightSourcesLoad = future;
   return future;
+}
+
+/// Permanently deletes an ingested Knowledge Hub source via
+/// `DELETE /api/admin/sources` and removes it from both
+/// [indexedKnowledgeSourcesProvider] and [codeSelectedSourcesProvider].
+Future<void> deleteIndexedKnowledgeSource(
+  WidgetRef ref, {
+  required String sourceId,
+  String category = 'doc',
+}) async {
+  final client = ref.read(apiClientProvider);
+  final encodedId = Uri.encodeQueryComponent(sourceId);
+  final encodedCategory = Uri.encodeQueryComponent(category);
+  try {
+    await client.delete(
+      '/admin/sources?source_id=$encodedId&category=$encodedCategory',
+    );
+  } catch (e, st) {
+    await Sentry.captureException(e, stackTrace: st);
+    rethrow;
+  }
+
+  final currentSources = ref.read(indexedKnowledgeSourcesProvider);
+  ref.read(indexedKnowledgeSourcesProvider.notifier).state =
+      currentSources.where((s) => s.id != sourceId).toList();
+
+  final selected = ref.read(codeSelectedSourcesProvider);
+  if (selected.docIds.contains(sourceId)) {
+    final nextDocIds = {...selected.docIds}..remove(sourceId);
+    ref.read(codeSelectedSourcesProvider.notifier).state =
+        selected.copyWith(docIds: nextDocIds);
+  }
+  ref.read(indexedSourcesLoadRequestProvider.notifier).state++;
 }
