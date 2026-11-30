@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:veraxi_app/core/network/api_client.dart';
 import 'package:veraxi_app/core/providers/indexed_sources_provider.dart';
 import 'package:veraxi_app/core/providers/workspace_mode_provider.dart';
 import 'package:veraxi_app/core/theme.dart';
 import 'package:veraxi_app/features/chat/views/widgets/code_sources_popover.dart';
+
+class _MockApiClient extends Mock implements ApiClient {}
 
 void main() {
   Widget buildHarness({
@@ -12,12 +16,15 @@ void main() {
     String? activeRepoKey,
     List<IndexedSourceSummary> knowledgeSources = const [],
     CodeSelectedSources initialSelected = const CodeSelectedSources(),
+    ApiClient? apiClient,
   }) {
     return ProviderScope(
       overrides: [
+        if (apiClient != null) apiClientProvider.overrideWithValue(apiClient),
         indexedReposProvider.overrideWith((ref) => repos),
         selectedIndexedRepoProvider.overrideWith((ref) => activeRepoKey),
-        indexedKnowledgeSourcesProvider.overrideWith((ref) => knowledgeSources),
+        indexedKnowledgeSourcesProvider
+            .overrideWith((ref) => knowledgeSources),
         indexedKnowledgeSourcesLoadedProvider.overrideWith((ref) => true),
         codeSelectedSourcesProvider.overrideWith((ref) => initialSelected),
       ],
@@ -288,6 +295,59 @@ void main() {
       );
       expect(container.read(codeSelectedSourcesProvider).docIds, {'doc-a.pdf'});
       expect(find.text('Deselect all'), findsOneWidget);
+    });
+
+    testWidgets(
+        'per-row trash icon deletes Knowledge Hub doc after confirmation',
+        (WidgetTester tester) async {
+      final mockApi = _MockApiClient();
+      when(() => mockApi.delete(any())).thenAnswer(
+        (_) async =>
+            {'status': 'deleted', 'source_id': 'financial-shenanigans.pdf'},
+      );
+
+      await tester.pumpWidget(buildHarness(
+        repos: repos,
+        activeRepoKey: 'kcoaguila-dev/veraxi',
+        knowledgeSources: mixedKnowledgeSources,
+        initialSelected: const CodeSelectedSources(
+          repoKeys: {'kcoaguila-dev/veraxi'},
+          docIds: {'financial-shenanigans.pdf'},
+        ),
+        apiClient: mockApi,
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('1 source'));
+      await tester.pumpAndSettle();
+
+      // Only the single Knowledge Hub Doc row has a trash icon (not Reference Repos).
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delete source?'), findsOneWidget);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => mockApi.delete(
+          '/admin/sources?source_id=financial-shenanigans.pdf&category=doc',
+        ),
+      ).called(1);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CodeSourcesPill)),
+      );
+      expect(
+        container
+            .read(indexedKnowledgeSourcesProvider)
+            .where((s) => s.id == 'financial-shenanigans.pdf'),
+        isEmpty,
+      );
+      expect(container.read(codeSelectedSourcesProvider).docIds, isEmpty);
+      expect(find.text('All sources'), findsOneWidget);
     });
   });
 }
