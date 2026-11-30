@@ -880,9 +880,10 @@ async def call_model(state: AgentState):
         thinking_level=tool_settings.get("thinking_level"),
     )
     artifacts_enabled = tool_settings.get("artifacts_enabled", False)
+    is_code_ws = _is_code_workspace(tool_settings)
 
     extra_system_messages: list[SystemMessage] = []
-    if artifacts_enabled:
+    if artifacts_enabled or not is_code_ws:
         extra_system_messages.append(
             SystemMessage(
                 content=(
@@ -929,7 +930,6 @@ async def call_model(state: AgentState):
     web_enabled = (
         web_search.get("enabled", False) if isinstance(web_search, dict) else False
     )
-    is_code_ws = _is_code_workspace(tool_settings)
     if file_search_enabled or web_enabled:
         if not can_bind_tools:
             rule_2 = (

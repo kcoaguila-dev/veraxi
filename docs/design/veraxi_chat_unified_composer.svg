@@ -39,16 +39,8 @@
       <circle cx="14" cy="14" r="13" fill="transparent" />
       <path d="M14 8v12M8 14h12" stroke="#A1A1AA" stroke-width="1.8" stroke-linecap="round" />
 
-      <!-- Tools (tune) button -->
-      <g transform="translate(38, 2)">
-        <path d="M4 7h14M4 12h14M4 17h14" stroke="#A1A1AA" stroke-width="1.6" stroke-linecap="round" />
-        <circle cx="8" cy="7" r="2" fill="#A1A1AA" />
-        <circle cx="14" cy="12" r="2" fill="#A1A1AA" />
-        <circle cx="10" cy="17" r="2" fill="#A1A1AA" />
-      </g>
-
       <!-- Model Selector Pill (inline, openUpward) -->
-      <g transform="translate(74, 1)">
+      <g transform="translate(40, 1)">
         <circle cx="8" cy="13" r="6" fill="#EF4444" />
         <circle cx="8" cy="13" r="2.5" fill="#1C1C1E" />
         <text class="text-sm" x="20" y="17">openai/gpt-oss-20b</text>
@@ -56,7 +48,7 @@
       </g>
 
       <!-- Thinking Level Pill (openUpward) -->
-      <g transform="translate(238, 1)">
+      <g transform="translate(204, 1)">
         <rect class="pill" x="0" y="0" width="122" height="26" rx="8" />
         <rect class="border" x="0" y="0" width="122" height="26" rx="8" />
         <text class="text-sm" x="10" y="17">Thinking: Medium</text>

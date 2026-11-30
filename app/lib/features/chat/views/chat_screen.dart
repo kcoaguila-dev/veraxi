@@ -1152,6 +1152,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                                       _autoCompactBusy,
                                                                   onStop: viewModel
                                                                       .stopGeneration,
+                                                                  showToolsMenu:
+                                                                      false,
                                                                   leadingFooterSlot:
                                                                       _buildComposerFooterControls(
                                                                     context,
@@ -1462,6 +1464,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     projectName: state.activeProjectName,
                     isLoading: state.isLoading,
                     onStop: viewModel.stopGeneration,
+                    showToolsMenu: false,
                     leadingFooterSlot: _buildComposerFooterControls(
                       context,
                       compact: isCompact,
