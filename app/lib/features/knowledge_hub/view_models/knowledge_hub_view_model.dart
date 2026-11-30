@@ -95,7 +95,13 @@ class KnowledgeHubViewModel extends StateNotifier<KnowledgeHubState> {
     if (ref == null) return;
     ref.read(indexedKnowledgeSourcesProvider.notifier).state = [
       for (final s in state.sources)
-        IndexedSourceSummary(id: s.id, name: s.name, subtitle: s.subtitle),
+        IndexedSourceSummary(
+          id: s.id,
+          name: s.name,
+          subtitle: s.counts.isNotEmpty ? s.counts : s.subtitle,
+          category: s.category,
+          type: s.type,
+        ),
     ];
     ref.read(indexedKnowledgeSourcesLoadedProvider.notifier).state =
         state.sourcesLoaded;

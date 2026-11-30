@@ -13,12 +13,47 @@ class IndexedSourceSummary {
   final String id;
   final String name;
   final String subtitle;
+  final String category; // 'repo' | 'doc' | 'feed'
+  final String type;
 
   const IndexedSourceSummary({
     required this.id,
     required this.name,
     required this.subtitle,
+    this.category = 'doc',
+    this.type = 'Document',
   });
+}
+
+/// Parses `/api/admin/sources` response payloads into [IndexedSourceSummary]
+/// records, preserving `category` and `type` so consumers can separate
+/// code repositories and feeds from Knowledge Hub documents.
+List<IndexedSourceSummary> parseIndexedSourceSummaries(dynamic data) {
+  final raw = (data is Map ? data['sources'] : data) as List? ?? const [];
+  final summaries = <IndexedSourceSummary>[];
+  for (final item in raw.whereType<Map>()) {
+    final id = (item['id'] ?? item['source'] ?? '').toString();
+    if (id.isEmpty) continue;
+    final name = (item['name'] ?? item['title'] ?? id).toString();
+    final category = (item['category'] ?? 'doc').toString();
+    final type = (item['type'] ?? 'Document').toString();
+    final counts = (item['counts'] ?? '').toString().trim();
+    final count = item['chunk_count'] ?? item['chunks'];
+    final fallbackSubtitle = (item['subtitle'] ?? '').toString().trim();
+    final subtitle = counts.isNotEmpty
+        ? counts
+        : (count != null ? '$count chunks' : fallbackSubtitle);
+    summaries.add(
+      IndexedSourceSummary(
+        id: id,
+        name: name,
+        subtitle: subtitle,
+        category: category,
+        type: type,
+      ),
+    );
+  }
+  return summaries;
 }
 
 /// Indexed Knowledge Hub sources (GET /api/admin/sources), synced by
@@ -46,18 +81,8 @@ Future<void> ensureIndexedKnowledgeSourcesLoaded(WidgetRef ref) async {
   try {
     final client = ref.read(apiClientProvider);
     final data = await client.get('/admin/sources');
-    final raw = (data is Map ? data['sources'] : data) as List? ?? const [];
-    final summaries = <IndexedSourceSummary>[];
-    for (final item in raw.whereType<Map>()) {
-      final id = (item['id'] ?? item['source'] ?? '').toString();
-      if (id.isEmpty) continue;
-      final name = (item['name'] ?? item['title'] ?? id).toString();
-      final count = item['chunk_count'] ?? item['chunks'];
-      final subtitle = count != null ? '$count chunks' : '';
-      summaries
-          .add(IndexedSourceSummary(id: id, name: name, subtitle: subtitle));
-    }
-    ref.read(indexedKnowledgeSourcesProvider.notifier).state = summaries;
+    ref.read(indexedKnowledgeSourcesProvider.notifier).state =
+        parseIndexedSourceSummaries(data);
     ref.read(indexedKnowledgeSourcesLoadedProvider.notifier).state = true;
   } catch (_) {
     // Fail-soft: KnowledgeHubViewModel will still populate when visited.
