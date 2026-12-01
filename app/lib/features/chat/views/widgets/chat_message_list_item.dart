@@ -722,23 +722,21 @@ class _RelativeTimeLabel extends StatefulWidget {
 
 /// Formats [timestamp] as a low-noise relative label (`just now` for the first
 /// minute, then `Xm ago`, `Xh ago`, `Xd ago`) and switches to a short date
-/// once the message is at least 7 days old.
+/// Formats [timestamp] as a compact relative time (`just now`, `5m ago`,
+/// `2h ago`, `11d ago`, `3mo ago`, `1y ago`).
 String formatRelativeTimestamp(DateTime timestamp, {DateTime? now}) {
   final current = now ?? DateTime.now();
   final age = current.difference(timestamp);
   if (age.isNegative || age.inMinutes < 1) return 'just now';
   if (age.inHours < 1) return '${age.inMinutes}m ago';
   if (age.inDays < 1) return '${age.inHours}h ago';
-  if (age.inDays < 7) return '${age.inDays}d ago';
-  final local = timestamp.toLocal();
-  final localNow = current.toLocal();
-  return local.year == localNow.year
-      ? DateFormat.MMMd().format(local)
-      : DateFormat.yMMMd().format(local);
+  if (age.inDays < 30) return '${age.inDays}d ago';
+  if (age.inDays < 365) return '${age.inDays ~/ 30}mo ago';
+  return '${age.inDays ~/ 365}y ago';
 }
 
 /// Returns how long to wait before [formatRelativeTimestamp] will change, or
-/// `null` once the label has settled onto a static calendar date (`>= 7d`).
+/// `null` once the label has settled onto months/years (`>= 30d`).
 Duration? nextRelativeTimestampDelay(DateTime timestamp, {DateTime? now}) {
   final current = now ?? DateTime.now();
   final age = current.difference(timestamp);
@@ -746,7 +744,7 @@ Duration? nextRelativeTimestampDelay(DateTime timestamp, {DateTime? now}) {
   if (age.inMinutes < 1) return Duration(seconds: 60 - age.inSeconds);
   if (age.inHours < 1) return Duration(seconds: 60 - age.inSeconds % 60);
   if (age.inDays < 1) return Duration(seconds: 3600 - age.inSeconds % 3600);
-  if (age.inDays < 7) return Duration(seconds: 86400 - age.inSeconds % 86400);
+  if (age.inDays < 30) return Duration(seconds: 86400 - age.inSeconds % 86400);
   return null;
 }
 

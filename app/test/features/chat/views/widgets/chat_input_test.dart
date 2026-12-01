@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:veraxi_app/core/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,34 +112,14 @@ void main() {
 
         expect(find.text('ADD CONTEXT'), findsOneWidget);
         expect(find.text('Files'), findsOneWidget);
-        expect(find.text('Mentions'), findsOneWidget);
         expect(find.text('Skills'), findsOneWidget);
-        expect(find.text('Commands'), findsOneWidget);
+        expect(find.text('Sandbox'), findsOneWidget);
         expect(find.text('Web & Browser'), findsOneWidget);
         expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
         expect(find.text('Paste Text'), findsOneWidget);
         expect(find.text('Connectors'), findsOneWidget);
-      });
-
-      testWidgets('selecting Mentions inserts @ and notifies onChanged',
-          (tester) async {
-        final controller = TextEditingController();
-        String? changed;
-        await tester.pumpWidget(wrap(ChatInput(
-          isLoading: false,
-          controller: controller,
-          onChanged: (v) => changed = v,
-          onSend: (_, {attachments}) {},
-        )));
-
-        await tester.tap(find.byIcon(Icons.add));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Mentions'));
-        await tester.pumpAndSettle();
-
-        expect(controller.text, '@');
-        expect(changed, '@');
-        controller.dispose();
+        expect(find.text('Mentions'), findsNothing);
+        expect(find.text('Commands'), findsNothing);
       });
 
       testWidgets('Paste Text attaches a conditional snippet chip',
@@ -175,6 +156,39 @@ void main() {
           textField.controller!.text,
           'Stack trace line 1\nStack trace line 2',
         );
+      });
+
+      testWidgets('PasteTextIntent falls back to plain-text paste',
+          (tester) async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.getData') {
+            return <String, dynamic>{'text': 'hello from clipboard'};
+          }
+          return null;
+        });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
+
+        final controller = TextEditingController();
+        await tester.pumpWidget(wrap(ChatInput(
+          isLoading: false,
+          controller: controller,
+          onSend: (_, {attachments}) {},
+        )));
+
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        Actions.invoke(
+          tester.element(find.byType(TextField)),
+          const PasteTextIntent(SelectionChangedCause.keyboard),
+        );
+        await tester.pumpAndSettle();
+
+        expect(controller.text, 'hello from clipboard');
+        controller.dispose();
       });
     });
 

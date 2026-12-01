@@ -9,7 +9,7 @@ import 'package:veraxi_app/core/theme_extension.dart';
 /// Smoothly animates out when a non-reasoning model is selected, and adapts
 /// between multi-tier effort menus (`Off`..`Max`) and 2-state toggles
 /// (`Off` / `On`) based on [ModelThinkingCapability].
-class ThinkingLevelSelector extends ConsumerWidget {
+class ThinkingLevelSelector extends ConsumerStatefulWidget {
   final String selectedModel;
   final ValueChanged<String>? onChanged;
   final bool openUpward;
@@ -24,6 +24,26 @@ class ThinkingLevelSelector extends ConsumerWidget {
     this.backgroundColor,
     this.borderColor,
   });
+
+  @override
+  ConsumerState<ThinkingLevelSelector> createState() =>
+      _ThinkingLevelSelectorState();
+}
+
+class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
+  final LayerLink _layerLink = LayerLink();
+  OverlayEntry? _overlayEntry;
+
+  @override
+  void dispose() {
+    _removeOverlay();
+    super.dispose();
+  }
+
+  void _removeOverlay() {
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+  }
 
   static String _displayLabel(String level) {
     if (level.isEmpty) return level;
@@ -52,14 +72,14 @@ class ThinkingLevelSelector extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final capsAsync = ref.watch(modelCapabilitiesProvider);
     final caps =
         capsAsync.valueOrNull ?? const <String, ModelThinkingCapability>{};
-    final capability = resolveModelCapability(selectedModel, caps);
+    final capability = resolveModelCapability(widget.selectedModel, caps);
     final savedByModel = ref.watch(thinkingLevelByModelProvider);
     final effective = resolveEffectiveThinkingLevel(
-      modelName: selectedModel,
+      modelName: widget.selectedModel,
       savedByModel: savedByModel,
       capabilities: caps,
     );
@@ -71,9 +91,8 @@ class ThinkingLevelSelector extends ConsumerWidget {
         duration: const Duration(milliseconds: 180),
         child: (!capability.supportsReasoning || effective == null)
             ? const SizedBox.shrink(key: ValueKey('thinking-hidden'))
-            : _buildMenu(
+            : _buildTrigger(
                 context,
-                ref,
                 capability,
                 effective,
               ),
@@ -81,102 +100,147 @@ class ThinkingLevelSelector extends ConsumerWidget {
     );
   }
 
-  Widget _buildMenu(
+  Widget _buildTrigger(
     BuildContext context,
-    WidgetRef ref,
     ModelThinkingCapability capability,
     String effective,
   ) {
     final theme = Theme.of(context);
-    final ext = theme.extension<AppThemeExtension>();
-    final bg = backgroundColor ?? const Color(0xFF1E1E1E);
-    final border = borderColor ?? const Color(0xFF2A2A2A);
-    final menuBg = ext?.sidebarBackground ?? const Color(0xFF1C1C1F);
-    final menuBorder = ext?.borderColorStrong ?? const Color(0xFF34343A);
+    final bg = widget.backgroundColor ?? const Color(0xFF1E1E1E);
+    final border = widget.borderColor ?? const Color(0xFF2A2A2A);
 
-    return PopupMenuButton<String>(
-      key: ValueKey('thinking-$selectedModel-$effective'),
-      tooltip: 'Thinking level',
-      color: menuBg,
-      elevation: 10,
-      offset: openUpward ? const Offset(0, -10) : const Offset(0, 6),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: menuBorder),
-      ),
-      position: openUpward ? PopupMenuPosition.over : PopupMenuPosition.under,
-      onSelected: (level) async {
-        await ref
-            .read(thinkingLevelByModelProvider.notifier)
-            .setLevelForModel(selectedModel, level);
-        onChanged?.call(level);
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem<String>(
-          enabled: false,
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Text(
-            'THINKING LEVEL',
-            style: TextStyle(
-              color: ext?.textTertiary ?? const Color(0xFF80808A),
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.7,
-            ),
-          ),
-        ),
-        for (final level in capability.levels)
-          _buildLevelMenuItem(
-            level: level,
-            isSelected: level == effective,
-            theme: theme,
-            ext: ext,
-          ),
-      ],
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        decoration: BoxDecoration(
-          color: bg,
+    return CompositedTransformTarget(
+      link: _layerLink,
+      child: Tooltip(
+        message: 'Thinking level',
+        child: InkWell(
+          key: ValueKey('thinking-${widget.selectedModel}-$effective'),
           borderRadius: BorderRadius.circular(7),
-          border: Border.all(color: border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Thinking: ${_displayLabel(effective)}',
-              style: TextStyle(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.9),
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
+          onTap: () => _toggleOverlay(capability, effective),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(7),
+              border: Border.all(color: border),
             ),
-            const SizedBox(width: 3),
-            Icon(
-              Icons.keyboard_arrow_down,
-              size: 14,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Thinking: ${_displayLabel(effective)}',
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.9),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  size: 14,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  PopupMenuItem<String> _buildLevelMenuItem({
+  void _toggleOverlay(ModelThinkingCapability capability, String effective) {
+    if (_overlayEntry != null) {
+      _removeOverlay();
+      return;
+    }
+    final overlay = Overlay.of(context);
+    final theme = Theme.of(context);
+    final ext = theme.extension<AppThemeExtension>();
+    final menuBg = ext?.sidebarBackground ?? const Color(0xFF1C1C1F);
+    final menuBorder = ext?.borderColorStrong ?? const Color(0xFF34343A);
+
+    _overlayEntry = OverlayEntry(
+      builder: (overlayContext) => Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: _removeOverlay,
+            ),
+          ),
+          Positioned(
+            width: 212,
+            child: CompositedTransformFollower(
+              link: _layerLink,
+              showWhenUnlinked: false,
+              targetAnchor:
+                  widget.openUpward ? Alignment.topLeft : Alignment.bottomLeft,
+              followerAnchor:
+                  widget.openUpward ? Alignment.bottomLeft : Alignment.topLeft,
+              offset:
+                  widget.openUpward ? const Offset(0, -8) : const Offset(0, 6),
+              child: Material(
+                color: menuBg,
+                elevation: 10,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: menuBorder),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+                        child: Text(
+                          'THINKING LEVEL',
+                          style: TextStyle(
+                            color: ext?.textTertiary ?? const Color(0xFF80808A),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                      ),
+                      for (final level in capability.levels)
+                        _buildLevelMenuItem(
+                          level: level,
+                          isSelected: level == effective,
+                          theme: theme,
+                          ext: ext,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    overlay.insert(_overlayEntry!);
+  }
+
+  Widget _buildLevelMenuItem({
     required String level,
     required bool isSelected,
     required ThemeData theme,
     required AppThemeExtension? ext,
   }) {
-    return PopupMenuItem<String>(
-      value: level,
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    return InkWell(
+      onTap: () async {
+        _removeOverlay();
+        await ref
+            .read(thinkingLevelByModelProvider.notifier)
+            .setLevelForModel(widget.selectedModel, level);
+        widget.onChanged?.call(level);
+      },
       child: Container(
-        width: 196,
+        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
