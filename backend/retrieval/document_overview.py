@@ -43,10 +43,24 @@ _BACKMATTER_RE = re.compile(
     re.IGNORECASE,
 )
 _TEMPORAL_ENTITY_RE = re.compile(
-    r"^(?:the\s+)?(?:first|second|third|fourth|last|next|past)\s+"
-    r"(?:quarter|month|year|half|week|day|few)\b",
+    r"^(?:the\s+)?(?:first|second|third|fourth|last|next|past|early|late)\b"
+    r".{0,25}\b(?:quarter|month|year|half|week|day|few)s?\b",
     re.IGNORECASE,
 )
+_BOILERPLATE_ENTITY_NAMES = frozenset(
+    {
+        "notes",
+        "index",
+        "contents",
+        "preface",
+        "introduction",
+        "appendix",
+        "today",
+        "the operating section",
+        "the permissions department",
+    }
+)
+_ALL_CAPS_DATE_RE = re.compile(r"^[A-Z][A-Z\s\-]*\d{4}$")
 
 
 def _chunk_sort_key(chunk: dict[str, Any]) -> tuple[int, int, str]:
@@ -226,13 +240,72 @@ def _select_front_and_toc_chunks(
     return sorted(selected), body_start
 
 
+def _is_clean_prose(text: str) -> bool:
+    """True when chunk text is readable prose (not OCR garbage or table rules)."""
+    cleaned = text.strip()
+    if len(cleaned) < 25:
+        return False
+    if "---|---" in cleaned or cleaned.count("|") > max(6, len(cleaned) // 25):
+        return False
+    alpha = sum(1 for ch in cleaned if ch.isalpha())
+    if (alpha / len(cleaned)) < 0.55:
+        return False
+    tokens = cleaned.split()
+    if len(tokens) >= 3:
+        single_chars = sum(1 for t in tokens if len(t) == 1)
+        if single_chars / len(tokens) > 0.35:
+            return False
+    return True
+
+
+def _is_clean_entity_name(name: str) -> bool:
+    """Filter out temporal phrases, OCR fragments, and boilerplate headings."""
+    cleaned = name.strip()
+    if len(cleaned) < 3:
+        return False
+    lower = cleaned.lower()
+    if lower in _BOILERPLATE_ENTITY_NAMES or _TEMPORAL_ENTITY_RE.match(cleaned):
+        return False
+    if _ALL_CAPS_DATE_RE.match(cleaned):
+        return False
+    return not (cleaned.islower() and len(cleaned.split()) <= 2)
+
+
 def _find_body_end(sorted_chunks: list[dict[str, Any]], body_start: int) -> int:
-    """Exclude trailing Index / Notes / Bibliography sections from body strata."""
+    """Exclude trailing Index / Notes / Bibliography using page-aware guard."""
     total = len(sorted_chunks)
-    tail_guard = max(body_start, int(total * 0.72))
+    if total == 0:
+        return 0
+    pages = [
+        int(p)
+        for c in sorted_chunks
+        if isinstance((p := (c.get("payload") or {}).get("page_number")), (int, float))
+    ]
+    max_page = max(pages) if pages else 0
+    if max_page >= 20:
+        page_cutoff = max_page * 0.65
+        tail_guard = next(
+            (
+                i
+                for i in range(body_start, total)
+                if isinstance(
+                    (pg := (sorted_chunks[i].get("payload") or {}).get("page_number")),
+                    (int, float),
+                )
+                and pg >= page_cutoff
+            ),
+            max(body_start, int(total * 0.50)),
+        )
+    else:
+        tail_guard = max(body_start, int(total * 0.50))
+
     for i in range(tail_guard, total):
-        bc = str((sorted_chunks[i].get("payload") or {}).get("breadcrumb") or "").strip()
+        payload = sorted_chunks[i].get("payload") or {}
+        bc = str(payload.get("breadcrumb") or "").strip()
         if bc and _BACKMATTER_RE.match(bc):
+            return i
+        first_line = str(payload.get("text") or "").strip().splitlines()[0].strip() if str(payload.get("text") or "").strip() else ""
+        if first_line and _BACKMATTER_RE.fullmatch(first_line):
             return i
     return total
 
@@ -240,17 +313,18 @@ def _find_body_end(sorted_chunks: list[dict[str, Any]], body_start: int) -> int:
 def _pick_best_in_stratum(
     chunks: list[dict[str, Any]], start: int, end: int
 ) -> int:
-    """Prefer a substantive non-table prose chunk near the stratum midpoint."""
+    """Prefer a substantive, clean prose chunk near the stratum midpoint."""
     mid = (start + end) // 2
     best_idx = mid
-    best_score = -1.0
+    best_score = -1000.0
     for idx in range(start, end):
         payload = chunks[idx].get("payload") or {}
         text = str(payload.get("text") or "").strip()
         length = len(text)
         is_table = bool(payload.get("is_table"))
+        clean_bonus = 300 if _is_clean_prose(text) else -400
         dist_penalty = abs(idx - mid) / max(1, (end - start))
-        score = min(length, 600) - (150 if is_table else 0) - (dist_penalty * 80)
+        score = clean_bonus + min(length, 600) - (150 if is_table else 0) - (dist_penalty * 80)
         if score > best_score:
             best_score = score
             best_idx = idx
@@ -286,13 +360,13 @@ def _select_stratified_body_indices(
             chosen.append(pos)
             seen.add(pos)
 
-    # Closing / conclusion chunks near body_end
+    # Closing / conclusion chunks near body_end (must be clean prose)
     closing_picked = 0
     for pos in range(body_end - 1, main_end - 1, -1):
         if pos in seen:
             continue
         text = str((sorted_chunks[pos].get("payload") or {}).get("text") or "").strip()
-        if len(text) >= 80:
+        if len(text) >= 60 and _is_clean_prose(text):
             chosen.append(pos)
             seen.add(pos)
             closing_picked += 1
@@ -345,13 +419,20 @@ def _compact_chunk_text(text: str, max_chars: int, *, is_toc: bool = False) -> s
 
 
 def _filter_entities(entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    clean: list[dict[str, Any]] = []
-    for ent in entities:
-        name = str(ent.get("name") or "").strip()
-        if len(name) < 3 or _TEMPORAL_ENTITY_RE.match(name):
-            continue
-        clean.append(ent)
-    return clean
+    return [
+        ent
+        for ent in entities
+        if _is_clean_entity_name(str(ent.get("name") or ""))
+    ]
+
+
+def _filter_relations(relations: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        rel
+        for rel in relations
+        if _is_clean_entity_name(str(rel.get("from") or ""))
+        and _is_clean_entity_name(str(rel.get("to") or ""))
+    ]
 
 
 def _page_range(chunks: list[dict[str, Any]]) -> list[int] | None:
@@ -389,12 +470,13 @@ def _fetch_graph_context(
 
     if hasattr(neo4j_client, "get_source_top_relations"):
         try:
-            top_relations = neo4j_client.get_source_top_relations(
+            raw_rels = neo4j_client.get_source_top_relations(
                 tenant_id=tenant_id,
                 source_ids=[source_name],
                 point_ids=point_ids,
-                limit=15,
+                limit=20,
             )
+            top_relations = _filter_relations(raw_rels)[:15]
         except Exception as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning("Failed fetching top relations for %s: %s", source_name, exc)
@@ -440,7 +522,11 @@ def _summarize_single_source(
     max_total_chars: int = 16000,
 ) -> tuple[dict[str, Any], list[VectorHit]]:
     sorted_chunks = sorted(chunks, key=_chunk_sort_key)
-    outline = _extract_outline(sorted_chunks)
+    _, body_start = _select_front_and_toc_chunks(
+        sorted_chunks, max_front=front_count
+    )
+    body_end = _find_body_end(sorted_chunks, body_start)
+    outline = _extract_outline(sorted_chunks[:body_end])
     selected_indices = _select_overview_indices(
         sorted_chunks,
         focus=focus,
@@ -563,7 +649,10 @@ def format_overview_markdown(overview: dict[str, Any]) -> str:
                     loc += f" | {bc}"
                 parts.append(f"- [{name}, {loc}]: {ch.get('text', '')}")
 
-    return "\n\n".join(parts)
+    formatted = "\n\n".join(parts)
+    if len(formatted) > 14000:
+        return formatted[:13997].rstrip() + "..."
+    return formatted
 
 
 def build_document_overview(
