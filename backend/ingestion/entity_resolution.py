@@ -122,8 +122,10 @@ def _is_noise_phrase(trimmed: str) -> bool:
         words = trimmed.split()
         if not any(w[:1].isupper() for w in words[1:]):
             return True
-    if trimmed.islower() and len(trimmed.split()) <= 2:
-        return True
+    if trimmed.islower():
+        words = trimmed.split()
+        if len(words) == 2 and any(len(w) <= 2 for w in words):
+            return True
     return bool(re.search(r"\d", trimmed) and "$" in trimmed)
 
 
