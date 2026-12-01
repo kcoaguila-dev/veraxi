@@ -542,7 +542,7 @@ class QdrantStorageClient:
         collection_name: str,
         tenant_id: str,
         source_ids: list[str],
-        limit: int = 4000,
+        limit: int = 10000,
     ) -> list[dict[str, Any]]:
         """Scroll chunks for specific ``source_ids`` within a tenant without vectors."""
         from qdrant_client.http import models
@@ -568,6 +568,17 @@ class QdrantStorageClient:
                 ),
             ]
         )
+        payload_selector = models.PayloadSelectorInclude(
+            include=[
+                "text",
+                "source",
+                "document_id",
+                "chunk_index",
+                "page_number",
+                "breadcrumb",
+                "is_table",
+            ]
+        )
 
         chunks: list[dict[str, Any]] = []
         offset = None
@@ -578,7 +589,7 @@ class QdrantStorageClient:
                 scroll_filter=scroll_filter,
                 limit=batch_limit,
                 offset=offset,
-                with_payload=True,
+                with_payload=payload_selector,
                 with_vectors=False,
             )
             for point in records:

@@ -35,7 +35,10 @@ TOOL_DEFS: list[dict[str, Any]] = [
                 },
                 "focus": {
                     "type": "string",
-                    "description": "Optional topic or section to keep in mind.",
+                    "description": (
+                        "Optional part, chapter, or topic name (e.g. 'Cash Flow Shenanigans' "
+                        "or 'Part Two') to drill down into chronologically."
+                    ),
                 },
             },
             "required": [],
@@ -62,6 +65,7 @@ def tool_schemas() -> list[dict[str, Any]]:
 def document_overview(
     source_names: list[str] | None = None,
     *,
+    focus: str | None = None,
     tenant_id: str = "default",
     source_scope: dict | None = None,
     qdrant_client: Any = None,
@@ -79,6 +83,7 @@ def document_overview(
             source_ids=target_ids,
             qdrant_client=qdrant_client,
             neo4j_client=neo4j_client,
+            focus=focus,
         )
     except Exception as exc:
         sentry_sdk.capture_exception(exc)
