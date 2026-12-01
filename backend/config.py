@@ -158,6 +158,7 @@ class Config:
     # running untrusted-repo code through linters stays opt-in.
     lint_findings_enabled: bool = False
     lint_timeout_sec: int = 60
+    ingest_section_summaries_enabled: bool = False
     # External ACP Agent Runtimes (e.g. Google Antigravity CLI `agy acp`)
     acp_enabled: bool = False
     antigravity_acp_bin: str = "agy"
@@ -463,6 +464,10 @@ class Config:
             ).lower()
             == "true",
             lint_timeout_sec=int(os.environ.get("LINT_TIMEOUT_SEC", "60")),
+            ingest_section_summaries_enabled=os.environ.get(
+                "INGEST_SECTION_SUMMARIES_ENABLED", "false"
+            ).lower()
+            == "true",
             acp_enabled=os.environ.get("ACP_ENABLED", "false").lower() == "true",
             antigravity_acp_bin=os.environ.get("ANTIGRAVITY_ACP_BIN", "agy"),
             antigravity_data_dir=os.environ.get("ANTIGRAVITY_DATA_DIR", ""),

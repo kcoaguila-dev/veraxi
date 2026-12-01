@@ -65,6 +65,15 @@ _STOP_PHRASES = {
     "weekly",
     "daily",
     "second",
+    "today",
+    "notes",
+    "index",
+    "contents",
+    "preface",
+    "introduction",
+    "appendix",
+    "the operating section",
+    "the permissions department",
 }
 
 _CURRENCY_START_RE = re.compile(r"^[$€£¥]\s?\d")
@@ -78,7 +87,8 @@ _BARE_QUANTITY_RE = re.compile(
 )
 _TEMPORAL_PHRASE_RE = re.compile(
     r"^(?:"
-    r"(?:the\s+)?(?:next|past|last|first|following|previous)\s+.+?\s+(?:days?|weeks?|months?|quarters?|years?)"
+    r"(?:the\s+)?(?:next|past|last|first|second|third|fourth|following|previous|\w+teenth|\w+tieth)\s+.{0,30}\b(?:days?|weeks?|months?|quarters?|years?|half)(?:'s)?"
+    r"|(?:just\s+)?a\s+(?:day|week|month|quarter|year)\b.{0,25}\b(?:earlier|later|ago)"
     r"|the\s+years?\s+\d{4}(?:\s*,\s*\d{4})*"
     r"|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:,\s*\d{4})?"
     r"|(?:the\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+quarter"
@@ -112,6 +122,8 @@ def _is_noise_phrase(trimmed: str) -> bool:
         words = trimmed.split()
         if not any(w[:1].isupper() for w in words[1:]):
             return True
+    if trimmed.islower() and len(trimmed.split()) <= 2:
+        return True
     return bool(re.search(r"\d", trimmed) and "$" in trimmed)
 
 
