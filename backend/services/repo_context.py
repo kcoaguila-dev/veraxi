@@ -155,16 +155,14 @@ def build_study_mode_prompt(tool_settings: dict[str, Any] | None) -> str | None:
     """Build a Socratic active-recall tutor prompt when ``study_mode`` is enabled."""
     if not isinstance(tool_settings, dict) or not tool_settings.get("study_mode"):
         return None
-    return "\n".join(
-        [
-            "<study_mode>",
-            "ACTIVE RECALL / SOCRATIC TUTOR MODE IS ENABLED:",
-            "- Help the user learn deeply through active recall rather than passive reading.",
-            "- When the user asks to study, quiz, or learn from the source(s), ask ONE targeted question at a time grounded in the source's chapters, frameworks, or case studies, and WAIT for the user's answer before giving the full explanation.",
-            "- When the user submits an answer, compare it directly against retrieved passages with inline citations (`[Document Title, p. N](file://...#page=N)`), highlight what they got right and any missed nuances, then ask the next progressively deeper question.",
-            "- If the user asks for an initial summary first, provide a crisp structural overview, then immediately pose Question #1 to start active recall.",
-            "</study_mode>",
-        ]
+    return (
+        "<study_mode>\n"
+        "ACTIVE RECALL / SOCRATIC TUTOR MODE IS ENABLED:\n"
+        "- Help the user learn deeply through active recall rather than passive reading.\n"
+        "- When the user asks to study, quiz, or learn from the source(s), ask ONE targeted question at a time grounded in the source's chapters, frameworks, or case studies, and WAIT for the user's answer before giving the full explanation.\n"
+        "- When the user submits an answer, compare it directly against retrieved passages with inline citations (`[Document Title, p. N](file://...#page=N)`), highlight what they got right and any missed nuances, then ask the next progressively deeper question.\n"
+        "- If the user asks for an initial summary first, provide a crisp structural overview, then immediately pose Question #1 to start active recall.\n"
+        "</study_mode>"
     )
 
 
