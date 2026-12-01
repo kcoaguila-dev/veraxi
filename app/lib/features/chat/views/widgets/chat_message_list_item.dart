@@ -359,8 +359,30 @@ class ChatMessageListItem extends ConsumerWidget {
                                     blockquote:
                                         theme.textTheme.bodyLarge?.copyWith(
                                       color: theme.brightness == Brightness.dark
-                                          ? const Color(0xFFA1A1AA)
+                                          ? const Color(0xFFD4D4D8)
                                           : theme.colorScheme.onSurfaceVariant,
+                                      height: 1.5,
+                                    ),
+                                    blockquotePadding:
+                                        const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    blockquoteDecoration: BoxDecoration(
+                                      color: theme.brightness == Brightness.dark
+                                          ? const Color(0xFF1A1D24)
+                                          : theme.colorScheme
+                                              .surfaceContainerHighest,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border(
+                                        left: BorderSide(
+                                          color: theme.brightness ==
+                                                  Brightness.dark
+                                              ? const Color(0xFF3B82F6)
+                                              : theme.colorScheme.primary,
+                                          width: 3,
+                                        ),
+                                      ),
                                     ),
                                     img: theme.textTheme.bodyMedium?.copyWith(
                                       color: theme.brightness == Brightness.dark

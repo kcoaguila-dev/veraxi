@@ -86,6 +86,31 @@ class ChatBubble extends StatelessWidget {
           data: text,
           styleSheet: MarkdownStyleSheet(
             p: TextStyle(color: theme.colorScheme.onSurface, fontSize: 16),
+            blockquote: TextStyle(
+              color: theme.brightness == Brightness.dark
+                  ? const Color(0xFFD4D4D8)
+                  : theme.colorScheme.onSurfaceVariant,
+              fontSize: 15,
+              height: 1.5,
+            ),
+            blockquotePadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 10,
+            ),
+            blockquoteDecoration: BoxDecoration(
+              color: theme.brightness == Brightness.dark
+                  ? const Color(0xFF1A1D24)
+                  : theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+              border: Border(
+                left: BorderSide(
+                  color: theme.brightness == Brightness.dark
+                      ? const Color(0xFF3B82F6)
+                      : theme.colorScheme.primary,
+                  width: 3,
+                ),
+              ),
+            ),
             code: TextStyle(
               backgroundColor: theme.brightness == Brightness.dark
                   ? ObsidianTokens.codeSpanBg
