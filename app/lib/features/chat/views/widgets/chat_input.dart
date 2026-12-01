@@ -131,6 +131,8 @@ class _ChatInputState extends State<ChatInput> {
   bool _runCodeActive = false;
   bool _artifactsPinned = false;
   bool _artifactsActive = false;
+  bool _studyModePinned = false;
+  bool _studyModeActive = false;
   final List<PlatformFile> _attachedFiles = [];
   final List<({String name, String content})> _pastedSnippets = [];
   List<({String name, String description})> _configuredSkills = const [];
@@ -288,6 +290,8 @@ class _ChatInputState extends State<ChatInput> {
         settings['run_code_enabled'] = enabled;
       case 'artifacts':
         settings['artifacts_enabled'] = enabled;
+      case 'study_mode':
+        settings['study_mode'] = enabled;
     }
   }
 
@@ -303,6 +307,8 @@ class _ChatInputState extends State<ChatInput> {
         return _runCodePinned;
       case 'artifacts':
         return _artifactsPinned;
+      case 'study_mode':
+        return _studyModePinned;
       default:
         return false;
     }
@@ -324,6 +330,7 @@ class _ChatInputState extends State<ChatInput> {
     final skillsStored = settings['skills_enabled'] as bool? ?? false;
     final runCodeStored = settings['run_code_enabled'] as bool? ?? false;
     final artifactsStored = settings['artifacts_enabled'] as bool? ?? false;
+    final studyModeStored = settings['study_mode'] as bool? ?? false;
     final rawSkills = settings['skills'];
     final parsedSkills = <({String name, String description})>[];
     if (rawSkills is List) {
@@ -344,6 +351,7 @@ class _ChatInputState extends State<ChatInput> {
     final skillsPinned = overrides['skills'] ?? skillsStored;
     final runCodePinned = overrides['run_code'] ?? runCodeStored;
     final artifactsPinned = overrides['artifacts'] ?? artifactsStored;
+    final studyModePinned = overrides['study_mode'] ?? studyModeStored;
 
     if (mounted) {
       setState(() {
@@ -359,6 +367,8 @@ class _ChatInputState extends State<ChatInput> {
         _runCodeActive = runCodePinned;
         _artifactsPinned = artifactsPinned;
         _artifactsActive = artifactsPinned;
+        _studyModePinned = studyModePinned;
+        _studyModeActive = studyModePinned;
       });
     }
   }
@@ -374,7 +384,9 @@ class _ChatInputState extends State<ChatInput> {
         _skillsActive = nextActive;
       else if (toolKey == 'run_code')
         _runCodeActive = nextActive;
-      else if (toolKey == 'artifacts') _artifactsActive = nextActive;
+      else if (toolKey == 'artifacts')
+        _artifactsActive = nextActive;
+      else if (toolKey == 'study_mode') _studyModeActive = nextActive;
     });
     _persistTransientToolToggle(toolKey, nextActive);
   }
@@ -432,6 +444,11 @@ class _ChatInputState extends State<ChatInput> {
       setState(() {
         _artifactsPinned = newPinned;
         _artifactsActive = newPinned;
+      });
+    } else if (toolKey == 'study_mode') {
+      setState(() {
+        _studyModePinned = newPinned;
+        _studyModeActive = newPinned;
       });
     }
 
@@ -916,6 +933,11 @@ class _ChatInputState extends State<ChatInput> {
                             'artifacts', 'Artifacts >', Icons.auto_awesome,
                             isActive: _artifactsActive,
                             isPinned: _artifactsPinned),
+                        _buildToolItem('study_mode', 'Study / Quiz Me',
+                            Icons.school_outlined,
+                            subtitle: 'Socratic active recall & quiz',
+                            isActive: _studyModeActive,
+                            isPinned: _studyModePinned),
                         const ToolsMenuSandbox(),
                         const ToolsMenuIntegrations(),
                       ],
@@ -953,6 +975,11 @@ class _ChatInputState extends State<ChatInput> {
                                 'Artifacts',
                                 Icons.auto_awesome,
                                 () => _toggleActive('artifacts', true)),
+                          if (_studyModeActive)
+                            _buildActiveToolChip(
+                                'Study Mode',
+                                Icons.school_outlined,
+                                () => _toggleActive('study_mode', true)),
                           const SandboxActiveChip(),
                         ],
                       ),

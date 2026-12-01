@@ -37,6 +37,7 @@ class ChatMessageListItem extends ConsumerWidget {
   final ThemeData theme;
   final AppThemeExtension ext;
   final bool showTelemetry;
+  final ValueChanged<String>? onFollowUpTap;
 
   const ChatMessageListItem({
     super.key,
@@ -44,6 +45,7 @@ class ChatMessageListItem extends ConsumerWidget {
     required this.theme,
     required this.ext,
     required this.showTelemetry,
+    this.onFollowUpTap,
   });
 
   @override
@@ -657,6 +659,13 @@ class ChatMessageListItem extends ConsumerWidget {
                                     ],
                                   ),
                                 ),
+                              if (!msg.isStreaming &&
+                                  onFollowUpTap != null &&
+                                  _followUpQuestions(msg.metrics).isNotEmpty)
+                                _FollowUpChipsRow(
+                                  questions: _followUpQuestions(msg.metrics),
+                                  onTap: onFollowUpTap!,
+                                ),
                               if (ref
                                       .watch(audioPlayerServiceProvider)
                                       .playingMessageId ==
@@ -685,6 +694,16 @@ class ChatMessageListItem extends ConsumerWidget {
     final raw = metrics['context_adherence'] ?? metrics['grounding_score'];
     if (raw is num) return raw.toDouble().clamp(0.0, 1.0);
     return null;
+  }
+
+  List<String> _followUpQuestions(Map<String, dynamic>? metrics) {
+    final raw = metrics?['follow_up_questions'];
+    if (raw is! List) return const [];
+    return raw
+        .map((item) => item?.toString().trim() ?? '')
+        .where((q) => q.isNotEmpty)
+        .take(4)
+        .toList();
   }
 
   DateTime? _responseAt(ChatMessage msg) {
@@ -1135,6 +1154,111 @@ class _RetrievalCoverageBanner extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FollowUpChipsRow extends StatefulWidget {
+  final List<String> questions;
+  final ValueChanged<String> onTap;
+
+  const _FollowUpChipsRow({
+    required this.questions,
+    required this.onTap,
+  });
+
+  @override
+  State<_FollowUpChipsRow> createState() => _FollowUpChipsRowState();
+}
+
+class _FollowUpChipsRowState extends State<_FollowUpChipsRow> {
+  int? _hoveredIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ext = theme.extension<AppThemeExtension>();
+    final isDark = theme.brightness == Brightness.dark;
+    final labelColor = theme.colorScheme.onSurface.withValues(alpha: 0.55);
+    final baseBg = isDark
+        ? const Color(0xFF1E232E)
+        : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55);
+    final hoverBg = isDark
+        ? const Color(0xFF262D3D)
+        : theme.colorScheme.secondary.withValues(alpha: 0.10);
+    final borderColor =
+        ext?.borderColor ?? theme.dividerColor.withValues(alpha: 0.3);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'EXPLORE FURTHER',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.5,
+              color: labelColor,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < widget.questions.length; i++)
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  onEnter: (_) => setState(() => _hoveredIndex = i),
+                  onExit: (_) => setState(() => _hoveredIndex = null),
+                  child: GestureDetector(
+                    onTap: () => widget.onTap(widget.questions[i]),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 140),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _hoveredIndex == i ? hoverBg : baseBg,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: _hoveredIndex == i
+                              ? theme.colorScheme.secondary
+                                  .withValues(alpha: 0.5)
+                              : borderColor,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.north_east_rounded,
+                            size: 13,
+                            color: theme.colorScheme.secondary,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              widget.questions[i],
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: theme.colorScheme.onSurface
+                                    .withValues(alpha: 0.9),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),

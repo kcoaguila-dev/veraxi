@@ -27,7 +27,11 @@ from backend.mcp_server.orchestrator import (
     _request_base_url,
     _request_model,
 )
-from backend.mcp_server.think_parser import ThinkParseResult, ThinkTagStreamParser
+from backend.mcp_server.think_parser import (
+    FollowUpTagStreamFilter,
+    ThinkParseResult,
+    ThinkTagStreamParser,
+)
 from backend.prompts import TITLE_GENERATION_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -337,7 +341,10 @@ def _handle_chain_end_langgraph(
 
 
 def _reasoning_events_from_parse(
-    parsed: ThinkParseResult, event: dict, chunk: Any
+    parsed: ThinkParseResult,
+    event: dict,
+    chunk: Any,
+    follow_up_filter: FollowUpTagStreamFilter | None = None,
 ) -> list[dict]:
     """Convert a ``ThinkParseResult`` into SSE stream events."""
     out: list[dict] = []
@@ -354,12 +361,17 @@ def _reasoning_events_from_parse(
             }
         )
     for c_delta in parsed.content_deltas:
-        chunk.content = c_delta
-        out.append(event)
+        visible = follow_up_filter.feed(c_delta) if follow_up_filter else c_delta
+        if visible:
+            chunk.content = visible
+            out.append(event)
     return out
 
 
-def _flush_think_parser(think_parser: ThinkTagStreamParser) -> list[dict]:
+def _flush_think_parser(
+    think_parser: ThinkTagStreamParser,
+    follow_up_filter: FollowUpTagStreamFilter | None = None,
+) -> list[dict]:
     """Flush trailing buffered characters and close any active reasoning block."""
     flushed = think_parser.flush()
     out: list[dict] = []
@@ -376,12 +388,23 @@ def _flush_think_parser(think_parser: ThinkTagStreamParser) -> list[dict]:
             }
         )
     for c_delta in flushed.content_deltas:
-        out.append(
-            {
-                "event": "on_chat_model_stream",
-                "data": {"chunk": AIMessageChunk(content=c_delta)},
-            }
-        )
+        visible = follow_up_filter.feed(c_delta) if follow_up_filter else c_delta
+        if visible:
+            out.append(
+                {
+                    "event": "on_chat_model_stream",
+                    "data": {"chunk": AIMessageChunk(content=visible)},
+                }
+            )
+    if follow_up_filter is not None:
+        tail = follow_up_filter.flush()
+        if tail:
+            out.append(
+                {
+                    "event": "on_chat_model_stream",
+                    "data": {"chunk": AIMessageChunk(content=tail)},
+                }
+            )
     return out
 
 
@@ -428,6 +451,7 @@ async def stream_answer_question(
             tool_start_times: dict[str, float] = {}
             current_step = 1
             think_parser = ThinkTagStreamParser()
+            follow_up_filter = FollowUpTagStreamFilter()
             called_tools: list[str] = []
             started_at = time.perf_counter()
 
@@ -465,12 +489,14 @@ async def stream_answer_question(
                         continue
                     if hasattr(chunk, "content") and isinstance(chunk.content, str):
                         parsed = think_parser.feed_content(chunk.content)
-                        for sse_ev in _reasoning_events_from_parse(parsed, event, chunk):
+                        for sse_ev in _reasoning_events_from_parse(
+                            parsed, event, chunk, follow_up_filter
+                        ):
                             yield sse_ev
                         continue
 
                 if event["event"] == "on_chat_model_end":
-                    for sse_ev in _flush_think_parser(think_parser):
+                    for sse_ev in _flush_think_parser(think_parser, follow_up_filter):
                         yield sse_ev
                     tool_events = _handle_chat_model_end(
                         event, tool_start_times, current_step
@@ -532,7 +558,7 @@ async def stream_answer_question(
 
                 yield event
 
-            for sse_ev in _flush_think_parser(think_parser):
+            for sse_ev in _flush_think_parser(think_parser, follow_up_filter):
                 yield sse_ev
 
         if is_temporary:

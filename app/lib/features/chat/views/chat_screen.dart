@@ -744,6 +744,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                                                   theme: theme,
                                                                                   ext: ext,
                                                                                   showTelemetry: state.showTelemetry,
+                                                                                  onFollowUpTap: (q) => _sendChatMessage(viewModel, q),
                                                                                 );
                                                                               },
                                                                             ),

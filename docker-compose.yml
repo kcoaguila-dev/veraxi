@@ -39,6 +39,8 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        INSTALL_EXTRAS: ${INSTALL_EXTRAS:-ocr}
     ports:
       - "8000:8000"
     volumes:
@@ -107,6 +109,8 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        INSTALL_EXTRAS: ${INSTALL_EXTRAS:-ocr}
     command: arq backend.worker.WorkerSettings
     volumes:
       - ./backend:/app/backend

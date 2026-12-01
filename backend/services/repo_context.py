@@ -144,10 +144,28 @@ def build_selected_sources_prompt(tool_settings: dict[str, Any] | None) -> str |
             "- For broad requests (summary, overview, outline, key themes, table of contents), call `document_overview()` first to read the title/authors, Table of Contents, full-span outline, and stratified excerpts. You may follow up with `document_overview(focus=...)` or `search_vectors(...)` on 1-2 key chapters/case studies before writing your synthesis.",
             "- Structure book/document summaries clearly: (1) Exact Title, Authors & Core Thesis, (2) Part/Chapter Breakdown grounded in the Table of Contents, (3) Key Frameworks & Real Case Studies with inline page citations (`[Document Title, p. N](file://...#page=N)`), and (4) Practical Takeaways.",
             "- Cite retrieved evidence inline as markdown links with title and page number, e.g. `[Document Title, p. N](file://...#page=N)`.",
+            "- At the very end of your response, append 3-4 concise, high-leverage follow-up questions the user can click to explore deeper (covering key frameworks, specific chapters/case studies, counterarguments, or practical applications) inside `<follow_ups>[\"Question 1\", \"Question 2\", \"Question 3\"]</follow_ups>`. Never mention the `<follow_ups>` tag in prose.",
             "</selected_sources>",
         ]
     )
     return "\n".join(lines)
+
+
+def build_study_mode_prompt(tool_settings: dict[str, Any] | None) -> str | None:
+    """Build a Socratic active-recall tutor prompt when ``study_mode`` is enabled."""
+    if not isinstance(tool_settings, dict) or not tool_settings.get("study_mode"):
+        return None
+    return "\n".join(
+        [
+            "<study_mode>",
+            "ACTIVE RECALL / SOCRATIC TUTOR MODE IS ENABLED:",
+            "- Help the user learn deeply through active recall rather than passive reading.",
+            "- When the user asks to study, quiz, or learn from the source(s), ask ONE targeted question at a time grounded in the source's chapters, frameworks, or case studies, and WAIT for the user's answer before giving the full explanation.",
+            "- When the user submits an answer, compare it directly against retrieved passages with inline citations (`[Document Title, p. N](file://...#page=N)`), highlight what they got right and any missed nuances, then ask the next progressively deeper question.",
+            "- If the user asks for an initial summary first, provide a crisp structural overview, then immediately pose Question #1 to start active recall.",
+            "</study_mode>",
+        ]
+    )
 
 
 async def build_workspace_context_prompt(
