@@ -114,6 +114,12 @@ def main():
     chat_parser.add_argument("--show-sources", action="store_true", help="Print provenance for each answer")
     chat_parser.add_argument("--json", action="store_true", help="Emit provenance as raw JSON with --show-sources / /sources")
     chat_parser.add_argument("--dry-run", action="store_true", help="Print the Deep estimate and exit (with --mode deep)")
+    chat_parser.add_argument(
+        "--source",
+        dest="sources",
+        action="append",
+        help="Scope chat to one or more Knowledge Hub document titles/IDs (repeatable)",
+    )
 
     # --- init ---
     init_parser = subparsers.add_parser(
@@ -1179,6 +1185,7 @@ def main():
             show_sources=getattr(args, "show_sources", False),
             as_json=getattr(args, "json", False),
             dry_run=getattr(args, "dry_run", False),
+            sources=getattr(args, "sources", None),
         )
 
     elif args.subcommand == "init":

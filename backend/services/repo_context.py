@@ -101,21 +101,52 @@ async def _load_instruction_file(
 
 
 def _selected_sources_summary(tool_settings: dict[str, Any]) -> list[str]:
+    from backend.storage.scope import scope_filter_values
+
     scope = tool_settings.get("source_scope")
     if not isinstance(scope, dict):
         return []
+    repo_keys, doc_ids = scope_filter_values(scope)
     lines: list[str] = []
-    repo_keys = [
-        str(k) for k in (scope.get("repo_keys") or []) if isinstance(k, str) and k.strip()
-    ]
     if len(repo_keys) > 1:
         lines.append(f"Selected repositories: {', '.join(repo_keys)}")
-    doc_ids = [
-        str(d) for d in (scope.get("doc_ids") or scope.get("source_ids") or []) if d
-    ]
     if doc_ids:
-        lines.append(f"Selected Knowledge Hub documents: {len(doc_ids)} active")
+        shown = doc_ids[:10]
+        suffix = f" (+{len(doc_ids) - 10} more)" if len(doc_ids) > 10 else ""
+        lines.append(f"Selected Knowledge Hub documents: {', '.join(shown)}{suffix}")
     return lines
+
+
+def build_selected_sources_prompt(tool_settings: dict[str, Any] | None) -> str | None:
+    """Build a lean ``<selected_sources>`` system block for Chat Mode, or None."""
+    if not isinstance(tool_settings, dict):
+        return None
+    from backend.storage.scope import scope_filter_values
+
+    repo_keys, doc_ids = scope_filter_values(tool_settings.get("source_scope"))
+    if not doc_ids and not repo_keys:
+        return None
+
+    lines = ["<selected_sources>"]
+    if doc_ids:
+        shown = doc_ids[:10]
+        suffix = f" (+{len(doc_ids) - 10} more)" if len(doc_ids) > 10 else ""
+        lines.append(f"Attached Knowledge Hub document(s): {', '.join(shown)}{suffix}")
+    if repo_keys:
+        lines.append(f"Attached code repository/repositories: {', '.join(repo_keys)}")
+    lines.extend(
+        [
+            "",
+            "GROUNDING & RETRIEVAL RULES FOR ATTACHED SOURCES:",
+            "- The user has explicitly selected the source(s) above in this chat.",
+            "- NEVER ask which book, document, or file the user is referring to when they say 'the book', 'this document', 'the PDF', or 'it' — resolve it directly to the attached source(s) above.",
+            "- NEVER answer from general memory alone when sources are attached. ALWAYS retrieve from the attached source(s) first.",
+            "- For broad requests (summary, overview, outline, key themes, table of contents), call `document_overview` first, then `search_vectors` or `query_graph` for specific details.",
+            "- Cite retrieved evidence inline as markdown links with title and page number, e.g. `[Document Title, p. N](file://...#page=N)`.",
+            "</selected_sources>",
+        ]
+    )
+    return "\n".join(lines)
 
 
 async def build_workspace_context_prompt(

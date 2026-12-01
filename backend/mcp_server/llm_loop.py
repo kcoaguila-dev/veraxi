@@ -201,6 +201,8 @@ TOOL_LABELS: dict[str, str] = {
     "mcp_query_graph": "Query Knowledge Graph",
     "mcp_web_search": "Search Live Web",
     "mcp_search_vectors": "Search Vector Memory",
+    "document_overview": "Reading document outline & overview",
+    "mcp_document_overview": "Reading document outline & overview",
     "mcp_ephemeral_web_rag": "Live Web Ingestion & Retrieval",
     "mcp_agentic_debate": "Deep Research Multi-Agent Debate",
     "mcp_dynamic_web_graph": "Dynamic Graph Construction",

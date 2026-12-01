@@ -623,6 +623,14 @@ class ChatMessageListItem extends ConsumerWidget {
                                                 .openEndDrawer();
                                           },
                                         ),
+                                        if (_groundednessScore(msg.metrics) !=
+                                            null) ...[
+                                          const SizedBox(width: 8),
+                                          _GroundednessBadge(
+                                            score: _groundednessScore(
+                                                msg.metrics)!,
+                                          ),
+                                        ],
                                       ],
                                     ],
                                   ),
@@ -649,6 +657,13 @@ class ChatMessageListItem extends ConsumerWidget {
   }
 
   // Removed hardcoded _allProviderModels
+
+  double? _groundednessScore(Map<String, dynamic>? metrics) {
+    if (metrics == null) return null;
+    final raw = metrics['context_adherence'] ?? metrics['grounding_score'];
+    if (raw is num) return raw.toDouble().clamp(0.0, 1.0);
+    return null;
+  }
 
   DateTime? _responseAt(ChatMessage msg) {
     final value = msg.metrics?['response_at'];
@@ -701,6 +716,45 @@ class ChatMessageListItem extends ConsumerWidget {
           width: size,
           height: size,
           colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
+        ),
+      ),
+    );
+  }
+}
+
+class _GroundednessBadge extends StatelessWidget {
+  final double score;
+
+  const _GroundednessBadge({required this.score});
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = (score * 100).round();
+    final isStrong = pct >= 70;
+    final accent = isStrong ? const Color(0xFF34D399) : const Color(0xFFFBBF24);
+    return Tooltip(
+      message: 'Context groundedness score ($pct%)',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(100),
+          border: Border.all(color: accent.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.verified_outlined, size: 12, color: accent),
+            const SizedBox(width: 4),
+            Text(
+              'Grounded · $pct%',
+              style: TextStyle(
+                color: accent,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
     );

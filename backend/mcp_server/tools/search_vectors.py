@@ -72,7 +72,7 @@ def search_vectors(
     has_repo_scope = bool(repo_keys) or has_legacy_repos
     code_model_enabled = bool(getattr(config, "code_embedding_model_name", ""))
 
-    if code_model_enabled and has_repo_scope:
+    if code_model_enabled and has_repo_scope and not source_ids:
         q_vec, s_vec = _embed_dense_and_sparse(query_text, embed_code_text)
         return _search_collection(
             qdrant_client,
@@ -95,7 +95,7 @@ def search_vectors(
         source_scope,
     )
 
-    if code_model_enabled and not source_ids:
+    if code_model_enabled and (has_repo_scope or not source_ids):
         try:
             code_vec = _EMBED_EXECUTOR.submit(embed_code_text, query_text).result()
             code_hits = _search_collection(

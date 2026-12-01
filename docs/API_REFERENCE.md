@@ -74,6 +74,11 @@ Tools allow the Host AI to take actions within the Veraxi ecosystem.
     "limit": {
       "type": "integer",
       "default": 10
+    },
+    "source_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Optional document source titles/IDs to restrict search to."
     }
   },
   "required": [
@@ -95,10 +100,34 @@ Tools allow the Host AI to take actions within the Veraxi ecosystem.
     "max_hops": {
       "type": "integer",
       "default": 2
+    },
+    "source_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Optional document source titles/IDs to scope traversal."
     }
   },
   "required": [
     "entity_name"
+  ]
+}
+```
+
+#### `mcp_document_overview`
+**Description**: Retrieve the full structure, front-matter/title/authors, section outline, stratified full-span excerpts, and key entities for one or more indexed Knowledge Hub documents.
+**Input Schema**:
+```json
+{
+  "type": "object",
+  "properties": {
+    "source_names": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Document source titles or IDs to summarize/outline."
+    }
+  },
+  "required": [
+    "source_names"
   ]
 }
 ```

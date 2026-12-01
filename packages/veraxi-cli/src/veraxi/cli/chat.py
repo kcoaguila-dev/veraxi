@@ -398,6 +398,9 @@ def run_agent_stream(
             payload["model"] = model
         if tool_settings is not None:
             payload["tool_settings"] = tool_settings
+            if isinstance(tool_settings, dict) and tool_settings.get("source_scope"):
+                payload["source_scope"] = tool_settings["source_scope"]
+                payload["calculate_grounding"] = True
 
         req = urllib.request.Request(
             chat_url,
@@ -441,6 +444,7 @@ def run_interactive_chat(
     show_sources: bool = False,
     as_json: bool = False,
     dry_run: bool = False,
+    sources: list[str] | None = None,
 ):
     """
     Launches an interactive Terminal Knowledge Assistant REPL with full
@@ -478,6 +482,13 @@ def run_interactive_chat(
         "run_code_enabled": False,
         "skills_enabled": False,
     }
+    clean_sources = [str(s).strip() for s in (sources or []) if s and str(s).strip()]
+    if clean_sources:
+        tool_settings["source_scope"] = {
+            "doc_ids": clean_sources,
+            "source_ids": clean_sources,
+        }
+        print(f"{dim}Scoped sources: {', '.join(clean_sources)}{reset}")
 
     if dry_run:
         if mode == "deep":

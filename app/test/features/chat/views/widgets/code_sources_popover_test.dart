@@ -16,11 +16,13 @@ void main() {
     String? activeRepoKey,
     List<IndexedSourceSummary> knowledgeSources = const [],
     CodeSelectedSources initialSelected = const CodeSelectedSources(),
+    WorkspaceMode workspaceMode = WorkspaceMode.code,
     ApiClient? apiClient,
   }) {
     return ProviderScope(
       overrides: [
         if (apiClient != null) apiClientProvider.overrideWithValue(apiClient),
+        workspaceModeProvider.overrideWith((ref) => workspaceMode),
         indexedReposProvider.overrideWith((ref) => repos),
         selectedIndexedRepoProvider.overrideWith((ref) => activeRepoKey),
         indexedKnowledgeSourcesProvider.overrideWith((ref) => knowledgeSources),
@@ -208,6 +210,26 @@ void main() {
       // Deselect all is hidden when nothing is selected; Select all is shown.
       expect(find.text('Select all'), findsOneWidget);
       expect(find.text('Deselect all'), findsNothing);
+    });
+
+    testWidgets(
+        'in Chat Mode hides Active Workspace banner and shows repos as opt-in',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(buildHarness(
+        repos: repos,
+        activeRepoKey: 'kcoaguila-dev/veraxi',
+        knowledgeSources: mixedKnowledgeSources,
+        workspaceMode: WorkspaceMode.chat,
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('All sources'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Active Workspace'), findsNothing);
+      expect(find.text('Indexed Repos'), findsOneWidget);
+      expect(find.text('kcoaguila-dev/veraxi'), findsOneWidget);
+      expect(find.text('Knowledge Hub Docs'), findsOneWidget);
     });
 
     testWidgets(

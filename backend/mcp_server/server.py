@@ -54,18 +54,42 @@ def prompt_crag_orchestrator() -> str:
     name="mcp_search_vectors",
     description="[FAST - Vector Only (<50ms)] Semantic vector search over document chunks. Use when searching purely by text similarity without graph relationship traversal.",
 )
-def mcp_search_vectors(query_text: str, limit: int = 10) -> str:
-    return _dispatch("mcp_search_vectors", {"query_text": query_text, "limit": limit})
+def mcp_search_vectors(
+    query_text: str,
+    limit: int = 10,
+    source_ids: list[str] | None = None,
+) -> str:
+    payload: dict = {"query_text": query_text, "limit": limit}
+    if source_ids:
+        payload["source_ids"] = source_ids
+    return _dispatch("mcp_search_vectors", payload)
 
 
 @mcp_server.tool(
     name="mcp_query_graph",
     description="[FAST - Graph Only (<50ms)] Multi-hop relationship traversal from a known entity in Neo4j. Use when exploring entity connections, dependencies, or causal chains.",
 )
-def mcp_query_graph(entity_name: str, max_hops: int = 2) -> str:
-    return _dispatch(
-        "mcp_query_graph", {"entity_name": entity_name, "max_hops": max_hops}
-    )
+def mcp_query_graph(
+    entity_name: str,
+    max_hops: int = 2,
+    source_ids: list[str] | None = None,
+) -> str:
+    payload: dict = {"entity_name": entity_name, "max_hops": max_hops}
+    if source_ids:
+        payload["source_ids"] = source_ids
+    return _dispatch("mcp_query_graph", payload)
+
+
+@mcp_server.tool(
+    name="mcp_document_overview",
+    description=(
+        "Retrieve the full structure, front-matter/title/authors, section outline, "
+        "stratified full-span excerpts, and key entities for indexed Knowledge Hub "
+        "documents. Use first for whole-book or whole-document summaries."
+    ),
+)
+def mcp_document_overview(source_names: list[str]) -> str:
+    return _dispatch("mcp_document_overview", {"source_names": source_names})
 
 
 @mcp_server.tool(
@@ -96,6 +120,7 @@ def mcp_merge_rank(
     rerank: bool | None = None,
     vector_weight: float = 1.0,
     graph_weight: float = 1.0,
+    source_ids: list[str] | None = None,
 ) -> str:
     payload: dict = {
         "query_text": query_text,
@@ -107,6 +132,8 @@ def mcp_merge_rank(
     }
     if rerank is not None:
         payload["rerank"] = rerank
+    if source_ids:
+        payload["source_ids"] = source_ids
     return _dispatch(
         "mcp_merge_rank",
         payload,

@@ -294,12 +294,22 @@ def _serialize_hits_for_mcp(hits: list) -> list[dict]:
     return clean_hits
 
 
+def _source_scope_from_args(args: dict) -> dict | None:
+    source_ids = args.get("source_ids")
+    if isinstance(source_ids, list):
+        clean = [str(s) for s in source_ids if s]
+        if clean:
+            return {"source_ids": clean}
+    return None
+
+
 def _handle_search_vectors(args: dict, tenant_id: str) -> list[TextContent]:
     config = get_config()
     results = search_vectors(
         query_text=args["query_text"],
         limit=args.get("limit", config.default_search_limit),
         tenant_id=tenant_id,
+        source_scope=_source_scope_from_args(args),
     )
     dict_results = _serialize_hits_for_mcp(results)
     proof_card = _format_mcp_proof_card(args["query_text"], results)
@@ -316,6 +326,7 @@ def _handle_query_graph(args: dict, tenant_id: str) -> list[TextContent]:
         entity_name=args["entity_name"],
         max_hops=args.get("max_hops", config.default_max_hops),
         tenant_id=tenant_id,
+        source_scope=_source_scope_from_args(args),
     )
     dict_results = _serialize_hits_for_mcp(results)
     if not dict_results:
@@ -368,6 +379,7 @@ def _handle_merge_rank(args: dict, tenant_id: str) -> list[TextContent]:
         limit=limit,
         max_hops=max_hops,
         tenant_id=tenant_id,
+        source_scope=_source_scope_from_args(args),
         rerank=args.get("rerank"),
         vector_weight=args.get("vector_weight", 1.0),
         graph_weight=args.get("graph_weight", 1.0),
@@ -718,9 +730,21 @@ def _handle_fact_check(args: dict, tenant_id: str) -> list[TextContent]:
     return [TextContent(type="text", text=result["markdown"])]
 
 
+def _handle_document_overview(args: dict, tenant_id: str) -> list[TextContent]:
+    from backend.mcp_server.tools.document_overview import document_overview
+
+    source_names = args.get("source_names") or args.get("source_ids") or []
+    overview, _hits = document_overview(
+        source_names=source_names if isinstance(source_names, list) else None,
+        tenant_id=tenant_id,
+    )
+    return [TextContent(type="text", text=json.dumps(overview, indent=2))]
+
+
 TOOL_HANDLERS = {
     "mcp_search_vectors": _handle_search_vectors,
     "mcp_query_graph": _handle_query_graph,
+    "mcp_document_overview": _handle_document_overview,
     "mcp_insert_graph_nodes": _handle_insert_graph_nodes,
     "mcp_insert_vectors": _handle_insert_vectors,
     "mcp_merge_rank": _handle_merge_rank,
