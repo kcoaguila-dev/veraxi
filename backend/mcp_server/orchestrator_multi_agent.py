@@ -1,5 +1,7 @@
+import asyncio
 import logging
-from typing import TypedDict
+import re
+from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
@@ -7,8 +9,20 @@ from pydantic import BaseModel, Field
 from backend.config import get_config
 from backend.mcp_server.orchestrator import _create_chat_llm
 from backend.mcp_server.tools.web_search import mcp_web_search
+from backend.storage.scope import has_selected_doc_sources, scope_filter_values
 
 logger = logging.getLogger(__name__)
+
+_GLOBAL_SUMMARY_RE = re.compile(
+    r"\b(?:summar(?:y|ize|ise)|overview|outline|study\s+guide|chapter[-\s]by[-\s]chapter|"
+    r"key\s+themes|main\s+takeaways|table\s+of\s+contents|entire\s+book|whole\s+book)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_global_summary_query(query: str) -> bool:
+    """True when the query asks for a broad whole-document or chapter-by-chapter summary."""
+    return bool(query and _GLOBAL_SUMMARY_RE.search(query))
 
 # Debate workflow limits — the single source the Deep-mode pre-flight
 # estimate (formatter.estimate_deep_usage) derives its call counts from.
@@ -34,16 +48,116 @@ class DebateState(TypedDict, total=False):
     graph_hits: list
 
 
+async def _map_single_window(
+    llm: Any,
+    sem: asyncio.Semaphore,
+    source_name: str,
+    window: dict,
+    query: str,
+) -> str:
+    pg_s, pg_e = window.get("page_start"), window.get("page_end")
+    pg_label = f"pp. {pg_s}-{pg_e}" if pg_s is not None and pg_e is not None else "pages N/A"
+    sections = ", ".join(window.get("sections") or []) or "Body"
+    prompt = (
+        f"You are summarizing Part {window['window_index']} ({pg_label}; sections: {sections}) "
+        f"of '{source_name}' to help answer: {query}\n\n"
+        "Extract the core arguments, frameworks, and concrete company/real-world examples "
+        "in 3-5 concise bullets. Cite exact page numbers from the excerpts like [Title, p. N]. "
+        "Do NOT invent facts outside these excerpts.\n\n"
+        f"{window['excerpts_text']}"
+    )
+    async with sem:
+        resp = await llm.ainvoke(prompt)
+    return f"#### Window {window['window_index']} ({pg_label} | {sections})\n{resp.content}"
+
+
+async def _run_book_map_reduce(
+    query: str, tenant_id: str, source_ids: list[str]
+) -> tuple[str, list] | None:
+    """Run bounded parallel Map-Reduce over chapter windows for large pinned books."""
+    from backend.retrieval.document_overview import (
+        _chunk_sort_key,
+        _find_body_end,
+        _select_front_and_toc_chunks,
+        build_document_overview,
+        format_overview_markdown,
+    )
+    from backend.retrieval.map_reduce_windows import build_chapter_windows
+    from backend.storage.neo4j_client import Neo4jStorageClient
+    from backend.storage.qdrant_client import QdrantStorageClient
+
+    cfg = get_config()
+    qdrant = QdrantStorageClient.from_config(cfg)
+    neo4j = Neo4jStorageClient.from_config(cfg)
+    try:
+        all_chunks = qdrant.scroll_source_chunks(
+            cfg.qdrant_collection_name, tenant_id, source_ids[:2]
+        )
+        if len(all_chunks) < 150:
+            return None
+        sorted_chunks = sorted(all_chunks, key=_chunk_sort_key)
+        _, body_start = _select_front_and_toc_chunks(sorted_chunks)
+        body_end = _find_body_end(sorted_chunks, body_start)
+        windows = build_chapter_windows(
+            sorted_chunks, body_start, body_end, max_windows=6
+        )
+        if not windows:
+            return None
+
+        ov, ov_hits = build_document_overview(
+            tenant_id=tenant_id,
+            source_ids=source_ids[:2],
+            qdrant_client=qdrant,
+            neo4j_client=neo4j,
+        )
+        llm = _create_chat_llm(cfg.llm_model_name, cfg.llm_api_key)
+        sem = asyncio.Semaphore(4)
+        src_name = source_ids[0]
+        mapped_sections = await asyncio.gather(
+            *[_map_single_window(llm, sem, src_name, w, query) for w in windows]
+        )
+        all_hits = list(ov_hits)
+        for w in windows:
+            all_hits.extend(w.get("hits") or [])
+
+        overview_md = format_overview_markdown(ov)
+        combined = (
+            f"### Document Structure & Overview:\n{overview_md}\n\n"
+            "### Map-Reduce Chapter Digests:\n" + "\n\n".join(mapped_sections)
+        )
+        return combined, all_hits
+    finally:
+        if hasattr(neo4j, "close"):
+            try:
+                neo4j.close()
+            except Exception as exc:
+                logger.debug("Failed closing Neo4j client after map-reduce: %s", exc)
+
+
 async def vector_specialist_node(state: DebateState):
     """Vector Specialist Subagent: Retrieves top-k dense and sparse vector chunks from Qdrant."""
     query = state["query"]
     tenant_id = state.get("tenant_id", "default")
+    tool_settings = state.get("tool_settings") or {}
+    source_scope = tool_settings.get("source_scope")
+    _repo_keys, source_ids = scope_filter_values(source_scope)
     logger.info(f"Multi-Agent: Vector Specialist searching for '{query}'...")
+
+    if source_ids and _is_global_summary_query(query):
+        try:
+            mr_result = await _run_book_map_reduce(query, tenant_id, source_ids)
+            if mr_result is not None:
+                mapped_text, hits = mr_result
+                return {"vector_data": mapped_text, "vector_hits": hits}
+        except Exception as e:
+            logger.warning(f"Map-reduce book summary failed, falling back to vector search: {e}")
 
     try:
         from backend.mcp_server.tools.search_vectors import search_vectors
 
-        hits = search_vectors(query, limit=5, tenant_id=tenant_id)
+        hits = search_vectors(
+            query, limit=5, tenant_id=tenant_id, source_scope=source_scope
+        )
         snippets = []
         for i, hit in enumerate(hits, 1):
             text = (
@@ -74,6 +188,7 @@ async def graph_specialist_node(state: DebateState):
     """Graph Specialist Subagent: Traverses Neo4j for causal chains, entities, and relationship paths."""
     query = state["query"]
     tenant_id = state.get("tenant_id", "default")
+    source_scope = (state.get("tool_settings") or {}).get("source_scope")
     logger.info(f"Multi-Agent: Graph Specialist querying paths for '{query}'...")
 
     try:
@@ -83,9 +198,16 @@ async def graph_specialist_node(state: DebateState):
         )
         from backend.mcp_server.tools.search_vectors import search_vectors
 
-        graph_hits = query_graph(entity_name=query, max_hops=2, tenant_id=tenant_id)
+        graph_hits = query_graph(
+            entity_name=query,
+            max_hops=2,
+            tenant_id=tenant_id,
+            source_scope=source_scope,
+        )
         if not graph_hits:
-            v_hits = search_vectors(query, limit=3, tenant_id=tenant_id)
+            v_hits = search_vectors(
+                query, limit=3, tenant_id=tenant_id, source_scope=source_scope
+            )
             graph_hits = seed_graph_hits_from_vectors(
                 v_hits=v_hits,
                 query_text=query,
@@ -93,6 +215,7 @@ async def graph_specialist_node(state: DebateState):
                 tenant_id=tenant_id,
                 max_seeds=3,
                 query_graph_fn=query_graph,
+                source_scope=source_scope,
             )
 
         graph_snippets = []
@@ -127,6 +250,11 @@ async def web_specialist_node(state: DebateState):
     """Web Specialist Subagent: Fetches live external web information as fallback or enrichment."""
     query = state["query"]
     tool_settings = state.get("tool_settings") or {}
+    web_cfg = tool_settings.get("web_search") or {}
+    web_enabled = web_cfg.get("enabled", False) if isinstance(web_cfg, dict) else False
+    if has_selected_doc_sources(tool_settings) and not web_enabled:
+        logger.info("Multi-Agent: Pinned sources active and web_search disabled; skipping web specialist.")
+        return {"web_data": ""}
     logger.info(f"Multi-Agent: Web Specialist searching for '{query}'...")
 
     try:
@@ -193,13 +321,17 @@ async def synthesizer_node(state: DebateState):
     vector_hits = state.get("vector_hits") or []
     graph_hits = state.get("graph_hits") or []
     query = state.get("query", "")
+    raw_vector_data = state.get("vector_data") or ""
 
-    fused_section = _build_fused_evidence_section(vector_hits, graph_hits, query)
-    if fused_section:
-        sections.append(fused_section)
-    elif state.get("vector_data"):
-        # Fallback to raw vector_data if vector_hits are absent or fusion failed
-        sections.append("### Vector Evidence (Qdrant):\n" + state["vector_data"])
+    if "### Map-Reduce Chapter Digests:" in raw_vector_data:
+        sections.append(raw_vector_data)
+    else:
+        fused_section = _build_fused_evidence_section(vector_hits, graph_hits, query)
+        if fused_section:
+            sections.append(fused_section)
+        elif raw_vector_data:
+            # Fallback to raw vector_data if vector_hits are absent or fusion failed
+            sections.append("### Vector Evidence (Qdrant):\n" + raw_vector_data)
 
     if state.get("graph_data"):
         sections.append("### Graph Relations (Neo4j):\n" + state["graph_data"])

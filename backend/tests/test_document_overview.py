@@ -329,3 +329,82 @@ def test_format_overview_markdown_multi_source_and_clean():
     assert "BookB.pdf" in md
     assert "Enron -[USED]-> SPE" in md
     assert "neo4j_node_ids" not in md
+
+
+def test_page_aware_index_cutoff_and_prose_and_entity_denoising():
+    from backend.retrieval.document_overview import _is_clean_entity_name, _is_clean_prose
+
+    assert _is_clean_prose("var' © hat") is False
+    assert _is_clean_prose("---|---") is False
+    assert _is_clean_prose("For 25 years, Financial Shenanigans has helped investors detect accounting fraud.") is True
+
+    assert _is_clean_entity_name("the third and fourth quarter") is False
+    assert _is_clean_entity_name("today") is False
+    assert _is_clean_entity_name("le dou") is False
+    assert _is_clean_entity_name("Notes") is False
+    assert _is_clean_entity_name("DISCLOSURE-MARCH 2006") is False
+    assert _is_clean_entity_name("Enron") is True
+    assert _is_clean_entity_name("Howard M. Schilit") is True
+
+    # Simulate a 100-chunk book where the Index starts at pos 68 (chunk_index 68, page 92 of 100)
+    # occupying 32% of chunks — old 0.72 guard missed pos 68..71!
+    chunks: list[dict[str, Any]] = [
+        {"id": "f0", "payload": {"source": "Big.pdf", "chunk_index": 0, "page_number": 1, "breadcrumb": "Title", "text": "Title Page of Financial Book by Author Name."}},
+        {"id": "f1", "payload": {"source": "Big.pdf", "chunk_index": 1, "page_number": 2, "breadcrumb": "Contents", "text": "Part I Foundation ... 1 | Part II Earnings ... 40 | Concluding Thoughts ... 90"}},
+    ]
+    for i in range(2, 66):
+        chunks.append(
+            {
+                "id": f"b-{i}",
+                "payload": {
+                    "source": "Big.pdf",
+                    "chunk_index": i,
+                    "page_number": i + 5,
+                    "breadcrumb": f"Chapter {(i // 10) + 1}",
+                    "text": f"Substantive prose paragraph {i} explaining accounting quality and cash flow controls in detail.",
+                },
+            }
+        )
+    # Closing chapter (p. 90) + 2 OCR garbage chunks (p. 91) + 32% Index (pp. 92..100)
+    chunks.append({"id": "close-good", "payload": {"source": "Big.pdf", "chunk_index": 66, "page_number": 90, "breadcrumb": "Concluding Thoughts", "text": "Management shenanigans can always be spotted by disciplined cash flow analysis."}})
+    chunks.append({"id": "close-ocr", "payload": {"source": "Big.pdf", "chunk_index": 67, "page_number": 91, "breadcrumb": "Concluding Thoughts", "text": "ir SRE ges"}})
+    for i in range(68, 100):
+        chunks.append(
+            {
+                "id": f"idx-{i}",
+                "payload": {
+                    "source": "Big.pdf",
+                    "chunk_index": i,
+                    "page_number": 92 + (i - 68) // 4,
+                    "breadcrumb": "Index" if i < 90 else f"Valeant Pharmaceuticals, {i}",
+                    "text": f"| for UTStarcom, {i} | for WM, 5, 6 |",
+                },
+            }
+        )
+
+    qdrant = _FakeQdrantClient(chunks)
+    neo4j = _FakeNeo4jClient(
+        [
+            {"name": "the third and fourth quarter", "labels": ["Concept"], "degree": 20},
+            {"name": "Enron", "labels": ["Organization"], "degree": 15},
+        ]
+    )
+    ov, _ = build_document_overview(
+        tenant_id="t1",
+        source_ids=["Big.pdf"],
+        qdrant_client=qdrant,
+        neo4j_client=neo4j,
+        collection_name="veraxi_docs",
+    )
+    src = ov["sources"][0]
+    # Zero Index chunks or OCR garbage in sampled chunks
+    assert all("Index" not in (c.get("breadcrumb") or "") for c in src["sampled_chunks"])
+    assert all(c["chunk_index"] < 68 for c in src["sampled_chunks"])
+    assert 66 in {c["chunk_index"] for c in src["sampled_chunks"]}
+    assert 67 not in {c["chunk_index"] for c in src["sampled_chunks"]}
+    # Zero Index entries in outline
+    assert all("Valeant" not in o["section"] for o in src["outline"])
+    # Denoised entities
+    ent_names = [e["name"] for e in src["top_entities"]]
+    assert "Enron" in ent_names
+    assert "the third and fourth quarter" not in ent_names
