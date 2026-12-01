@@ -38,6 +38,7 @@ TOOL_DEFS: list[dict[str, Any]] = [
                     "description": "Optional topic or section to keep in mind.",
                 },
             },
+            "required": [],
         },
     }
 ]

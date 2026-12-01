@@ -141,7 +141,7 @@ async def get_tools(
                                     "description": "The text to search for.",
                                 },
                                 "limit": {
-                                    "type": ["integer", "string"],
+                                    "type": "integer",
                                     "description": f"Maximum number of results to return (default {config.default_search_limit}).",
                                 },
                             },

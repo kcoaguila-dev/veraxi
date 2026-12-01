@@ -40,12 +40,50 @@ class AppTheme {
           iconColor: Color(0xFFB4B4B4),
         ),
       ],
-      textTheme:
-          GoogleFonts.interTextTheme(ThemeData.dark().textTheme).copyWith(
-        bodyLarge: GoogleFonts.inter(color: textPrimary, fontSize: 16),
-        bodyMedium: GoogleFonts.inter(color: textSecondary, fontSize: 14),
+      textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme).apply(
+        fontFamilyFallback: const [
+          'Noto Color Emoji',
+          'Apple Color Emoji',
+          'Segoe UI Emoji',
+          'Noto Sans Symbols 2',
+          'sans-serif',
+        ],
+      ).copyWith(
+        bodyLarge: GoogleFonts.inter(
+          color: textPrimary,
+          fontSize: 16,
+        ).copyWith(
+          fontFamilyFallback: const [
+            'Noto Color Emoji',
+            'Apple Color Emoji',
+            'Segoe UI Emoji',
+            'Noto Sans Symbols 2',
+            'sans-serif',
+          ],
+        ),
+        bodyMedium: GoogleFonts.inter(
+          color: textSecondary,
+          fontSize: 14,
+        ).copyWith(
+          fontFamilyFallback: const [
+            'Noto Color Emoji',
+            'Apple Color Emoji',
+            'Segoe UI Emoji',
+            'Noto Sans Symbols 2',
+            'sans-serif',
+          ],
+        ),
         titleLarge: GoogleFonts.inter(
-            color: textPrimary, fontSize: 20, fontWeight: FontWeight.bold),
+                color: textPrimary, fontSize: 20, fontWeight: FontWeight.bold)
+            .copyWith(
+          fontFamilyFallback: const [
+            'Noto Color Emoji',
+            'Apple Color Emoji',
+            'Segoe UI Emoji',
+            'Noto Sans Symbols 2',
+            'sans-serif',
+          ],
+        ),
       ),
       cardTheme: CardThemeData(
         color: surfaceHighlight,
