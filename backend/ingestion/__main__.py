@@ -283,6 +283,30 @@ def run_ingestion(
             collection_name=COLLECTION_NAME,
             payload_by_point_id=updates_by_point_id,
         )
+
+        if getattr(config, "ingest_section_summaries_enabled", False):
+            from backend.ingestion.section_summaries import (
+                generate_and_insert_section_summaries,
+            )
+
+            chunks_with_meta = [
+                (item[0], pid, pld)
+                for item, pid, pld in zip(
+                    cleaned_chunks_and_embeddings, qdrant_point_ids_list, payloads
+                )
+            ]
+            generate_and_insert_section_summaries(
+                chunks_with_meta,
+                source=source or "unknown",
+                document_id=document_id or "default",
+                file_hash=file_hash,
+                tenant_id=tenant_id,
+                collection_name=COLLECTION_NAME,
+                qdrant=qdrant,
+                neo4j=neo4j,
+                cfg=config,
+                entity_ids=list(entity_id_map.values()),
+            )
     except Exception as exc:
         import sentry_sdk
 

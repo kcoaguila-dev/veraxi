@@ -43,8 +43,11 @@ _BACKMATTER_RE = re.compile(
     re.IGNORECASE,
 )
 _TEMPORAL_ENTITY_RE = re.compile(
-    r"^(?:the\s+)?(?:first|second|third|fourth|last|next|past|early|late)\b"
-    r".{0,25}\b(?:quarter|month|year|half|week|day|few)s?\b",
+    r"^(?:"
+    r"(?:the\s+)?(?:first|second|third|fourth|last|next|past|early|late|previous|following|\w+teenth|\w+tieth)\b"
+    r".{0,30}\b(?:quarter|month|year|half|week|day|few)s?(?:'s)?\b"
+    r"|(?:just\s+)?a\s+(?:day|week|month|quarter|year)\b.{0,25}\b(?:earlier|later|ago)\b"
+    r")",
     re.IGNORECASE,
 )
 _BOILERPLATE_ENTITY_NAMES = frozenset(
