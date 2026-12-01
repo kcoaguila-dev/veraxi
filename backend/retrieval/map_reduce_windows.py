@@ -67,7 +67,7 @@ def build_chapter_windows(
             c for c in slice_chunks if _is_clean_prose(str((c.get("payload") or {}).get("text") or ""))
         ] or slice_chunks
 
-        chosen: list[dict[str, Any]] = []
+        chosen: list[tuple[dict[str, Any], str]] = []
         used_chars = 0
         stride = max(1, len(prose_candidates) // 10)
         for c in prose_candidates[::stride]:

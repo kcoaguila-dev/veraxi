@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import re
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
@@ -49,7 +49,7 @@ class DebateState(TypedDict, total=False):
 
 
 async def _map_single_window(
-    llm: object,
+    llm: Any,
     sem: asyncio.Semaphore,
     source_name: str,
     window: dict,
