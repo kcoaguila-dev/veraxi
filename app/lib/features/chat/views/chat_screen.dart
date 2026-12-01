@@ -1054,7 +1054,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                                     compact:
                                                                         isCompact,
                                                                   ),
-                                                                  onSend: (text, {attachments}) =>
+                                                                  onSend: (text,
+                                                                          {attachments}) =>
                                                                       _sendChatMessage(
                                                                     viewModel,
                                                                     text,
@@ -1544,8 +1545,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               const SizedBox(height: 16),
               HybridStarterChipsRow(
                 isLoading: state.isLoading,
-                onSelectPrompt: (prompt) =>
-                    _sendChatMessage(viewModel, prompt),
+                onSelectPrompt: (prompt) => _sendChatMessage(viewModel, prompt),
               ),
               if (sandboxEnabled) ...[
                 const SizedBox(height: 16),

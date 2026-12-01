@@ -607,7 +607,7 @@ class ChatMessageListItem extends ConsumerWidget {
                                               .withValues(alpha: 0.55),
                                         ),
                                       ],
-                                       if (msg.toolEvents.any(
+                                      if (msg.toolEvents.any(
                                           SourcesButton.isSourceEvent)) ...[
                                         SizedBox(width: 16),
                                         SourcesButton(
@@ -627,8 +627,8 @@ class ChatMessageListItem extends ConsumerWidget {
                                             null) ...[
                                           const SizedBox(width: 8),
                                           _GroundednessBadge(
-                                            score:
-                                                _groundednessScore(msg.metrics)!,
+                                            score: _groundednessScore(
+                                                msg.metrics)!,
                                           ),
                                         ],
                                       ],
