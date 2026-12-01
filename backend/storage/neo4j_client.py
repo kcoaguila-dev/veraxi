@@ -377,11 +377,12 @@ class Neo4jStorageClient:
         WHERE NOT a:CodeFile AND NOT a:CodeModule AND NOT a:Class AND NOT a:Function
           AND NOT b:CodeFile AND NOT b:CodeModule AND NOT b:Class AND NOT b:Function
           AND (
-            ($source_ids <> [] AND (coalesce(a.source, '') IN $source_ids OR coalesce(b.source, '') IN $source_ids))
-            OR ($point_ids <> [] AND (
-                any(pid IN coalesce(a.qdrant_point_ids, []) WHERE pid IN $point_ids)
-                OR any(pid IN coalesce(b.qdrant_point_ids, []) WHERE pid IN $point_ids)
-            ))
+            ($source_ids <> [] AND coalesce(a.source, '') IN $source_ids AND coalesce(b.source, '') IN $source_ids)
+            OR (
+                $point_ids <> []
+                AND any(pid IN coalesce(a.qdrant_point_ids, []) WHERE pid IN $point_ids)
+                AND any(pid IN coalesce(b.qdrant_point_ids, []) WHERE pid IN $point_ids)
+            )
           )
         RETURN coalesce(a.name, a.id) AS from,
                type(r) AS relation,

@@ -47,6 +47,7 @@ _TEMPORAL_ENTITY_RE = re.compile(
     r"(?:the\s+)?(?:first|second|third|fourth|last|next|past|early|late|previous|following|\w+teenth|\w+tieth)\b"
     r".{0,30}\b(?:quarter|month|year|half|week|day|few)s?(?:'s)?\b"
     r"|(?:just\s+)?a\s+(?:day|week|month|quarter|year)\b.{0,25}\b(?:earlier|later|ago)\b"
+    r"|(?:almost|nearly|about|around|over|under)\s+(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?:day|week|month|quarter|year)s?\b"
     r")",
     re.IGNORECASE,
 )
