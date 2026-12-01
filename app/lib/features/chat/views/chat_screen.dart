@@ -10,6 +10,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:veraxi_app/features/chat/view_models/auto_compact.dart';
 import 'package:veraxi_app/features/chat/view_models/chat_history_provider.dart';
 import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
+import 'package:veraxi_app/features/chat/view_models/code_chat_view_model.dart';
 import 'package:veraxi_app/features/chat/view_models/token_usage.dart';
 import 'package:veraxi_app/features/chat/views/widgets/token_usage_ring.dart';
 import 'package:veraxi_app/features/chat/views/widgets/compaction_sheet.dart';
@@ -1049,19 +1050,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                                         isCompact,
                                                                   ),
                                                                   trailingSlot:
-                                                                      isCompact
-                                                                          ? null
-                                                                          : const CodeSourcesPill(),
-                                                                  onSend: (text, {attachments}) => viewModel.sendMessage(
-                                                                      text,
-                                                                      model: _selectedModel ==
-                                                                              'Select a model'
-                                                                          ? null
-                                                                          : _selectedModel,
-                                                                      attachments:
-                                                                          attachments,
-                                                                      thinkingLevel:
-                                                                          _effectiveThinkingLevel()),
+                                                                      CodeSourcesPill(
+                                                                    compact:
+                                                                        isCompact,
+                                                                  ),
+                                                                  onSend: (text, {attachments}) =>
+                                                                      _sendChatMessage(
+                                                                    viewModel,
+                                                                    text,
+                                                                    attachments:
+                                                                        attachments,
+                                                                  ),
                                                                   errorText:
                                                                       state
                                                                           .error,
@@ -1111,11 +1110,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                     onClose:
                                                         _closeArtifactPanel,
                                                     onQuickAction: (prompt) =>
-                                                        viewModel.sendMessage(
+                                                        _sendChatMessage(
+                                                      viewModel,
                                                       prompt,
-                                                      model: _selectedModel,
-                                                      thinkingLevel:
-                                                          _effectiveThinkingLevel(),
                                                     ),
                                                   ),
                                                 ),
@@ -1175,11 +1172,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                             open: openArtifact,
                                             onClose: _closeArtifactPanel,
                                             onQuickAction: (prompt) =>
-                                                viewModel.sendMessage(
+                                                _sendChatMessage(
+                                              viewModel,
                                               prompt,
-                                              model: _selectedModel,
-                                              thinkingLevel:
-                                                  _effectiveThinkingLevel(),
                                             ),
                                           ),
                                         ),
@@ -1228,6 +1223,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  void _sendChatMessage(
+    ChatViewModel viewModel,
+    String text, {
+    List<dynamic>? attachments,
+  }) {
+    final thinkingLevel = _effectiveThinkingLevel();
+    final selectedSources = ref.read(codeSelectedSourcesProvider);
+    final chatScope = buildChatSourceScope(
+      sources: selectedSources,
+      thinkingLevel: thinkingLevel,
+    );
+    viewModel.sendMessage(
+      text,
+      model: _selectedModel == 'Select a model' ? null : _selectedModel,
+      attachments: attachments,
+      codeScope: chatScope,
+      thinkingLevel: thinkingLevel,
     );
   }
 
@@ -1512,13 +1527,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       context,
                       compact: isCompact,
                     ),
-                    trailingSlot: isCompact ? null : const CodeSourcesPill(),
-                    onSend: (text, {attachments}) => viewModel.sendMessage(text,
-                        model: _selectedModel == 'Select a model'
-                            ? null
-                            : _selectedModel,
-                        attachments: attachments,
-                        thinkingLevel: _effectiveThinkingLevel()),
+                    trailingSlot: CodeSourcesPill(compact: isCompact),
+                    onSend: (text, {attachments}) => _sendChatMessage(
+                      viewModel,
+                      text,
+                      attachments: attachments,
+                    ),
                     errorText: state.error,
                     onDismissError: () => viewModel.clearError(),
                   );
@@ -1530,13 +1544,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               const SizedBox(height: 16),
               HybridStarterChipsRow(
                 isLoading: state.isLoading,
-                onSelectPrompt: (prompt) => viewModel.sendMessage(
-                  prompt,
-                  model: _selectedModel == 'Select a model'
-                      ? null
-                      : _selectedModel,
-                  thinkingLevel: _effectiveThinkingLevel(),
-                ),
+                onSelectPrompt: (prompt) =>
+                    _sendChatMessage(viewModel, prompt),
               ),
               if (sandboxEnabled) ...[
                 const SizedBox(height: 16),

@@ -9,6 +9,11 @@ REGISTERED_TOOLS = [
             "properties": {
                 "query_text": {"type": "string"},
                 "limit": {"type": "integer", "default": 10},
+                "source_ids": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Optional document source titles/IDs to restrict search to.",
+                },
             },
             "required": ["query_text"],
         },
@@ -21,8 +26,32 @@ REGISTERED_TOOLS = [
             "properties": {
                 "entity_name": {"type": "string"},
                 "max_hops": {"type": "integer", "default": 2},
+                "source_ids": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Optional document source titles/IDs to scope traversal.",
+                },
             },
             "required": ["entity_name"],
+        },
+    ),
+    Tool(
+        name="mcp_document_overview",
+        description=(
+            "Retrieve the full structure, front-matter/title/authors, section outline, "
+            "stratified full-span excerpts, and key entities for one or more indexed "
+            "Knowledge Hub documents. Use first for whole-book or whole-document summaries."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "source_names": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Document source titles or IDs to summarize/outline.",
+                },
+            },
+            "required": ["source_names"],
         },
     ),
     Tool(
@@ -108,6 +137,11 @@ REGISTERED_TOOLS = [
                     "type": "number",
                     "default": 1.0,
                     "description": "Optional non-negative RRF weight for graph hits. Set to 0.0 to disable graph fusion.",
+                },
+                "source_ids": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Optional document source titles/IDs to restrict retrieval to.",
                 },
             },
             "required": ["query_text"],

@@ -46,7 +46,9 @@ List<IndexedSourceSummary> filterKnowledgeHubDocs(
 /// writes straight to [codeSelectedSourcesProvider], which the next
 /// send stamps as `source_scope`.
 class CodeSourcesPill extends ConsumerStatefulWidget {
-  const CodeSourcesPill({super.key});
+  final bool compact;
+
+  const CodeSourcesPill({super.key, this.compact = false});
 
   @override
   ConsumerState<CodeSourcesPill> createState() => _CodeSourcesPillState();
@@ -90,7 +92,10 @@ class _CodeSourcesPillState extends ConsumerState<CodeSourcesPill> {
         child: Consumer(
           builder: (context, ref, _) {
             final selected = ref.watch(codeSelectedSourcesProvider);
-            final activeRepoKey = ref.watch(selectedIndexedRepoProvider);
+            final workspaceMode = ref.watch(workspaceModeProvider);
+            final activeRepoKey = workspaceMode == WorkspaceMode.code
+                ? ref.watch(selectedIndexedRepoProvider)
+                : null;
             final count = countExtraSelectedSources(selected, activeRepoKey);
             final ext = Theme.of(context).extension<AppThemeExtension>()!;
             return InkWell(
@@ -103,7 +108,10 @@ class _CodeSourcesPillState extends ConsumerState<CodeSourcesPill> {
               },
               borderRadius: BorderRadius.circular(12),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.compact ? 7 : 8,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: ext.cardBackground,
                   borderRadius: BorderRadius.circular(12),
@@ -117,15 +125,27 @@ class _CodeSourcesPillState extends ConsumerState<CodeSourcesPill> {
                       size: 13,
                       color: Color(0xFFA1A1AA),
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      formatSourcesPillLabel(count),
-                      style: const TextStyle(
-                        color: Color(0xFFD4D4D8),
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
+                    if (!widget.compact) ...[
+                      const SizedBox(width: 5),
+                      Text(
+                        formatSourcesPillLabel(count),
+                        style: const TextStyle(
+                          color: Color(0xFFD4D4D8),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
+                    ] else if (count > 0) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        '$count',
+                        style: const TextStyle(
+                          color: Color(0xFF60A5FA),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -267,7 +287,10 @@ class _CodeSourcesPopoverState extends ConsumerState<_CodeSourcesPopover> {
   @override
   Widget build(BuildContext context) {
     final repos = ref.watch(indexedReposProvider);
-    final activeRepoKey = ref.watch(selectedIndexedRepoProvider);
+    final workspaceMode = ref.watch(workspaceModeProvider);
+    final activeRepoKey = workspaceMode == WorkspaceMode.code
+        ? ref.watch(selectedIndexedRepoProvider)
+        : null;
     final docs = ref.watch(indexedKnowledgeSourcesProvider);
     final isLoadingDocs = ref.watch(indexedKnowledgeSourcesLoadingProvider);
     final selected = ref.watch(codeSelectedSourcesProvider);

@@ -89,6 +89,10 @@ async def get_tools(
 
         run_code_enabled = tool_settings.get("run_code_enabled", False)
 
+    from backend.storage.scope import has_selected_doc_sources
+
+    doc_tools_enabled = bool(file_search_enabled) or has_selected_doc_sources(tool_settings)
+
     all_tools = []
 
     if web_search_enabled:
@@ -118,7 +122,7 @@ async def get_tools(
     if tool_settings and "agent_tools" in tool_settings:
         all_tools.extend(tool_settings["agent_tools"])
 
-    if file_search_enabled:
+    if doc_tools_enabled:
         all_tools.extend(
             [
                 {
@@ -127,7 +131,7 @@ async def get_tools(
                         "name": "search_vectors",
                         "description": (
                             "Search for semantically similar text chunks in the vector database. "
-                            "Cite retrieved evidence using inline bracketed numbers [1], [2] or [Document Title]."
+                            "Cite retrieved evidence inline as markdown links with document title and page number."
                         ),
                         "parameters": {
                             "type": "object",
@@ -151,7 +155,7 @@ async def get_tools(
                         "name": "query_graph",
                         "description": (
                             "Query the knowledge graph starting from a specific entity. "
-                            "Cite referenced entities using inline brackets [Entity Name]."
+                            "Cite referenced entities using inline markdown links when sources are available."
                         ),
                         "parameters": {
                             "type": "object",
@@ -179,7 +183,11 @@ async def get_tools(
         from backend.mcp_server.tools.dbt_tools import (
             tool_schemas as _dbt_tool_schemas,
         )
+        from backend.mcp_server.tools.document_overview import (
+            tool_schemas as _document_overview_schemas,
+        )
 
+        all_tools.extend(_document_overview_schemas())
         all_tools.extend(_corpus_tool_schemas())
         all_tools.extend(_dbt_tool_schemas())
 
@@ -537,8 +545,12 @@ def _execute_single_tool(
 
         return [ClientToolHit()], []
 
+    from backend.storage.scope import has_selected_doc_sources
+
+    doc_tools_enabled = bool(settings.get("file_search_enabled", False)) or has_selected_doc_sources(settings)
+
     if tool_name == "search_vectors":
-        if not settings.get("file_search_enabled", False):
+        if not doc_tools_enabled:
 
             class ErrorHit:
                 def __init__(self):
@@ -558,7 +570,7 @@ def _execute_single_tool(
         ), []
 
     elif tool_name == "query_graph":
-        if not settings.get("file_search_enabled", False):
+        if not doc_tools_enabled:
             return [], []
         max_hops = int(tool_input.get("max_hops", config.default_max_hops))
         return [], query_graph(
@@ -567,6 +579,29 @@ def _execute_single_tool(
             tenant_id=tenant_id,
             source_scope=settings.get("source_scope"),
         )
+
+    elif tool_name == "document_overview":
+        if not doc_tools_enabled:
+            return [], []
+
+        from backend.mcp_server.tools.document_overview import (
+            document_overview as _document_overview,
+        )
+
+        source_names = tool_input.get("source_names")
+        overview_dict, hits = _document_overview(
+            source_names=source_names if isinstance(source_names, list) else None,
+            tenant_id=tenant_id,
+            source_scope=settings.get("source_scope"),
+        )
+        # Attach outline & top entities on the first hit so _build_context_string
+        # surfaces both the global structure and individual page-cited chunks.
+        if hits and isinstance(hits[0].payload, dict):
+            sources_meta = overview_dict.get("sources") or []
+            if sources_meta:
+                hits[0].payload["document_outline"] = sources_meta[0].get("outline") or []
+                hits[0].payload["top_entities"] = sources_meta[0].get("top_entities") or []
+        return hits, []
 
     elif tool_name in ("code_symbol", "code_impact", "code_overview"):
         if not settings.get("file_search_enabled", False) and not _has_active_repo_context(settings):
@@ -630,7 +665,7 @@ def _execute_single_tool(
         return [VulnHit(result)], []
 
     elif tool_name == "corpus_briefing":
-        if not settings.get("file_search_enabled", False):
+        if not doc_tools_enabled:
             return [], []
 
         class CorpusHit:
@@ -650,7 +685,7 @@ def _execute_single_tool(
         return [CorpusHit(result)], []
 
     elif tool_name == "dataset_discovery":
-        if not settings.get("file_search_enabled", False):
+        if not doc_tools_enabled:
             return [], []
 
         class DbtHit:
@@ -1760,8 +1795,13 @@ async def execute_tools_internal(
         graph_hits.extend(g)
         telemetry_hits.extend(t)
 
+    from backend.storage.scope import has_selected_doc_sources
+
     primary_query = _extract_primary_query(tool_calls)
-    if vector_hits and not graph_hits and (tool_settings or {}).get("file_search_enabled", False):
+    doc_tools_enabled = bool(
+        (tool_settings or {}).get("file_search_enabled", False)
+    ) or has_selected_doc_sources(tool_settings)
+    if vector_hits and not graph_hits and doc_tools_enabled:
         from backend.config import get_config
         from backend.mcp_server.tools.query_graph import (
             query_graph,

@@ -596,13 +596,19 @@ class ChatViewModel extends StateNotifier<ChatState> {
                 ? model
                 : 'antigravity-acp')
             : model;
+        final rawScope = codeScope?['source_scope'];
+        final hasScopedDocs = rawScope is Map &&
+            (((rawScope['doc_ids'] as List?)?.isNotEmpty ?? false) ||
+                ((rawScope['source_ids'] as List?)?.isNotEmpty ?? false));
+        final shouldCalculateGrounding =
+            isAcpActive ? false : (state.showTelemetry || hasScopedDocs);
         final stream = codeScope == null
             ? _repository.streamChat(
                 currentQuery,
                 threadId: state.threadId,
                 isTemporary: state.isTemporary,
                 model: effectiveModel,
-                calculateGrounding: isAcpActive ? false : state.showTelemetry,
+                calculateGrounding: shouldCalculateGrounding,
                 toolSettings: toolSettings,
                 thinkingLevel: thinkingLevel,
                 agentRuntime: isAcpActive ? 'antigravity_acp' : null,
@@ -613,7 +619,7 @@ class ChatViewModel extends StateNotifier<ChatState> {
                 threadId: state.threadId,
                 isTemporary: state.isTemporary,
                 model: effectiveModel,
-                calculateGrounding: isAcpActive ? false : state.showTelemetry,
+                calculateGrounding: shouldCalculateGrounding,
                 toolSettings: toolSettings,
                 codeScope: codeScope,
                 thinkingLevel: thinkingLevel,

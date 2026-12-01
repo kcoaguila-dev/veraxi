@@ -788,6 +788,7 @@ def _apply_deterministic_artifact_delivery(
 
 
 MAX_CODE_TOOL_ROUNDS = 6
+MAX_DOC_TOOL_ROUNDS = 3
 
 
 def _is_code_workspace(tool_settings: dict | None) -> bool:
@@ -838,11 +839,15 @@ def _can_bind_tools_this_step(
         return False
     if not is_after_tool:
         return True
-    if not _is_code_workspace(tool_settings):
-        return False
     if _last_tool_paused_for_control(messages[-1]):
         return False
-    return _count_tool_rounds_this_turn(messages) < MAX_CODE_TOOL_ROUNDS
+    if _is_code_workspace(tool_settings):
+        return _count_tool_rounds_this_turn(messages) < MAX_CODE_TOOL_ROUNDS
+    from backend.storage.scope import has_selected_doc_sources
+
+    if has_selected_doc_sources(tool_settings):
+        return _count_tool_rounds_this_turn(messages) < MAX_DOC_TOOL_ROUNDS
+    return False
 
 
 async def call_model(state: AgentState):
@@ -914,7 +919,11 @@ async def call_model(state: AgentState):
         messages, tool_settings, is_fallback=is_fallback, is_after_tool=is_after_tool
     )
 
-    from backend.services.repo_context import build_workspace_context_prompt
+    from backend.services.repo_context import (
+        build_selected_sources_prompt,
+        build_workspace_context_prompt,
+    )
+    from backend.storage.scope import has_selected_doc_sources
 
     workspace_note = await build_workspace_context_prompt(
         state.get("tenant_id"),
@@ -924,13 +933,18 @@ async def call_model(state: AgentState):
     )
     if workspace_note:
         extra_system_messages.append(SystemMessage(content=workspace_note))
+    else:
+        selected_note = build_selected_sources_prompt(tool_settings)
+        if selected_note:
+            extra_system_messages.append(SystemMessage(content=selected_note))
 
     file_search_enabled = tool_settings.get("file_search_enabled", False)
+    has_scoped_docs = has_selected_doc_sources(tool_settings)
     web_search = tool_settings.get("web_search", {})
     web_enabled = (
         web_search.get("enabled", False) if isinstance(web_search, dict) else False
     )
-    if file_search_enabled or web_enabled:
+    if file_search_enabled or web_enabled or has_scoped_docs:
         if not can_bind_tools:
             rule_2 = (
                 "2. ANTI-ATTRIBUTION-DRIFT: NEVER reuse citations from previous turns to justify new claims. "
@@ -1277,9 +1291,11 @@ async def evaluate_context(state: AgentState):
     retrieval_tool_names = {
         "search_vectors",
         "query_graph",
+        "document_overview",
         "mcp_search_vectors",
         "mcp_query_graph",
         "mcp_merge_rank",
+        "mcp_document_overview",
     }
     if called_tool_names and not (called_tool_names & retrieval_tool_names):
         logger.info(
@@ -1291,6 +1307,21 @@ async def evaluate_context(state: AgentState):
     if not context_str or "No results found." in context_str:
         logger.info("CRAG: No DB results found. Grading as irrelevant.")
         return {"context_relevance": "no"}
+
+    from backend.storage.scope import has_selected_doc_sources
+
+    tool_settings = state.get("tool_settings") or {}
+    web_search_cfg = tool_settings.get("web_search") or {}
+    web_enabled = (
+        web_search_cfg.get("enabled", False)
+        if isinstance(web_search_cfg, dict)
+        else False
+    )
+    if has_selected_doc_sources(tool_settings) and not web_enabled:
+        logger.info(
+            "CRAG: Pinned Knowledge Hub source(s) returned context and web search is disabled; staying grounded in selected sources."
+        )
+        return {"context_relevance": "yes"}
 
     logger.info("CRAG: Evaluating retrieved context...")
 

@@ -320,3 +320,41 @@ class Neo4jStorageClient:
         with self.driver.session() as session:
             result = session.run(query, parameters or {})
             return [record.data() for record in result]
+
+    def get_source_top_entities(
+        self,
+        tenant_id: str,
+        source_ids: list[str],
+        point_ids: list[str],
+        limit: int = 15,
+    ) -> list[dict[str, Any]]:
+        """Return highest-degree entities linked to the given source/point IDs."""
+        clean_sources = [str(s) for s in source_ids if s]
+        clean_points = [str(p) for p in point_ids if p][:500]
+        if not clean_sources and not clean_points:
+            return []
+
+        query = """
+        MATCH (n:Entity {tenant_id: $tenant_id})
+        WHERE NOT n:CodeFile AND NOT n:CodeModule AND NOT n:Class AND NOT n:Function
+          AND (
+            ($source_ids <> [] AND coalesce(n.source, '') IN $source_ids)
+            OR ($point_ids <> [] AND any(pid IN coalesce(n.qdrant_point_ids, []) WHERE pid IN $point_ids))
+          )
+        OPTIONAL MATCH (n)-[r]-(m:Entity {tenant_id: $tenant_id})
+        WITH n, count(DISTINCT r) AS degree
+        RETURN coalesce(n.name, n.id) AS name,
+               [lbl IN labels(n) WHERE lbl <> 'Entity'] AS labels,
+               degree
+        ORDER BY degree DESC, name ASC
+        LIMIT $limit
+        """
+        return self.execute_read(
+            query,
+            {
+                "tenant_id": tenant_id,
+                "source_ids": clean_sources,
+                "point_ids": clean_points,
+                "limit": int(limit),
+            },
+        )

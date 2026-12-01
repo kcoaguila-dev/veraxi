@@ -14,11 +14,16 @@ def _collect_scope_dict(
 ) -> None:
     if not isinstance(scope, dict):
         return
-    for key, bucket in (("repo_key", repo_keys), ("source_id", source_ids)):
-        value = scope.get(key)
+    key_buckets = (
+        ("repo_key", "repo_keys", repo_keys),
+        ("source_id", "source_ids", source_ids),
+        ("doc_id", "doc_ids", source_ids),
+    )
+    for singular, plural_key, bucket in key_buckets:
+        value = scope.get(singular)
         if isinstance(value, str) and value and value not in bucket:
             bucket.append(value)
-        plural = scope.get(f"{key}s")
+        plural = scope.get(plural_key)
         if isinstance(plural, (list, tuple)):
             for item in plural:
                 if isinstance(item, str) and item and item not in bucket:
@@ -55,3 +60,11 @@ def scope_filter_values(
     else:
         _collect_scope_dict(selected, repo_keys, source_ids)
     return repo_keys, source_ids
+
+
+def has_selected_doc_sources(tool_settings: dict | None) -> bool:
+    """Return True when ``tool_settings['source_scope']`` names document sources."""
+    if not isinstance(tool_settings, dict):
+        return False
+    _repo_keys, source_ids = scope_filter_values(tool_settings.get("source_scope"))
+    return bool(source_ids)

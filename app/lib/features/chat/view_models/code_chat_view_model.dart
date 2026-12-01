@@ -89,6 +89,27 @@ Map<String, dynamic> buildCodeScope({
   };
 }
 
+/// Builds the Chat Mode `source_scope` payload when the user has selected
+/// one or more Knowledge Hub documents or repositories from the composer pill.
+/// Returns `null` when nothing is selected so unscoped chats keep their
+/// exact legacy payload.
+Map<String, dynamic>? buildChatSourceScope({
+  required CodeSelectedSources sources,
+  String? thinkingLevel,
+}) {
+  if (sources.isEmpty) return null;
+  return <String, dynamic>{
+    'workspace_mode': 'chat',
+    if (thinkingLevel != null && thinkingLevel.isNotEmpty)
+      'thinking_level': thinkingLevel.toLowerCase(),
+    'source_scope': <String, dynamic>{
+      'repo_keys': sources.repoKeys.toList(),
+      'doc_ids': sources.docIds.toList(),
+      'source_ids': sources.docIds.toList(),
+    },
+  };
+}
+
 /// User-facing label for a backend `autonomy_mode` value, as shown
 /// on the below-composer autonomy control.
 String codeAutonomyLabel(String autonomyMode) {

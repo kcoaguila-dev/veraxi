@@ -160,6 +160,9 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
               if (ref.read(workspaceModeProvider) == WorkspaceMode.code) {
                 ref.read(codeSubViewProvider.notifier).state =
                     CodeSubView.codeChat;
+              } else {
+                ref.read(codeSelectedSourcesProvider.notifier).state =
+                    const CodeSelectedSources();
               }
               viewModel.startNewChat();
               context.go('/chat');
@@ -613,6 +616,7 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
           onExit: (_) => setRowState(() => isHovered = false),
           child: InkWell(
             onTap: () {
+              _hydrateSelectedSourcesFromThread(threadData);
               viewModel.selectThread(threadId);
               context.go('/chat');
               if (widget.isMobile && context.mounted) {
@@ -950,6 +954,34 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
             t['repo_key'] == repoKey &&
             t['is_archived'] != true)
         .toList();
+  }
+
+  void _hydrateSelectedSourcesFromThread(Map<String, dynamic> threadData) {
+    final raw = threadData['selected_sources'];
+    if (raw is! Map) {
+      ref.read(codeSelectedSourcesProvider.notifier).state =
+          const CodeSelectedSources();
+      return;
+    }
+    final repoKeys = <String>{
+      if (raw['repo_keys'] is List)
+        for (final r in raw['repo_keys'] as List)
+          if (r != null && r.toString().isNotEmpty) r.toString(),
+      if (raw['repo_key'] != null && raw['repo_key'].toString().isNotEmpty)
+        raw['repo_key'].toString(),
+    };
+    final docIds = <String>{
+      if (raw['doc_ids'] is List)
+        for (final d in raw['doc_ids'] as List)
+          if (d != null && d.toString().isNotEmpty) d.toString(),
+      if (raw['source_ids'] is List)
+        for (final d in raw['source_ids'] as List)
+          if (d != null && d.toString().isNotEmpty) d.toString(),
+      if (raw['source_id'] != null && raw['source_id'].toString().isNotEmpty)
+        raw['source_id'].toString(),
+    };
+    ref.read(codeSelectedSourcesProvider.notifier).state =
+        CodeSelectedSources(repoKeys: repoKeys, docIds: docIds);
   }
 
   /// Code threads without a matching indexed repo (Scratchpad threads).
@@ -1567,6 +1599,9 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                             child: InkWell(
                               borderRadius: BorderRadius.circular(8),
                               onTap: () {
+                                ref
+                                    .read(codeSelectedSourcesProvider.notifier)
+                                    .state = const CodeSelectedSources();
                                 viewModel.startNewChat();
                                 _goSafe(context, '/chat');
                               },

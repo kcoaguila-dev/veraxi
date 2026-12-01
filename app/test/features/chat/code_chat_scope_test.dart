@@ -48,6 +48,31 @@ void main() {
     });
   });
 
+  group('buildChatSourceScope', () {
+    test('returns null when no sources are selected (reverse state)', () {
+      expect(
+        buildChatSourceScope(sources: const CodeSelectedSources()),
+        isNull,
+      );
+    });
+
+    test('builds chat workspace scope with doc_ids and source_ids', () {
+      final scope = buildChatSourceScope(
+        sources: const CodeSelectedSources(
+          docIds: {'Financial Shenanigans.pdf'},
+        ),
+        thinkingLevel: 'Medium',
+      );
+      expect(scope, isNotNull);
+      expect(scope!['workspace_mode'], 'chat');
+      expect(scope['thinking_level'], 'medium');
+      final ss = scope['source_scope'] as Map<String, dynamic>;
+      expect(ss['doc_ids'], ['Financial Shenanigans.pdf']);
+      expect(ss['source_ids'], ['Financial Shenanigans.pdf']);
+      expect(ss['repo_keys'], isEmpty);
+    });
+  });
+
   group('codeAutonomyLabel', () {
     test('maps backend tiers to composer labels', () {
       expect(codeAutonomyLabel('ask_all'), 'Request Review');

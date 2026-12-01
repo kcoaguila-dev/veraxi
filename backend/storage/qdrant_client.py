@@ -537,6 +537,62 @@ class QdrantStorageClient:
             ),
         )
 
+    def scroll_source_chunks(
+        self,
+        collection_name: str,
+        tenant_id: str,
+        source_ids: list[str],
+        limit: int = 4000,
+    ) -> list[dict[str, Any]]:
+        """Scroll chunks for specific ``source_ids`` within a tenant without vectors."""
+        from qdrant_client.http import models
+
+        clean_ids = [str(s) for s in source_ids if s]
+        if not clean_ids:
+            return []
+
+        scroll_filter = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="tenant_id", match=models.MatchValue(value=tenant_id)
+                ),
+                models.Filter(
+                    should=[
+                        models.FieldCondition(
+                            key="source", match=models.MatchAny(any=clean_ids)
+                        ),
+                        models.FieldCondition(
+                            key="document_id", match=models.MatchAny(any=clean_ids)
+                        ),
+                    ]
+                ),
+            ]
+        )
+
+        chunks: list[dict[str, Any]] = []
+        offset = None
+        while len(chunks) < limit:
+            batch_limit = min(500, limit - len(chunks))
+            records, next_offset = self.client.scroll(
+                collection_name=collection_name,
+                scroll_filter=scroll_filter,
+                limit=batch_limit,
+                offset=offset,
+                with_payload=True,
+                with_vectors=False,
+            )
+            for point in records:
+                chunks.append(
+                    {
+                        "id": str(point.id),
+                        "payload": dict(getattr(point, "payload", None) or {}),
+                    }
+                )
+            if next_offset is None or not records:
+                break
+            offset = next_offset
+        return chunks
+
     def count(self, collection_name: str, tenant_id: str = "default") -> int:
         """Count the number of vectors for a given tenant."""
         from qdrant_client.http import models

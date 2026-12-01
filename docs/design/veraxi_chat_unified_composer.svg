@@ -46,22 +46,31 @@
         <path d="M106 11l3.5 3.5 3.5-3.5" stroke="#8E8E93" stroke-width="1.4" fill="none" stroke-linecap="round" />
       </g>
 
-      <!-- Right Controls: Token Ring + Mic + Send -->
-      <g transform="translate(656, 0)">
+      <!-- Right Controls: Sources Pill (compact on mobile) + Token Ring + Mic + Send -->
+      <g transform="translate(552, 0)">
+        <!-- Sources Pill -->
+        <g transform="translate(0, 1)">
+          <rect class="pill" x="0" y="0" width="92" height="26" rx="13" />
+          <rect class="border" x="0" y="0" width="92" height="26" rx="13" />
+          <text class="text-sm" x="26" y="17">1 source</text>
+        </g>
+
         <!-- Token Usage Ring -->
-        <circle cx="14" cy="14" r="11" stroke="#3F3F46" stroke-width="2.2" fill="none" />
-        <path d="M14 3 A11 11 0 0 1 25 14" stroke="#60A5FA" stroke-width="2.2" fill="none" stroke-linecap="round" />
-        <text class="text-xs" x="5" y="17" style="font-size: 9px; fill: #E4E4E7;">4.2k</text>
+        <g transform="translate(104, 0)">
+          <circle cx="14" cy="14" r="11" stroke="#3F3F46" stroke-width="2.2" fill="none" />
+          <path d="M14 3 A11 11 0 0 1 25 14" stroke="#60A5FA" stroke-width="2.2" fill="none" stroke-linecap="round" />
+          <text class="text-xs" x="5" y="17" style="font-size: 9px; fill: #E4E4E7;">4.2k</text>
+        </g>
 
         <!-- Mic -->
-        <g transform="translate(38, 4)">
+        <g transform="translate(142, 4)">
           <rect x="6" y="2" width="6" height="10" rx="3" stroke="#A1A1AA" stroke-width="1.5" fill="none" />
           <path d="M3 9a6 6 0 0 0 12 0M9 15v3" stroke="#A1A1AA" stroke-width="1.5" fill="none" stroke-linecap="round" />
         </g>
 
         <!-- Send Button -->
-        <circle cx="88" cy="14" r="15" fill="#424242" />
-        <path d="M88 20V8M83 13l5-5 5 5" stroke="#A1A1AA" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="192" cy="14" r="15" fill="#424242" />
+        <path d="M192 20V8M187 13l5-5 5 5" stroke="#A1A1AA" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
       </g>
     </g>
   </g>
@@ -69,4 +78,5 @@
   <!-- Callouts -->
   <text class="label" x="60" y="196">16px border-radius + 0.9px hairline border (matches Code composer)</text>
   <text class="label" x="134" y="340">Model &amp; Thinking pills anchored in composer footer (openUpward: true)</text>
+  <text class="label" x="552" y="340">Sources pill (icon-only badge on compact mobile) + Groundedness pill next to Sources</text>
 </svg>
