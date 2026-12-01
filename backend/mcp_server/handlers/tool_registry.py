@@ -732,13 +732,22 @@ def _handle_fact_check(args: dict, tenant_id: str) -> list[TextContent]:
 
 def _handle_document_overview(args: dict, tenant_id: str) -> list[TextContent]:
     from backend.mcp_server.tools.document_overview import document_overview
+    from backend.retrieval.document_overview import format_overview_markdown
 
     source_names = args.get("source_names") or args.get("source_ids") or []
+    focus = args.get("focus")
     overview, _hits = document_overview(
         source_names=source_names if isinstance(source_names, list) else None,
+        focus=str(focus) if isinstance(focus, str) and focus.strip() else None,
         tenant_id=tenant_id,
     )
-    return [TextContent(type="text", text=json.dumps(overview, indent=2))]
+    digest = format_overview_markdown(overview)
+    return [
+        TextContent(
+            type="text",
+            text=f"{digest}\n\n<details>\n<summary>Raw Overview JSON</summary>\n\n```json\n{json.dumps(overview, indent=2)}\n```\n</details>",
+        )
+    ]
 
 
 TOOL_HANDLERS = {

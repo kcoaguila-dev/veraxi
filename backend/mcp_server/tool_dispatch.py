@@ -587,20 +587,19 @@ def _execute_single_tool(
         from backend.mcp_server.tools.document_overview import (
             document_overview as _document_overview,
         )
+        from backend.retrieval.document_overview import format_overview_markdown
 
         source_names = tool_input.get("source_names")
+        focus = tool_input.get("focus")
         overview_dict, hits = _document_overview(
             source_names=source_names if isinstance(source_names, list) else None,
+            focus=str(focus) if isinstance(focus, str) and focus.strip() else None,
             tenant_id=tenant_id,
             source_scope=settings.get("source_scope"),
         )
-        # Attach outline & top entities on the first hit so _build_context_string
-        # surfaces both the global structure and individual page-cited chunks.
+        markdown_digest = format_overview_markdown(overview_dict)
         if hits and isinstance(hits[0].payload, dict):
-            sources_meta = overview_dict.get("sources") or []
-            if sources_meta:
-                hits[0].payload["document_outline"] = sources_meta[0].get("outline") or []
-                hits[0].payload["top_entities"] = sources_meta[0].get("top_entities") or []
+            hits[0].payload["overview_markdown"] = markdown_digest
         return hits, []
 
     elif tool_name in ("code_symbol", "code_impact", "code_overview"):
@@ -1609,6 +1608,9 @@ def _build_context_string(merged_results: list[Any]) -> str:
     """Build a formatted context string from fused results."""
     context_parts = []
     for i, res in enumerate(merged_results, 1):
+        if isinstance(res.payload, dict) and res.payload.get("overview_markdown"):
+            context_parts.append(str(res.payload["overview_markdown"]))
+            continue
         raw_sources = getattr(res, "sources", ["retrieval"])
         source_info = " and ".join(raw_sources) if isinstance(raw_sources, list) else str(raw_sources)
         meta_tags = [f"from {source_info}"]
@@ -1622,12 +1624,22 @@ def _build_context_string(merged_results: list[Any]) -> str:
                 meta_tags.append(f"section: {res.payload['breadcrumb']}")
             if res.payload.get("is_table"):
                 meta_tags.append("type: table")
-            if res.payload.get("bbox"):
-                meta_tags.append(f"bbox: {res.payload['bbox']}")
             if res.payload.get("last_confirmed_at"):
                 meta_tags.append(f"confirmed_at: {res.payload['last_confirmed_at']}")
         header = ", ".join(meta_tags)
-        payload_str = str(res.payload)
+        if isinstance(res.payload, dict):
+            text_val = res.payload.get("text")
+            if text_val:
+                payload_str = str(text_val)
+            else:
+                compact_dict = {
+                    k: v
+                    for k, v in res.payload.items()
+                    if k not in ("neo4j_node_ids", "qdrant_point_ids", "bbox")
+                }
+                payload_str = str(compact_dict)
+        else:
+            payload_str = str(res.payload)
         context_parts.append(f"[Result {i} ({header})]: {payload_str}")
 
     return "\n".join(context_parts)
@@ -1798,10 +1810,16 @@ async def execute_tools_internal(
     from backend.storage.scope import has_selected_doc_sources
 
     primary_query = _extract_primary_query(tool_calls)
+    called_names = {tc.get("name", "") for tc in tool_calls}
     doc_tools_enabled = bool(
         (tool_settings or {}).get("file_search_enabled", False)
     ) or has_selected_doc_sources(tool_settings)
-    if vector_hits and not graph_hits and doc_tools_enabled:
+    if (
+        vector_hits
+        and not graph_hits
+        and doc_tools_enabled
+        and "document_overview" not in called_names
+    ):
         from backend.config import get_config
         from backend.mcp_server.tools.query_graph import (
             query_graph,
@@ -1823,7 +1841,20 @@ async def execute_tools_internal(
         )
         graph_hits.extend(seeded_graph)
 
-    merged_docs = merge_rank(vector_hits, graph_hits, query_text=primary_query)
+    if "document_overview" in called_names and vector_hits and not graph_hits and not telemetry_hits:
+        from backend.retrieval.merge_rank import MergedResult
+
+        merged_docs = [
+            MergedResult(
+                id=h.id,
+                payload=h.payload,
+                fused_score=1.0,
+                sources=["vector"],
+            )
+            for h in vector_hits
+        ]
+    else:
+        merged_docs = merge_rank(vector_hits, graph_hits, query_text=primary_query)
     merged = telemetry_hits + merged_docs
 
     context_sections = []

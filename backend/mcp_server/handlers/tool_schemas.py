@@ -50,6 +50,10 @@ REGISTERED_TOOLS = [
                     "items": {"type": "string"},
                     "description": "Document source titles or IDs to summarize/outline.",
                 },
+                "focus": {
+                    "type": "string",
+                    "description": "Optional part, chapter, or topic to drill into chronologically.",
+                },
             },
             "required": ["source_names"],
         },

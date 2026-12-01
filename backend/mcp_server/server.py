@@ -83,13 +83,16 @@ def mcp_query_graph(
 @mcp_server.tool(
     name="mcp_document_overview",
     description=(
-        "Retrieve the full structure, front-matter/title/authors, section outline, "
-        "stratified full-span excerpts, and key entities for indexed Knowledge Hub "
-        "documents. Use first for whole-book or whole-document summaries."
+        "Retrieve the full structure, front-matter/title/authors, Table of Contents, "
+        "full-span section outline, stratified excerpts, and key entities/relations for "
+        "indexed Knowledge Hub documents. Pass optional `focus` to drill into a chapter/part."
     ),
 )
-def mcp_document_overview(source_names: list[str]) -> str:
-    return _dispatch("mcp_document_overview", {"source_names": source_names})
+def mcp_document_overview(source_names: list[str], focus: str = "") -> str:
+    payload: dict = {"source_names": source_names}
+    if focus:
+        payload["focus"] = focus
+    return _dispatch("mcp_document_overview", payload)
 
 
 @mcp_server.tool(

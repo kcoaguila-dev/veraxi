@@ -141,7 +141,8 @@ def build_selected_sources_prompt(tool_settings: dict[str, Any] | None) -> str |
             "- The user has explicitly selected the source(s) above in this chat.",
             "- NEVER ask which book, document, or file the user is referring to when they say 'the book', 'this document', 'the PDF', or 'it' — resolve it directly to the attached source(s) above.",
             "- NEVER answer from general memory alone when sources are attached. ALWAYS retrieve from the attached source(s) first.",
-            "- For broad requests (summary, overview, outline, key themes, table of contents), call `document_overview` first, then `search_vectors` or `query_graph` for specific details.",
+            "- For broad requests (summary, overview, outline, key themes, table of contents), call `document_overview()` first to read the title/authors, Table of Contents, full-span outline, and stratified excerpts. You may follow up with `document_overview(focus=...)` or `search_vectors(...)` on 1-2 key chapters/case studies before writing your synthesis.",
+            "- Structure book/document summaries clearly: (1) Exact Title, Authors & Core Thesis, (2) Part/Chapter Breakdown grounded in the Table of Contents, (3) Key Frameworks & Real Case Studies with inline page citations (`[Document Title, p. N](file://...#page=N)`), and (4) Practical Takeaways.",
             "- Cite retrieved evidence inline as markdown links with title and page number, e.g. `[Document Title, p. N](file://...#page=N)`.",
             "</selected_sources>",
         ]

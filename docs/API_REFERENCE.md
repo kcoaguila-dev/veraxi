@@ -114,7 +114,7 @@ Tools allow the Host AI to take actions within the Veraxi ecosystem.
 ```
 
 #### `mcp_document_overview`
-**Description**: Retrieve the full structure, front-matter/title/authors, section outline, stratified full-span excerpts, and key entities for one or more indexed Knowledge Hub documents.
+**Description**: Retrieve the full structure, front-matter/title/authors, Table of Contents, full-span section outline, stratified excerpts, and key entities/relations for one or more indexed Knowledge Hub documents.
 **Input Schema**:
 ```json
 {
@@ -124,6 +124,10 @@ Tools allow the Host AI to take actions within the Veraxi ecosystem.
       "type": "array",
       "items": { "type": "string" },
       "description": "Document source titles or IDs to summarize/outline."
+    },
+    "focus": {
+      "type": "string",
+      "description": "Optional part, chapter, or topic to drill into chronologically."
     }
   },
   "required": [

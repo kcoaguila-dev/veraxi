@@ -358,3 +358,42 @@ class Neo4jStorageClient:
                 "limit": int(limit),
             },
         )
+
+    def get_source_top_relations(
+        self,
+        tenant_id: str,
+        source_ids: list[str],
+        point_ids: list[str],
+        limit: int = 15,
+    ) -> list[dict[str, Any]]:
+        """Return representative entity-relation-entity triples for a source."""
+        clean_sources = [str(s) for s in source_ids if s]
+        clean_points = [str(p) for p in point_ids if p][:500]
+        if not clean_sources and not clean_points:
+            return []
+
+        query = """
+        MATCH (a:Entity {tenant_id: $tenant_id})-[r]->(b:Entity {tenant_id: $tenant_id})
+        WHERE NOT a:CodeFile AND NOT a:CodeModule AND NOT a:Class AND NOT a:Function
+          AND NOT b:CodeFile AND NOT b:CodeModule AND NOT b:Class AND NOT b:Function
+          AND (
+            ($source_ids <> [] AND (coalesce(a.source, '') IN $source_ids OR coalesce(b.source, '') IN $source_ids))
+            OR ($point_ids <> [] AND (
+                any(pid IN coalesce(a.qdrant_point_ids, []) WHERE pid IN $point_ids)
+                OR any(pid IN coalesce(b.qdrant_point_ids, []) WHERE pid IN $point_ids)
+            ))
+          )
+        RETURN coalesce(a.name, a.id) AS from,
+               type(r) AS relation,
+               coalesce(b.name, b.id) AS to
+        LIMIT $limit
+        """
+        return self.execute_read(
+            query,
+            {
+                "tenant_id": tenant_id,
+                "source_ids": clean_sources,
+                "point_ids": clean_points,
+                "limit": int(limit),
+            },
+        )
