@@ -1248,14 +1248,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     ChatState state,
   ) {
     final threadId = state.threadId!;
-    final pastThreads = ref.watch(chatHistoryProvider).pastThreads;
-    final currentThread = pastThreads.cast<Map<String, dynamic>?>().firstWhere(
-          (t) => t?['id']?.toString() == threadId,
-          orElse: () => null,
-        );
-    final isPinned = currentThread?['is_pinned'] == true;
-    final isArchived = currentThread?['is_archived'] == true;
-    final title = currentThread?['title']?.toString() ?? 'Conversation';
+
+    Map<String, dynamic>? findCurrentThread() {
+      final pastThreads = ref.read(chatHistoryProvider).pastThreads;
+      return pastThreads.cast<Map<String, dynamic>?>().firstWhere(
+            (t) => t?['id']?.toString() == threadId,
+            orElse: () => null,
+          );
+    }
 
     return PopupMenuButton<String>(
       tooltip: 'Conversation options',
@@ -1286,6 +1286,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           case 'pin':
             await viewModel.togglePinThread(threadId);
           case 'rename':
+            final title =
+                findCurrentThread()?['title']?.toString() ?? 'Conversation';
             final controller = TextEditingController(text: title);
             final newTitle = await showDialog<String>(
               context: context,
@@ -1327,32 +1329,37 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             await viewModel.deleteThread(threadId);
         }
       },
-      itemBuilder: (menuContext) => [
-        _buildThreadMenuItem('share', Icons.share_outlined, 'Share', ext),
-        _buildThreadMenuItem(
-          'pin',
-          isPinned ? Icons.push_pin : Icons.push_pin_outlined,
-          isPinned ? 'Unpin' : 'Pin',
-          ext,
-        ),
-        _buildThreadMenuItem('rename', Icons.edit_outlined, 'Rename', ext),
-        _buildThreadMenuItem(
-            'duplicate', Icons.copy_outlined, 'Duplicate', ext),
-        _buildThreadMenuItem(
-          'archive',
-          isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
-          isArchived ? 'Unarchive' : 'Archive',
-          ext,
-        ),
-        const PopupMenuDivider(height: 8),
-        _buildThreadMenuItem(
-          'delete',
-          Icons.delete_outline,
-          'Delete',
-          ext,
-          isDestructive: true,
-        ),
-      ],
+      itemBuilder: (menuContext) {
+        final currentThread = findCurrentThread();
+        final isPinned = currentThread?['is_pinned'] == true;
+        final isArchived = currentThread?['is_archived'] == true;
+        return [
+          _buildThreadMenuItem('share', Icons.share_outlined, 'Share', ext),
+          _buildThreadMenuItem(
+            'pin',
+            isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+            isPinned ? 'Unpin' : 'Pin',
+            ext,
+          ),
+          _buildThreadMenuItem('rename', Icons.edit_outlined, 'Rename', ext),
+          _buildThreadMenuItem(
+              'duplicate', Icons.copy_outlined, 'Duplicate', ext),
+          _buildThreadMenuItem(
+            'archive',
+            isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+            isArchived ? 'Unarchive' : 'Archive',
+            ext,
+          ),
+          const PopupMenuDivider(height: 8),
+          _buildThreadMenuItem(
+            'delete',
+            Icons.delete_outline,
+            'Delete',
+            ext,
+            isDestructive: true,
+          ),
+        ];
+      },
     );
   }
 
