@@ -386,6 +386,7 @@ def test_page_aware_index_cutoff_and_prose_and_entity_denoising():
     neo4j = _FakeNeo4jClient(
         [
             {"name": "the third and fourth quarter", "labels": ["Concept"], "degree": 20},
+            {"name": "almost four years", "labels": ["Concept"], "degree": 18},
             {"name": "Enron", "labels": ["Organization"], "degree": 15},
         ]
     )
@@ -408,3 +409,4 @@ def test_page_aware_index_cutoff_and_prose_and_entity_denoising():
     ent_names = [e["name"] for e in src["top_entities"]]
     assert "Enron" in ent_names
     assert "the third and fourth quarter" not in ent_names
+    assert "almost four years" not in ent_names
