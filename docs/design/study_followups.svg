@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760">
+  <!-- Visual contract:
+       1. Clickable Suggested Follow-Up Questions (chat_message_list_item.dart):
+          Rendered below a completed assistant message (!msg.isStreaming) when
+          msg.metrics['follow_up_questions'] is a non-empty list of strings.
+          Displays an "Explore further" caption + Wrap of up to 4 rounded pill
+          chips with a subtle sparkle/arrow icon, 12.5px text, soft border, and
+          hover elevation. Tapping a chip sends the question immediately.
+       2. Study / Quiz Me Mode (chat_input_tools_menu.dart + chat_input.dart):
+          Added as a toggle item in ChatInputToolsMenu ("Study / Quiz Me",
+          subtitle "Socratic active recall & quiz") backed by
+          tool_settings['study_mode']. When enabled, a compact dismissible
+          "Study Mode" pill renders in the composer bar so the user can turn
+          it off with one tap. -->
+  <rect width="1280" height="760" fill="#13151A" />
+
+  <!-- Chat column -->
+  <rect x="180" y="36" width="920" height="688" rx="16" fill="#181B22" stroke="#282D38" stroke-width="1.5" />
+
+  <!-- Assistant message bubble -->
+  <text x="224" y="84" fill="#E6E9EF" font-family="Inter, sans-serif" font-size="16" font-weight="600">
+    Financial Shenanigans — Summary &amp; Core Frameworks
+  </text>
+  <text x="224" y="116" fill="#B5BCC9" font-family="Inter, sans-serif" font-size="13.5">
+    Howard Schilit and Jeremy Perler classify accounting manipulation into three pillars:
+  </text>
+  <text x="224" y="140" fill="#B5BCC9" font-family="Inter, sans-serif" font-size="13.5">
+    Earnings Manipulation, Cash Flow Shenanigans, and Key Metrics Manipulation.
+  </text>
+
+  <!-- Sources + Grounded row -->
+  <rect x="224" y="164" width="98" height="28" rx="14" fill="#222733" stroke="#32394A" />
+  <text x="242" y="182" fill="#D4DAE6" font-family="Inter, sans-serif" font-size="12">Sources (6)</text>
+  <rect x="332" y="164" width="126" height="28" rx="14" fill="#172A24" stroke="#245947" />
+  <text x="348" y="182" fill="#4ADE80" font-family="Inter, sans-serif" font-size="12" font-weight="500">Grounded · 92%</text>
+
+  <!-- Explore further follow-up chips -->
+  <text x="224" y="226" fill="#8E96A6" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" letter-spacing="0.4">
+    EXPLORE FURTHER
+  </text>
+
+  <rect x="224" y="240" width="380" height="36" rx="18" fill="#1E232E" stroke="#323A4B" />
+  <text x="242" y="263" fill="#DDE3EE" font-family="Inter, sans-serif" font-size="12.5">
+    ↗ Walk me through the 7 Earnings Manipulation Shenanigans
+  </text>
+
+  <rect x="616" y="240" width="420" height="36" rx="18" fill="#1E232E" stroke="#323A4B" />
+  <text x="634" y="263" fill="#DDE3EE" font-family="Inter, sans-serif" font-size="12.5">
+    ↗ How did WorldCom &amp; Lehman Brothers hide cash flow issues?
+  </text>
+
+  <rect x="224" y="286" width="360" height="36" rx="18" fill="#1E232E" stroke="#323A4B" />
+  <text x="242" y="309" fill="#DDE3EE" font-family="Inter, sans-serif" font-size="12.5">
+    ↗ What red flags in footnotes catch Key Metrics tricks?
+  </text>
+
+  <!-- Tools Menu Popover preview -->
+  <rect x="224" y="366" width="256" height="196" rx="12" fill="#1F242E" stroke="#32394A" />
+  <text x="244" y="396" fill="#9AA3B2" font-family="Inter, sans-serif" font-size="11.5" font-weight="600">TOOLS MENU</text>
+  <rect x="236" y="410" width="232" height="46" rx="8" fill="#273247" stroke="#3E5C8A" />
+  <text x="252" y="431" fill="#E6ECF5" font-family="Inter, sans-serif" font-size="13" font-weight="500">Study / Quiz Me</text>
+  <text x="252" y="447" fill="#9CB2D4" font-family="Inter, sans-serif" font-size="10.5">Socratic active recall &amp; quiz</text>
+  <rect x="424" y="424" width="32" height="18" rx="9" fill="#4E8DF5" />
+  <circle cx="447" cy="433" r="6.5" fill="#FFFFFF" />
+
+  <!-- Composer bar with active Study Mode pill -->
+  <rect x="224" y="592" width="832" height="104" rx="16" fill="#1E222B" stroke="#303645" />
+  <rect x="240" y="608" width="124" height="26" rx="13" fill="#23304A" stroke="#3E5C8A" />
+  <text x="254" y="625" fill="#93C5FD" font-family="Inter, sans-serif" font-size="12" font-weight="500">Study Mode ×</text>
+  <text x="244" y="666" fill="#7D8596" font-family="Inter, sans-serif" font-size="14">
+    Ask a question or answer the tutor's prompt...
+  </text>
+</svg>

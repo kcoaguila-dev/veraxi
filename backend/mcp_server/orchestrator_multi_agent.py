@@ -350,12 +350,27 @@ async def writer_node(state: DebateState):
     query = state["query"]
     research_data = state.get("research_data", "")
     critique = state.get("critique", "")
+    tool_settings = state.get("tool_settings") or {}
 
     logger.info("Multi-Agent: Writer synthesizing response...")
 
+    from backend.services.repo_context import build_study_mode_prompt
+    from backend.storage.scope import has_selected_doc_sources
+
+    study_note = build_study_mode_prompt(tool_settings)
+    extra_rules: list[str] = []
+    if study_note:
+        extra_rules.append(study_note)
+    if has_selected_doc_sources(tool_settings) or study_note:
+        extra_rules.append(
+            "At the very end of your response, append 3-4 concise, high-leverage follow-up questions "
+            "inside `<follow_ups>[\"Question 1\", \"Question 2\", \"Question 3\"]</follow_ups>`."
+        )
+    extra_block = ("\n\n" + "\n\n".join(extra_rules)) if extra_rules else ""
+
     prompt = f"""You are the Writer agent in a multi-agent GraphRAG research team.
 Your job is to answer the user's query based ONLY on the provided Research Data.
-You must cite your sources inline using brackets like [Fused Evidence X], [Vector Source X], [Graph Relation X], or [Web Source X].
+You must cite your sources inline using brackets like [Fused Evidence X], [Vector Source X], [Graph Relation X], or [Web Source X].{extra_block}
 
 User Query: {query}
 

@@ -160,3 +160,63 @@ class ThinkTagStreamParser:
             content_deltas=[leftover],
             reasoning_ended_ms=ended_ms,
         )
+
+
+_FOLLOW_UP_OPEN = "<follow_ups>"
+_FOLLOW_UP_CLOSE = "</follow_ups>"
+
+
+class FollowUpTagStreamFilter:
+    """Suppress ``<follow_ups>...</follow_ups>`` blocks during SSE streaming."""
+
+    def __init__(self) -> None:
+        self._suppressing: bool = False
+        self._buffer: str = ""
+
+    def feed(self, text: str) -> str:
+        """Filter a streamed content delta, holding partial tag prefixes safely."""
+        if not text:
+            return ""
+        self._buffer += text
+        out: list[str] = []
+
+        while self._buffer:
+            if self._suppressing:
+                close_idx = self._buffer.find(_FOLLOW_UP_CLOSE)
+                if close_idx != -1:
+                    self._buffer = self._buffer[close_idx + len(_FOLLOW_UP_CLOSE) :]
+                    self._suppressing = False
+                    continue
+                hold = _trailing_partial_tag_len(self._buffer, (_FOLLOW_UP_CLOSE,))
+                if hold > 0:
+                    self._buffer = self._buffer[-hold:]
+                else:
+                    self._buffer = ""
+                break
+
+            open_idx = self._buffer.find(_FOLLOW_UP_OPEN)
+            if open_idx != -1:
+                if open_idx > 0:
+                    out.append(self._buffer[:open_idx])
+                self._buffer = self._buffer[open_idx + len(_FOLLOW_UP_OPEN) :]
+                self._suppressing = True
+                continue
+
+            hold = _trailing_partial_tag_len(self._buffer, (_FOLLOW_UP_OPEN,))
+            emit_len = len(self._buffer) - hold
+            if emit_len > 0:
+                out.append(self._buffer[:emit_len])
+                self._buffer = self._buffer[emit_len:]
+            break
+
+        return "".join(out)
+
+    def flush(self) -> str:
+        """Flush any trailing non-suppressed text at end of stream."""
+        if self._suppressing or not self._buffer:
+            self._buffer = ""
+            self._suppressing = False
+            return ""
+        leftover = self._buffer
+        self._buffer = ""
+        return leftover

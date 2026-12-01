@@ -644,3 +644,46 @@ def _prepend_system_messages(
     for system_message in reversed(system_messages):
         modified_messages.insert(0, system_message)
     return modified_messages
+
+
+_FOLLOW_UPS_BLOCK_RE = re.compile(
+    r"<follow_ups>(.*?)</follow_ups>", re.IGNORECASE | re.DOTALL
+)
+
+
+def extract_follow_up_questions(
+    text: str, *, max_questions: int = 4
+) -> tuple[str, list[str]]:
+    """Strip ``<follow_ups>...</follow_ups>`` from ``text`` and return parsed items."""
+    if not text or "<follow_ups>" not in text.lower():
+        return text, []
+
+    questions: list[str] = []
+    for match in _FOLLOW_UPS_BLOCK_RE.finditer(text):
+        raw_body = match.group(1).strip()
+        if not raw_body:
+            continue
+        parsed_items: list[str] = []
+        if raw_body.startswith("["):
+            try:
+                import json
+
+                loaded = json.loads(raw_body)
+                if isinstance(loaded, list):
+                    parsed_items = [str(item).strip() for item in loaded]
+            except Exception:
+                parsed_items = []
+        if not parsed_items:
+            for line in raw_body.splitlines():
+                cleaned_line = re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", line).strip()
+                cleaned_line = cleaned_line.strip("\"'").rstrip(",")
+                if cleaned_line and cleaned_line not in ("[", "]"):
+                    parsed_items.append(cleaned_line)
+        for q in parsed_items:
+            if q and q not in questions:
+                questions.append(q)
+                if len(questions) >= max_questions:
+                    break
+
+    cleaned = _FOLLOW_UPS_BLOCK_RE.sub("", text).rstrip()
+    return cleaned, questions[:max_questions]

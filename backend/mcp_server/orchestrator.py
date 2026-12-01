@@ -30,6 +30,7 @@ from backend.mcp_server.formatter import (
     _finalize_metrics,
     _prepend_system_messages,
     count_context_segments,
+    extract_follow_up_questions,
     extract_usage_from_response,
     shape_usage,
 )
@@ -921,6 +922,7 @@ async def call_model(state: AgentState):
 
     from backend.services.repo_context import (
         build_selected_sources_prompt,
+        build_study_mode_prompt,
         build_workspace_context_prompt,
     )
     from backend.storage.scope import has_selected_doc_sources
@@ -937,6 +939,10 @@ async def call_model(state: AgentState):
         selected_note = build_selected_sources_prompt(tool_settings)
         if selected_note:
             extra_system_messages.append(SystemMessage(content=selected_note))
+
+    study_note = build_study_mode_prompt(tool_settings)
+    if study_note:
+        extra_system_messages.append(SystemMessage(content=study_note))
 
     file_search_enabled = tool_settings.get("file_search_enabled", False)
     has_scoped_docs = has_selected_doc_sources(tool_settings)
@@ -1029,6 +1035,13 @@ async def call_model(state: AgentState):
     # Inject the model name into the response so it gets saved to history and sent to frontend
     response.additional_kwargs["model_name"] = effective_model
 
+    follow_up_questions: list[str] = []
+    if isinstance(response.content, str) and response.content:
+        cleaned_content, follow_up_questions = extract_follow_up_questions(
+            response.content
+        )
+        response.content = cleaned_content
+
     metrics: dict[str, Any] = {
         # Token usage exactly as the provider reported it on this
         # response (None when the provider reported none — never
@@ -1064,7 +1077,10 @@ async def call_model(state: AgentState):
             round(grounding_score, 3) if grounding_score is not None else None
         )
 
-    response.additional_kwargs["metrics"] = _finalize_metrics(metrics)
+    finalized_metrics = _finalize_metrics(metrics)
+    if follow_up_questions:
+        finalized_metrics["follow_up_questions"] = follow_up_questions
+    response.additional_kwargs["metrics"] = finalized_metrics
     return {"messages": [response]}
 
 
