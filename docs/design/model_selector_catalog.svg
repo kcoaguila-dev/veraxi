@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 560" width="880" height="560">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0D12"/>
+      <stop offset="100%" stop-color="#121621"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <rect width="880" height="560" fill="url(#bg)"/>
+  <text x="32" y="34" fill="#E5E7EB" font-family="Inter, sans-serif" font-size="16" font-weight="600">Veraxi — 3-Layer Dynamic Model Selector (Design Contract)</text>
+  <text x="32" y="54" fill="#9CA3AF" font-family="Inter, sans-serif" font-size="12">Clean display names, capability pills, legacy/snapshot toggle, live BYOK sync, and day-0 custom model ID escape hatch</text>
+
+  <!-- Left Panel: Provider Menu -->
+  <g transform="translate(32, 80)" filter="url(#shadow)">
+    <rect width="270" height="440" rx="14" fill="#161922" stroke="#2A2F3D" stroke-width="1"/>
+    <rect x="14" y="14" width="242" height="36" rx="8" fill="#0F1118" stroke="#2D3343"/>
+    <text x="26" y="36" fill="#6B7280" font-family="Inter, sans-serif" font-size="12">Search models or providers...</text>
+
+    <text x="16" y="72" fill="#6B7280" font-family="Inter, sans-serif" font-size="11" font-weight="600">PROVIDERS (3-LAYER CATALOG)</text>
+
+    <!-- Provider rows -->
+    <g transform="translate(10, 84)">
+      <rect width="250" height="36" rx="8" fill="#1F2432"/>
+      <circle cx="20" cy="18" r="7" fill="#34D399"/>
+      <text x="36" y="22" fill="#F3F4F6" font-family="Inter, sans-serif" font-size="13" font-weight="500">Google</text>
+      <rect x="148" y="9" width="48" height="18" rx="9" fill="#064E3B"/>
+      <text x="157" y="21" fill="#6EE7B7" font-family="Inter, sans-serif" font-size="10" font-weight="600">LIVE</text>
+      <text x="230" y="22" fill="#9CA3AF" font-family="Inter, sans-serif" font-size="13">&gt;</text>
+    </g>
+    <g transform="translate(10, 124)">
+      <circle cx="20" cy="18" r="7" fill="#E5E7EB"/>
+      <text x="36" y="22" fill="#D1D5DB" font-family="Inter, sans-serif" font-size="13">OpenAI</text>
+      <text x="230" y="22" fill="#6B7280" font-family="Inter, sans-serif" font-size="13">&gt;</text>
+    </g>
+    <g transform="translate(10, 162)">
+      <circle cx="20" cy="18" r="7" fill="#D97757"/>
+      <text x="36" y="22" fill="#D1D5DB" font-family="Inter, sans-serif" font-size="13">Anthropic</text>
+      <text x="230" y="22" fill="#6B7280" font-family="Inter, sans-serif" font-size="13">&gt;</text>
+    </g>
+    <g transform="translate(10, 200)">
+      <circle cx="20" cy="18" r="7" fill="#3B82F6"/>
+      <text x="36" y="22" fill="#D1D5DB" font-family="Inter, sans-serif" font-size="13">DeepSeek</text>
+      <text x="230" y="22" fill="#6B7280" font-family="Inter, sans-serif" font-size="13">&gt;</text>
+    </g>
+    <g transform="translate(10, 238)">
+      <circle cx="20" cy="18" r="7" fill="#F55036"/>
+      <text x="36" y="22" fill="#D1D5DB" font-family="Inter, sans-serif" font-size="13">Groq</text>
+      <text x="230" y="22" fill="#6B7280" font-family="Inter, sans-serif" font-size="13">&gt;</text>
+    </g>
+    <g transform="translate(10, 276)">
+      <circle cx="20" cy="18" r="7" fill="#A78BFA"/>
+      <text x="36" y="22" fill="#D1D5DB" font-family="Inter, sans-serif" font-size="13">Local (Ollama / GGUF)</text>
+      <text x="230" y="22" fill="#6B7280" font-family="Inter, sans-serif" font-size="13">&gt;</text>
+    </g>
+
+    <line x1="14" y1="330" x2="256" y2="330" stroke="#262B38"/>
+    <text x="16" y="352" fill="#6B7280" font-family="Inter, sans-serif" font-size="11" font-weight="600">SUBSCRIPTIONS (ACP)</text>
+    <g transform="translate(10, 364)">
+      <rect width="250" height="44" rx="8" fill="#12151E" stroke="#262B38"/>
+      <circle cx="20" cy="22" r="7" fill="#60A5FA"/>
+      <text x="36" y="20" fill="#E5E7EB" font-family="Inter, sans-serif" font-size="12" font-weight="500">Google Antigravity</text>
+      <text x="36" y="34" fill="#9CA3AF" font-family="Inter, sans-serif" font-size="10">Isolated ACP runtime (ADR-0005)</text>
+    </g>
+  </g>
+
+  <!-- Right Panel: Provider Models Dialog -->
+  <g transform="translate(338, 80)" filter="url(#shadow)">
+    <rect width="510" height="440" rx="16" fill="#161922" stroke="#2A2F3D" stroke-width="1"/>
+    <!-- Header -->
+    <text x="20" y="34" fill="#F9FAFB" font-family="Inter, sans-serif" font-size="16" font-weight="600">Google Models</text>
+    <rect x="358" y="16" width="84" height="26" rx="8" fill="#1F2432" stroke="#303647"/>
+    <text x="372" y="33" fill="#D1D5DB" font-family="Inter, sans-serif" font-size="11" font-weight="500">Refresh</text>
+    <text x="476" y="34" fill="#9CA3AF" font-family="Inter, sans-serif" font-size="16">x</text>
+
+    <!-- Search -->
+    <rect x="20" y="50" width="470" height="36" rx="8" fill="#0F1118" stroke="#2D3343"/>
+    <text x="32" y="72" fill="#6B7280" font-family="Inter, sans-serif" font-size="12">Search Google models...</text>
+
+    <!-- Model Rows -->
+    <g transform="translate(16, 100)">
+      <rect width="478" height="52" rx="10" fill="#1F2432" stroke="#3B82F6" stroke-width="1"/>
+      <rect x="0" y="12" width="3" height="28" rx="1.5" fill="#60A5FA"/>
+      <text x="16" y="23" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="13" font-weight="600">Gemini 4 Neon</text>
+      <text x="16" y="40" fill="#9CA3AF" font-family="monospace" font-size="11">gemini-4-neon</text>
+      <rect x="278" y="16" width="58" height="20" rx="6" fill="#1E293B"/>
+      <text x="287" y="30" fill="#93C5FD" font-family="Inter, sans-serif" font-size="10">Think</text>
+      <rect x="342" y="16" width="52" height="20" rx="6" fill="#1E293B"/>
+      <text x="350" y="30" fill="#A7F3D0" font-family="Inter, sans-serif" font-size="10">1M ctx</text>
+      <text x="414" y="31" fill="#E5E7EB" font-family="Inter, sans-serif" font-size="12">Pin</text>
+      <circle cx="454" cy="26" r="8" fill="#3B82F6"/>
+    </g>
+
+    <g transform="translate(16, 160)">
+      <rect width="478" height="52" rx="10" fill="#191D28"/>
+      <text x="16" y="23" fill="#E5E7EB" font-family="Inter, sans-serif" font-size="13" font-weight="500">Gemini 3.5 Flash</text>
+      <text x="16" y="40" fill="#6B7280" font-family="monospace" font-size="11">gemini-3.5-flash</text>
+      <rect x="278" y="16" width="58" height="20" rx="6" fill="#1E293B"/>
+      <text x="287" y="30" fill="#93C5FD" font-family="Inter, sans-serif" font-size="10">Think</text>
+      <rect x="342" y="16" width="52" height="20" rx="6" fill="#1E293B"/>
+      <text x="350" y="30" fill="#A7F3D0" font-family="Inter, sans-serif" font-size="10">1M ctx</text>
+    </g>
+
+    <g transform="translate(16, 220)">
+      <rect width="478" height="52" rx="10" fill="#161922"/>
+      <text x="16" y="23" fill="#E5E7EB" font-family="Inter, sans-serif" font-size="13" font-weight="500">Gemini 2.5 Pro</text>
+      <text x="16" y="40" fill="#6B7280" font-family="monospace" font-size="11">gemini-2.5-pro</text>
+      <rect x="342" y="16" width="52" height="20" rx="6" fill="#1E293B"/>
+      <text x="350" y="30" fill="#A7F3D0" font-family="Inter, sans-serif" font-size="10">1M ctx</text>
+    </g>
+
+    <!-- Footer controls -->
+    <line x1="20" y1="336" x2="490" y2="336" stroke="#262B38"/>
+    <text x="20" y="364" fill="#9CA3AF" font-family="Inter, sans-serif" font-size="12">Show legacy &amp; snapshots (12)</text>
+    <rect x="444" y="349" width="40" height="20" rx="10" fill="#2A2F3D"/>
+    <circle cx="455" cy="359" r="7" fill="#9CA3AF"/>
+
+    <!-- Custom model ID input -->
+    <rect x="20" y="386" width="376" height="36" rx="8" fill="#0F1118" stroke="#2D3343"/>
+    <text x="32" y="408" fill="#6B7280" font-family="Inter, sans-serif" font-size="12">Add custom model ID (e.g. day-0 release)...</text>
+    <rect x="404" y="386" width="86" height="36" rx="8" fill="#2563EB"/>
+    <text x="424" y="409" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="12" font-weight="600">+ Add</text>
+  </g>
+</svg>

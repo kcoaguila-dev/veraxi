@@ -5,9 +5,12 @@ import 'package:veraxi_app/core/models/model_provider_mapper.dart';
 /// from [storage] for a selected [model] identifier.
 Future<Map<String, String>> resolveLlmRequestOptions(
   ApiKeyStorage storage,
-  String? model,
-) async {
-  final provider = ModelProviderMapper.resolve(model);
+  String? model, {
+  String? providerOverride,
+}) async {
+  final provider = (providerOverride != null && providerOverride.isNotEmpty)
+      ? providerOverride.toLowerCase()
+      : ModelProviderMapper.resolve(model);
   final apiKey = await storage.getKey(provider);
   String? baseUrl;
   String? resolvedModel = model;
@@ -26,6 +29,7 @@ Future<Map<String, String>> resolveLlmRequestOptions(
   return {
     if (apiKey != null && apiKey.isNotEmpty) 'api_key': apiKey,
     if (baseUrl != null) 'base_url': baseUrl,
+    if (provider != 'unknown') 'provider': provider,
     if (resolvedModel != null &&
         resolvedModel.isNotEmpty &&
         resolvedModel != 'Select a model' &&

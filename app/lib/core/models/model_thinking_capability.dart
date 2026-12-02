@@ -37,6 +37,14 @@ class ModelThinkingCapability {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+        'mode': mode,
+        'levels': levels,
+        if (defaultLevel != null) 'default_level': defaultLevel,
+        'supports_reasoning': supportsReasoning,
+        if (runtime != null) 'runtime': runtime,
+      };
+
   /// Offline / immediate heuristic fallback before `/api/models/capabilities`
   /// resolves, or for on-device `.gguf` files.
   factory ModelThinkingCapability.forModel(String? modelName) {

@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 import httpx
 import sentry_sdk
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
 
 from backend.config import get_config
 from backend.models_config import DEFAULT_PROVIDER_MODELS
@@ -20,6 +21,36 @@ from backend.storage.source_registry import list_tenant_sources
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["admin"])
+
+
+class DiscoverModelsRequest(BaseModel):
+    """Request body for live per-provider model discovery."""
+
+    provider: str
+    api_key: str | None = None
+    base_url: str | None = None
+    force_refresh: bool = False
+
+
+def _serialize_catalog_entry(
+    entry,
+    resolve_thinking_capability,
+    *,
+    is_local: bool = False,
+    local_url: str | None = None,
+    local_probe=None,
+) -> dict:
+    payload = entry.to_dict()
+    if is_local:
+        cap = resolve_thinking_capability(
+            entry.id,
+            base_url=local_url or "http://localhost:11434",
+            runtime_probe=local_probe,
+        )
+    else:
+        cap = resolve_thinking_capability(entry.id)
+    payload["thinking"] = cap.to_dict()
+    return payload
 
 # Simple cache for models
 _models_cache: dict = {}
@@ -238,7 +269,140 @@ def register_admin_routes(
                     cap = resolve_thinking_capability(model)
                     capabilities[model] = cap.to_dict()
 
+        # Include legacy/deprecated catalog entries so capability lookups
+        # stay accurate for older models in chat history or legacy mode.
+        from backend.services.model_catalog import get_model_catalog_service
+
+        for entries in get_model_catalog_service().get_catalog().values():
+            for entry in entries:
+                if entry.id not in capabilities:
+                    capabilities[entry.id] = resolve_thinking_capability(
+                        entry.id
+                    ).to_dict()
+
         return capabilities
+
+    @app_router.get("/api/models/catalog")
+    async def get_models_catalog(request: Request, refresh: bool = False):
+        """Return structured 3-layer model catalog with capabilities & metadata."""
+        from backend.services.model_catalog import (
+            CANONICAL_TO_LEGACY_PROVIDER_KEY,
+            get_model_catalog_service,
+        )
+        from backend.services.provider_discovery import (
+            ProviderDiscoveryError,
+            get_provider_discovery_service,
+        )
+        from backend.thinking_policy import (
+            probe_local_runtime,
+            resolve_thinking_capability,
+        )
+
+        catalog_service = get_model_catalog_service()
+        catalog = catalog_service.get_catalog(force_refresh=refresh)
+
+        providers_payload: dict[str, dict] = {}
+        for canonical_key, legacy_name in CANONICAL_TO_LEGACY_PROVIDER_KEY.items():
+            if canonical_key == "local":
+                continue
+            entries = catalog.get(canonical_key, [])
+            providers_payload[canonical_key] = {
+                "display_name": legacy_name,
+                "models": [
+                    _serialize_catalog_entry(entry, resolve_thinking_capability)
+                    for entry in entries
+                ],
+            }
+
+        # Include Local models if X-BYOD-Local-URL header is present
+        local_models_list = []
+        local_url = request.headers.get("x-byod-local-url")
+        if local_url:
+            cfg = get_config()
+            validated_url = _validate_provider_url(
+                local_url, is_enterprise=cfg.is_enterprise
+            )
+            try:
+                discovered = await get_provider_discovery_service().discover(
+                    "local", base_url=validated_url, force_refresh=refresh
+                )
+                local_probe = (
+                    await probe_local_runtime(
+                        validated_url, [m.id for m in discovered]
+                    )
+                    if discovered
+                    else None
+                )
+                local_models_list = [
+                    _serialize_catalog_entry(
+                        entry,
+                        resolve_thinking_capability,
+                        is_local=True,
+                        local_url=validated_url,
+                        local_probe=local_probe,
+                    )
+                    for entry in discovered
+                ]
+            except ProviderDiscoveryError as exc:
+                logger.warning("Local catalog discovery skipped: %s", exc.detail)
+
+        providers_payload["local"] = {
+            "display_name": "Local",
+            "models": local_models_list,
+        }
+        return {
+            "catalog_updated_at": catalog_service.get_synced_at(),
+            "providers": providers_payload,
+        }
+
+    @app_router.post("/api/models/discover")
+    async def discover_provider_models(body: DiscoverModelsRequest):
+        """Discover live models for a provider using a BYOK key or local URL."""
+        from backend.services.provider_discovery import (
+            ProviderDiscoveryError,
+            get_provider_discovery_service,
+        )
+        from backend.thinking_policy import (
+            probe_local_runtime,
+            resolve_thinking_capability,
+        )
+
+        validated_url = body.base_url
+        if validated_url:
+            cfg = get_config()
+            validated_url = _validate_provider_url(
+                validated_url, is_enterprise=cfg.is_enterprise
+            )
+
+        try:
+            discovered = await get_provider_discovery_service().discover(
+                body.provider,
+                api_key=body.api_key,
+                base_url=validated_url,
+                force_refresh=body.force_refresh,
+            )
+        except ProviderDiscoveryError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+        is_local = body.provider.strip().lower() == "local"
+        local_probe = (
+            await probe_local_runtime(validated_url, [m.id for m in discovered])
+            if is_local and validated_url and discovered
+            else None
+        )
+        return {
+            "provider": body.provider.strip().lower(),
+            "models": [
+                _serialize_catalog_entry(
+                    entry,
+                    resolve_thinking_capability,
+                    is_local=is_local,
+                    local_url=validated_url,
+                    local_probe=local_probe,
+                )
+                for entry in discovered
+            ],
+        }
 
     @app_router.get("/api/config/ui")
     async def get_ui_config():

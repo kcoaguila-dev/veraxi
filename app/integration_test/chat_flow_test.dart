@@ -14,6 +14,7 @@ import 'package:veraxi_app/core/router.dart';
 import 'package:veraxi_app/features/auth/data/auth_repository.dart';
 import 'package:veraxi_app/features/chat/data/chat_repository.dart';
 
+import 'package:veraxi_app/core/models/model_catalog_entry.dart';
 import 'package:veraxi_app/core/repositories/model_config_repository.dart';
 import 'package:veraxi_app/features/project/data/project_repository.dart';
 import 'package:veraxi_app/core/repositories/memory_repository.dart';
@@ -73,9 +74,54 @@ void main() {
     when(() => mockModelConfigRepo.getProviderModels())
         .thenAnswer((_) async => {
               'OpenAI': ['gpt-4o', 'gpt-4o-mini'],
-              'Anthropic': ['Claude 3.5 Sonnet', 'Claude 3 Opus'],
-              'Google': ['gemini-1.5-pro']
+              'Anthropic': ['claude-3-5-sonnet-latest'],
+              'Google': ['gemini-3.5-flash'],
             });
+
+    when(() => mockModelConfigRepo.getModelCatalog(
+          refresh: any(named: 'refresh'),
+        )).thenAnswer(
+      (_) async => const ModelCatalogData(
+        providers: {
+          'openai': ProviderCatalog(
+            key: 'openai',
+            displayName: 'OpenAI',
+            models: [
+              CatalogModelEntry(
+                id: 'gpt-4o',
+                provider: 'openai',
+                displayName: 'gpt-4o',
+              ),
+            ],
+          ),
+          'anthropic': ProviderCatalog(
+            key: 'anthropic',
+            displayName: 'Anthropic',
+            models: [
+              CatalogModelEntry(
+                id: 'claude-3-5-sonnet-latest',
+                provider: 'anthropic',
+                displayName: 'claude-3-5-sonnet-latest',
+              ),
+            ],
+          ),
+          'google': ProviderCatalog(
+            key: 'google',
+            displayName: 'Google',
+            models: [
+              CatalogModelEntry(
+                id: 'gemini-3.5-flash',
+                provider: 'google',
+                displayName: 'gemini-3.5-flash',
+              ),
+            ],
+          ),
+        },
+      ),
+    );
+
+    when(() => mockModelConfigRepo.getModelCapabilities())
+        .thenAnswer((_) async => {});
 
     when(() => mockChatRepo.getThreads()).thenAnswer((_) async => []);
     when(() => mockProjectRepo.getProjects()).thenAnswer((_) async => []);

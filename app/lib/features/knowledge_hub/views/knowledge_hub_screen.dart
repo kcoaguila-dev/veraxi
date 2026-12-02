@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
+import 'package:veraxi_app/core/providers/model_selection_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/providers/workspace_mode_provider.dart';
 import 'package:veraxi_app/features/knowledge_hub/view_models/knowledge_hub_view_model.dart';
@@ -33,7 +35,7 @@ class _KnowledgeHubScreenState extends ConsumerState<KnowledgeHubScreen> {
   final TextEditingController _hubRepoPathController = TextEditingController();
   bool _fastExtractionEnabled = false;
   final String _selectedLanguage = 'English';
-  String _selectedModel = 'gemini-1.5-pro-002';
+  String _selectedModel = '';
   int _activeTab = 0;
   String _sourceCategoryFilter = 'ALL';
   String? _activeQueueItem;
@@ -43,6 +45,16 @@ class _KnowledgeHubScreenState extends ConsumerState<KnowledgeHubScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (_selectedModel.isEmpty) {
+        final chosen = ref.read(modelSelectionProvider).selectedModel;
+        final fallback =
+            ref.read(modelCatalogProvider).firstActiveModel() ?? '';
+        setState(() {
+          _selectedModel = (chosen != 'Select a model' && chosen.isNotEmpty)
+              ? chosen
+              : fallback;
+        });
+      }
       final q = ref.read(knowledgeHubViewModelProvider).queue;
       if (q.isNotEmpty) {
         ref.read(ingestionQueueProvider.notifier).state = q

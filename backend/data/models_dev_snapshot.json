@@ -1,0 +1,3751 @@
+{
+  "providers": {
+    "anthropic": {
+      "id": "anthropic",
+      "models": {
+        "claude-fable-5": {
+          "attachment": true,
+          "family": "claude-fable",
+          "id": "claude-fable-5",
+          "last_updated": "2026-06-09",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Fable 5",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-06-07",
+          "tool_call": true
+        },
+        "claude-fable-5-1": {
+          "attachment": true,
+          "family": "claude-fable",
+          "id": "claude-fable-5-1",
+          "last_updated": "2026-09-01",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Fable 5.1",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-09-01",
+          "tool_call": true
+        },
+        "claude-fable-5-2": {
+          "attachment": true,
+          "family": "claude-fable",
+          "id": "claude-fable-5-2",
+          "last_updated": "2026-11-09",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Fable 5.2",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-11-09",
+          "tool_call": true
+        },
+        "claude-haiku-4-5": {
+          "attachment": true,
+          "family": "claude-haiku",
+          "id": "claude-haiku-4-5",
+          "last_updated": "2025-10-15",
+          "limit": {
+            "context": 200000,
+            "output": 64000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Haiku 4.5 (latest)",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-10-15",
+          "tool_call": true
+        },
+        "claude-haiku-4-5-20251001": {
+          "attachment": true,
+          "family": "claude-haiku",
+          "id": "claude-haiku-4-5-20251001",
+          "last_updated": "2025-10-15",
+          "limit": {
+            "context": 200000,
+            "output": 64000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Haiku 4.5",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-10-15",
+          "tool_call": true
+        },
+        "claude-haiku-5-5": {
+          "attachment": true,
+          "family": "claude-haiku",
+          "id": "claude-haiku-5-5",
+          "last_updated": "2026-10-07",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Haiku 5.5",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-10-07",
+          "tool_call": true
+        },
+        "claude-opus-4-5": {
+          "attachment": true,
+          "family": "claude-opus",
+          "id": "claude-opus-4-5",
+          "last_updated": "2025-11-24",
+          "limit": {
+            "context": 200000,
+            "output": 64000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Opus 4.5 (latest)",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-11-24",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "claude-opus-4-5-20251101": {
+          "attachment": true,
+          "family": "claude-opus",
+          "id": "claude-opus-4-5-20251101",
+          "last_updated": "2025-11-24",
+          "limit": {
+            "context": 200000,
+            "output": 64000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Opus 4.5",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-11-24",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "claude-opus-4-6": {
+          "attachment": true,
+          "family": "claude-opus",
+          "id": "claude-opus-4-6",
+          "last_updated": "2026-03-13",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Opus 4.6",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-02-04",
+          "tool_call": true
+        },
+        "claude-opus-4-7": {
+          "attachment": true,
+          "family": "claude-opus",
+          "id": "claude-opus-4-7",
+          "last_updated": "2026-04-16",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Opus 4.7",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-04-14",
+          "tool_call": true
+        },
+        "claude-opus-4-8": {
+          "attachment": true,
+          "family": "claude-opus",
+          "id": "claude-opus-4-8",
+          "last_updated": "2026-05-28",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Opus 4.8",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-05-28",
+          "tool_call": true
+        },
+        "claude-opus-5": {
+          "attachment": true,
+          "family": "claude-opus",
+          "id": "claude-opus-5",
+          "last_updated": "2026-07-24",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Opus 5",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-07-24",
+          "tool_call": true
+        },
+        "claude-opus-5-5": {
+          "attachment": true,
+          "family": "claude-opus",
+          "id": "claude-opus-5-5",
+          "last_updated": "2026-09-22",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Opus 5.5",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-09-22",
+          "tool_call": true
+        },
+        "claude-sonnet-4-6": {
+          "attachment": true,
+          "family": "claude-sonnet",
+          "id": "claude-sonnet-4-6",
+          "last_updated": "2026-03-13",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Sonnet 4.6",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-02-17",
+          "tool_call": true
+        },
+        "claude-sonnet-5": {
+          "attachment": true,
+          "family": "claude-sonnet",
+          "id": "claude-sonnet-5",
+          "last_updated": "2026-06-30",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Sonnet 5",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-06-29",
+          "tool_call": true
+        },
+        "claude-sonnet-5-5": {
+          "attachment": true,
+          "family": "claude-sonnet",
+          "id": "claude-sonnet-5-5",
+          "last_updated": "2026-09-28",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Claude Sonnet 5.5",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-09-28",
+          "tool_call": true
+        }
+      },
+      "name": "Anthropic",
+      "upstream_id": "anthropic"
+    },
+    "deepseek": {
+      "id": "deepseek",
+      "models": {
+        "deepseek-flash": {
+          "attachment": true,
+          "family": "deepseek-flash",
+          "id": "deepseek-flash",
+          "last_updated": "2026-10-17",
+          "limit": {
+            "context": 1048576,
+            "output": 393216
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "DeepSeek V4.1 Flash 1017",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-10-17",
+          "tool_call": true
+        },
+        "deepseek-v4-flash": {
+          "attachment": true,
+          "family": "deepseek-flash",
+          "id": "deepseek-v4-flash",
+          "last_updated": "2026-10-17",
+          "limit": {
+            "context": 1048576,
+            "output": 393216
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "DeepSeek V4 Flash",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-10-17",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "deepseek-v4-flash-vision-exp": {
+          "attachment": true,
+          "family": "deepseek-flash",
+          "id": "deepseek-v4-flash-vision-exp",
+          "last_updated": "2026-10-17",
+          "limit": {
+            "context": 1048576,
+            "output": 393216
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "DeepSeek V4 Flash Vision Exp",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-10-17",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "deepseek-v4-pro": {
+          "attachment": false,
+          "family": "deepseek-pro",
+          "id": "deepseek-v4-pro",
+          "last_updated": "2026-08-22",
+          "limit": {
+            "context": 1048576,
+            "output": 393216
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "DeepSeek V4 Pro",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-08-13",
+          "tool_call": true
+        }
+      },
+      "name": "DeepSeek",
+      "upstream_id": "deepseek"
+    },
+    "google": {
+      "id": "google",
+      "models": {
+        "deep-research-max-preview-04-2026": {
+          "attachment": true,
+          "family": "gemini-deep-research-max",
+          "id": "deep-research-max-preview-04-2026",
+          "last_updated": "2026-04-21",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text",
+              "image"
+            ]
+          },
+          "name": "Deep Research Max Preview (Apr-21-2026)",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-04-21",
+          "tool_call": true
+        },
+        "deep-research-preview-04-2026": {
+          "attachment": true,
+          "family": "gemini-deep-research",
+          "id": "deep-research-preview-04-2026",
+          "last_updated": "2026-04-21",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text",
+              "image"
+            ]
+          },
+          "name": "Deep Research Preview (Apr-21-2026)",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-04-21",
+          "tool_call": true
+        },
+        "gemini-2.5-flash": {
+          "attachment": true,
+          "family": "gemini-flash",
+          "id": "gemini-2.5-flash",
+          "last_updated": "2025-06-17",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "audio",
+              "video",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 2.5 Flash",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-06-17",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gemini-2.5-flash-image": {
+          "attachment": true,
+          "family": "nano-banana",
+          "id": "gemini-2.5-flash-image",
+          "last_updated": "2025-10-02",
+          "limit": {
+            "context": 65536,
+            "output": 32768
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text",
+              "image"
+            ]
+          },
+          "name": "Nano Banana",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-10-02",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "gemini-2.5-flash-lite": {
+          "attachment": true,
+          "family": "gemini-flash-lite",
+          "id": "gemini-2.5-flash-lite",
+          "last_updated": "2025-07-22",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "audio",
+              "video",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 2.5 Flash-Lite",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-07-22",
+          "tool_call": true
+        },
+        "gemini-2.5-flash-preview-tts": {
+          "attachment": false,
+          "family": "gemini-tts-flash",
+          "id": "gemini-2.5-flash-preview-tts",
+          "last_updated": "2025-05-01",
+          "limit": {
+            "context": 8192,
+            "output": 16384
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "audio"
+            ]
+          },
+          "name": "Gemini 2.5 Flash Preview TTS",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-05-01",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "gemini-2.5-pro": {
+          "attachment": true,
+          "family": "gemini-pro",
+          "id": "gemini-2.5-pro",
+          "last_updated": "2025-06-17",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "audio",
+              "video",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 2.5 Pro",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-06-17",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gemini-2.5-pro-preview-tts": {
+          "attachment": false,
+          "family": "gemini-tts-pro",
+          "id": "gemini-2.5-pro-preview-tts",
+          "last_updated": "2025-05-01",
+          "limit": {
+            "context": 8192,
+            "output": 16384
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "audio"
+            ]
+          },
+          "name": "Gemini 2.5 Pro Preview TTS",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-05-01",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "gemini-3-flash-preview": {
+          "attachment": true,
+          "family": "gemini-flash",
+          "id": "gemini-3-flash-preview",
+          "last_updated": "2025-12-17",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 3 Flash Preview",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-12-17",
+          "tool_call": true
+        },
+        "gemini-3-pro-image": {
+          "attachment": true,
+          "family": "nano-banana-pro",
+          "id": "gemini-3-pro-image",
+          "last_updated": "2026-05-28",
+          "limit": {
+            "context": 65536,
+            "output": 32768
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text",
+              "image"
+            ]
+          },
+          "name": "Nano Banana Pro",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-05-28",
+          "tool_call": false
+        },
+        "gemini-3.1-flash-image": {
+          "attachment": true,
+          "family": "nano-banana",
+          "id": "gemini-3.1-flash-image",
+          "last_updated": "2026-05-28",
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "pdf"
+            ],
+            "output": [
+              "text",
+              "image"
+            ]
+          },
+          "name": "Nano Banana 2",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-05-28",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "gemini-3.1-flash-lite": {
+          "attachment": true,
+          "family": "gemini-flash-lite",
+          "id": "gemini-3.1-flash-lite",
+          "last_updated": "2026-05-07",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 3.1 Flash Lite",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-05-07",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gemini-3.1-flash-lite-image": {
+          "attachment": true,
+          "family": "nano-banana-lite",
+          "id": "gemini-3.1-flash-lite-image",
+          "last_updated": "2026-06-30",
+          "limit": {
+            "context": 65536,
+            "output": 4096
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "pdf"
+            ],
+            "output": [
+              "text",
+              "image"
+            ]
+          },
+          "name": "Nano Banana 2 Lite",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-06-30",
+          "tool_call": true
+        },
+        "gemini-3.1-flash-live-preview": {
+          "attachment": true,
+          "family": "gemini-live",
+          "id": "gemini-3.1-flash-live-preview",
+          "last_updated": "2026-03-26",
+          "limit": {
+            "context": 131072,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio"
+            ],
+            "output": [
+              "text",
+              "audio"
+            ]
+          },
+          "name": "Gemini 3.1 Flash Live Preview",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-03-26",
+          "tool_call": true
+        },
+        "gemini-3.1-flash-tts-preview": {
+          "attachment": false,
+          "family": "gemini-tts-flash",
+          "id": "gemini-3.1-flash-tts-preview",
+          "last_updated": "2026-04-15",
+          "limit": {
+            "context": 8192,
+            "output": 16384
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "audio"
+            ]
+          },
+          "name": "Gemini 3.1 Flash TTS Preview",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-04-15",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "gemini-3.1-pro-preview": {
+          "attachment": true,
+          "family": "gemini-pro",
+          "id": "gemini-3.1-pro-preview",
+          "last_updated": "2026-02-19",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 3.1 Pro Preview",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-02-19",
+          "tool_call": true
+        },
+        "gemini-3.1-pro-preview-customtools": {
+          "attachment": true,
+          "family": "gemini-pro",
+          "id": "gemini-3.1-pro-preview-customtools",
+          "last_updated": "2026-02-19",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 3.1 Pro Preview Custom Tools",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-02-19",
+          "tool_call": true
+        },
+        "gemini-3.5-flash": {
+          "attachment": true,
+          "family": "gemini-flash",
+          "id": "gemini-3.5-flash",
+          "last_updated": "2026-05-19",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 3.5 Flash",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-05-19",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gemini-3.5-flash-lite": {
+          "attachment": true,
+          "family": "gemini-flash-lite",
+          "id": "gemini-3.5-flash-lite",
+          "last_updated": "2026-07-21",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 3.5 Flash Lite",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-07-21",
+          "tool_call": true
+        },
+        "gemini-3.5-live-translate-preview": {
+          "attachment": true,
+          "family": "gemini-live-translate",
+          "id": "gemini-3.5-live-translate-preview",
+          "last_updated": "2026-06-09",
+          "limit": {
+            "context": 16384,
+            "output": 16384
+          },
+          "modalities": {
+            "input": [
+              "audio"
+            ],
+            "output": [
+              "audio",
+              "text"
+            ]
+          },
+          "name": "Gemini 3.5 Live Translate Preview",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2026-06-09",
+          "tool_call": false
+        },
+        "gemini-3.6-flash": {
+          "attachment": true,
+          "family": "gemini-flash",
+          "id": "gemini-3.6-flash",
+          "last_updated": "2026-07-21",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 3.6 Flash",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-07-21",
+          "tool_call": true
+        },
+        "gemini-3.7-flash": {
+          "attachment": true,
+          "family": "gemini-flash",
+          "id": "gemini-3.7-flash",
+          "last_updated": "2026-08-13",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 3.7 Flash",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-08-13",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gemini-3.8-flash": {
+          "attachment": true,
+          "family": "gemini-flash",
+          "id": "gemini-3.8-flash",
+          "last_updated": "2026-09-02",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 3.8 Flash",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-09-02",
+          "tool_call": true
+        },
+        "gemini-4-argon": {
+          "attachment": true,
+          "family": "gemini",
+          "id": "gemini-4-argon",
+          "last_updated": "2026-10-13",
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 4 Argon",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-10-13",
+          "tool_call": true
+        },
+        "gemini-4-carbon": {
+          "attachment": true,
+          "family": "gemini",
+          "id": "gemini-4-carbon",
+          "last_updated": "2026-11-10",
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 4 Carbon",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-11-10",
+          "tool_call": true
+        },
+        "gemini-4-hydrogen": {
+          "attachment": true,
+          "family": "gemini",
+          "id": "gemini-4-hydrogen",
+          "last_updated": "2026-11-12",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 4 Hydrogen",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-11-12",
+          "tool_call": true
+        },
+        "gemini-4-neon": {
+          "attachment": true,
+          "family": "gemini",
+          "id": "gemini-4-neon",
+          "last_updated": "2026-11-18",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini 4 Neon",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-11-18",
+          "tool_call": true
+        },
+        "gemini-embedding-001": {
+          "attachment": false,
+          "family": "gemini-embedding",
+          "id": "gemini-embedding-001",
+          "last_updated": "2025-07-14",
+          "limit": {
+            "context": 2048,
+            "output": 1
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini Embedding 001",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-07-14",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "gemini-embedding-2": {
+          "attachment": true,
+          "family": "gemini-embedding",
+          "id": "gemini-embedding-2",
+          "last_updated": "2026-04-22",
+          "limit": {
+            "context": 8192,
+            "output": 1
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "audio",
+              "video",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini Embedding 2",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2026-04-22",
+          "tool_call": false
+        },
+        "gemini-flash-latest": {
+          "attachment": true,
+          "family": "gemini-flash",
+          "id": "gemini-flash-latest",
+          "last_updated": "2026-09-02",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini Flash Latest",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-09-02",
+          "tool_call": true
+        },
+        "gemini-flash-lite-latest": {
+          "attachment": true,
+          "family": "gemini-flash-lite",
+          "id": "gemini-flash-lite-latest",
+          "last_updated": "2026-07-21",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini Flash-Lite Latest",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-07-21",
+          "tool_call": true
+        },
+        "gemini-pro-latest": {
+          "attachment": true,
+          "family": "gemini-pro",
+          "id": "gemini-pro-latest",
+          "last_updated": "2026-02-19",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemini Pro Latest",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-02-19",
+          "tool_call": true
+        },
+        "gemma-4-26b-a4b-it": {
+          "attachment": true,
+          "family": "gemma",
+          "id": "gemma-4-26b-a4b-it",
+          "last_updated": "2026-04-02",
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemma 4 26B A4B IT",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-04-02",
+          "tool_call": true
+        },
+        "gemma-4-31b-it": {
+          "attachment": true,
+          "family": "gemma",
+          "id": "gemma-4-31b-it",
+          "last_updated": "2026-04-02",
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Gemma 4 31B IT",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-04-02",
+          "tool_call": true
+        },
+        "lyria-3-clip-preview": {
+          "attachment": true,
+          "family": "lyria-clip",
+          "id": "lyria-3-clip-preview",
+          "last_updated": "2026-03-25",
+          "limit": {
+            "context": 131072,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text",
+              "audio"
+            ]
+          },
+          "name": "Lyria 3 Clip Preview",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2026-03-25",
+          "tool_call": false
+        },
+        "lyria-3-pro-preview": {
+          "attachment": true,
+          "family": "lyria-pro",
+          "id": "lyria-3-pro-preview",
+          "last_updated": "2026-03-25",
+          "limit": {
+            "context": 131072,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text",
+              "audio"
+            ]
+          },
+          "name": "Lyria 3 Pro Preview",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2026-03-25",
+          "tool_call": false
+        }
+      },
+      "name": "Google",
+      "upstream_id": "google"
+    },
+    "groq": {
+      "id": "groq",
+      "models": {
+        "allam-2-7b": {
+          "attachment": false,
+          "family": "allam",
+          "id": "allam-2-7b",
+          "last_updated": "2025-01-23",
+          "limit": {
+            "context": 4096,
+            "output": 4096
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "ALLaM-2-7b",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-01-23",
+          "tool_call": false
+        },
+        "canopylabs/orpheus-arabic-saudi": {
+          "attachment": false,
+          "family": "orpheus",
+          "id": "canopylabs/orpheus-arabic-saudi",
+          "last_updated": "2025-12-16",
+          "limit": {
+            "context": 4000,
+            "output": 50000
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "audio"
+            ]
+          },
+          "name": "Canopy Labs Orpheus Arabic Saudi",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-12-16",
+          "status": "beta",
+          "tool_call": false
+        },
+        "canopylabs/orpheus-v1-english": {
+          "attachment": false,
+          "family": "orpheus",
+          "id": "canopylabs/orpheus-v1-english",
+          "last_updated": "2025-12-19",
+          "limit": {
+            "context": 4000,
+            "output": 50000
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "audio"
+            ]
+          },
+          "name": "Canopy Labs Orpheus V1 English",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-12-19",
+          "status": "beta",
+          "tool_call": false
+        },
+        "llama-3.1-8b-instant": {
+          "attachment": false,
+          "family": "llama",
+          "id": "llama-3.1-8b-instant",
+          "last_updated": "2024-07-23",
+          "limit": {
+            "context": 131072,
+            "output": 131072
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Llama 3.1 8B",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2024-07-23",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "llama-3.3-70b-versatile": {
+          "attachment": false,
+          "family": "llama",
+          "id": "llama-3.3-70b-versatile",
+          "last_updated": "2024-12-06",
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Llama 3.3 70B",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2024-12-06",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "meta-llama/llama-prompt-guard-2-22m": {
+          "attachment": false,
+          "family": "llama-prompt-guard",
+          "id": "meta-llama/llama-prompt-guard-2-22m",
+          "last_updated": "2025-04-29",
+          "limit": {
+            "context": 512,
+            "output": 512
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Llama Prompt Guard 2 22M",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-04-29",
+          "status": "beta",
+          "tool_call": false
+        },
+        "meta-llama/llama-prompt-guard-2-86m": {
+          "attachment": false,
+          "family": "llama-prompt-guard",
+          "id": "meta-llama/llama-prompt-guard-2-86m",
+          "last_updated": "2025-04-29",
+          "limit": {
+            "context": 512,
+            "output": 512
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Prompt Guard 2 86M",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-04-29",
+          "status": "beta",
+          "tool_call": false
+        },
+        "openai/gpt-oss-120b": {
+          "attachment": false,
+          "family": "gpt-oss",
+          "id": "openai/gpt-oss-120b",
+          "last_updated": "2025-08-05",
+          "limit": {
+            "context": 131072,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT OSS 120B",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2025-08-05",
+          "tool_call": true
+        },
+        "openai/gpt-oss-20b": {
+          "attachment": false,
+          "family": "gpt-oss",
+          "id": "openai/gpt-oss-20b",
+          "last_updated": "2025-08-05",
+          "limit": {
+            "context": 131072,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT OSS 20B",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2025-08-05",
+          "tool_call": true
+        },
+        "openai/gpt-oss-safeguard-20b": {
+          "attachment": false,
+          "family": "gpt-oss-safeguard",
+          "id": "openai/gpt-oss-safeguard-20b",
+          "last_updated": "2025-10-29",
+          "limit": {
+            "context": 131072,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Safety GPT OSS 20B",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2025-10-29",
+          "status": "beta",
+          "tool_call": true
+        },
+        "qwen/qwen3.8-27b": {
+          "attachment": true,
+          "family": "qwen",
+          "id": "qwen/qwen3.8-27b",
+          "last_updated": "2026-08-14",
+          "limit": {
+            "context": 131072,
+            "output": 16384
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Qwen3.8 27B",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-08-14",
+          "status": "beta",
+          "tool_call": true
+        },
+        "whisper-large-v3": {
+          "attachment": true,
+          "family": "whisper",
+          "id": "whisper-large-v3",
+          "last_updated": "2023-11-06",
+          "limit": {
+            "context": 448,
+            "output": 448
+          },
+          "modalities": {
+            "input": [
+              "audio"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Whisper",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2023-11-06",
+          "tool_call": false
+        },
+        "whisper-large-v3-turbo": {
+          "attachment": true,
+          "family": "whisper",
+          "id": "whisper-large-v3-turbo",
+          "last_updated": "2024-10-01",
+          "limit": {
+            "context": 448,
+            "output": 448
+          },
+          "modalities": {
+            "input": [
+              "audio"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Whisper Large V3 Turbo",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2024-10-01",
+          "tool_call": false
+        }
+      },
+      "name": "Groq",
+      "upstream_id": "groq"
+    },
+    "kimi": {
+      "id": "kimi",
+      "models": {
+        "kimi-k2.6": {
+          "attachment": true,
+          "family": "kimi",
+          "id": "kimi-k2.6",
+          "last_updated": "2026-04-20",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Kimi K2.6",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-04-20",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "kimi-k2.7-code": {
+          "attachment": true,
+          "family": "kimi-code",
+          "id": "kimi-k2.7-code",
+          "last_updated": "2026-06-12",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Kimi K2.7 Code",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-06-12",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "kimi-k2.7-code-highspeed": {
+          "attachment": true,
+          "family": "kimi-code",
+          "id": "kimi-k2.7-code-highspeed",
+          "last_updated": "2026-06-12",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Kimi K2.7 Code HighSpeed",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-06-12",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "kimi-k3": {
+          "attachment": true,
+          "family": "kimi",
+          "id": "kimi-k3",
+          "last_updated": "2026-07-16",
+          "limit": {
+            "context": 1048576,
+            "output": 1048576
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Kimi K3",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-07-16",
+          "tool_call": true
+        },
+        "kimi-k3.1-pro": {
+          "attachment": true,
+          "family": "kimi-pro",
+          "id": "kimi-k3.1-pro",
+          "last_updated": "2026-10-23",
+          "limit": {
+            "context": 1048576,
+            "output": 1048576
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Kimi K3.1 Pro",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-10-23",
+          "tool_call": true
+        },
+        "kimi-k3.1-pro-highspeed": {
+          "attachment": true,
+          "family": "kimi-pro",
+          "id": "kimi-k3.1-pro-highspeed",
+          "last_updated": "2026-10-23",
+          "limit": {
+            "context": 1048576,
+            "output": 1048576
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Kimi K3.1 Pro Highspeed",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-10-23",
+          "tool_call": true
+        }
+      },
+      "name": "Moonshot AI",
+      "upstream_id": "moonshotai"
+    },
+    "mistral": {
+      "id": "mistral",
+      "models": {
+        "codestral-2508": {
+          "attachment": true,
+          "family": "codestral",
+          "id": "codestral-2508",
+          "last_updated": "2025-07-30",
+          "limit": {
+            "context": 256000,
+            "output": 8192
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Codestral 25.08",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-07-30",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "codestral-latest": {
+          "attachment": true,
+          "family": "codestral",
+          "id": "codestral-latest",
+          "last_updated": "2025-01-04",
+          "limit": {
+            "context": 256000,
+            "output": 4096
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Codestral (latest)",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2024-05-29",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "deepseek-v4-1-flash-1017": {
+          "attachment": true,
+          "family": "deepseek-flash",
+          "id": "deepseek-v4-1-flash-1017",
+          "last_updated": "2026-10-17",
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "DeepSeek V4.1 Flash 1017",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-10-17",
+          "status": "beta",
+          "tool_call": true
+        },
+        "magistral-medium-latest": {
+          "attachment": true,
+          "family": "magistral-medium",
+          "id": "magistral-medium-latest",
+          "last_updated": "2025-03-20",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Magistral Medium (latest)",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2025-03-17",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "ministral-14b-2512": {
+          "attachment": true,
+          "family": "ministral",
+          "id": "ministral-14b-2512",
+          "last_updated": "2025-12-02",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Ministral 3 14B",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-12-02",
+          "tool_call": true
+        },
+        "ministral-14b-latest": {
+          "attachment": true,
+          "family": "ministral",
+          "id": "ministral-14b-latest",
+          "last_updated": "2025-12-02",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Ministral 3 14B (latest)",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-12-02",
+          "tool_call": true
+        },
+        "ministral-3b-2512": {
+          "attachment": true,
+          "family": "ministral",
+          "id": "ministral-3b-2512",
+          "last_updated": "2025-12-02",
+          "limit": {
+            "context": 131072,
+            "output": 131072
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Ministral 3 3B",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-12-02",
+          "tool_call": true
+        },
+        "ministral-3b-latest": {
+          "attachment": true,
+          "family": "ministral",
+          "id": "ministral-3b-latest",
+          "last_updated": "2025-12-02",
+          "limit": {
+            "context": 131072,
+            "output": 131072
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Ministral 3 3B (latest)",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-12-02",
+          "tool_call": true
+        },
+        "ministral-8b-2512": {
+          "attachment": true,
+          "family": "ministral",
+          "id": "ministral-8b-2512",
+          "last_updated": "2025-12-02",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Ministral 3 8B",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-12-02",
+          "tool_call": true
+        },
+        "ministral-8b-latest": {
+          "attachment": true,
+          "family": "ministral",
+          "id": "ministral-8b-latest",
+          "last_updated": "2025-12-02",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Ministral 3 8B (latest)",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-12-02",
+          "tool_call": true
+        },
+        "mistral-embed": {
+          "attachment": false,
+          "family": "mistral-embed",
+          "id": "mistral-embed",
+          "last_updated": "2023-12-11",
+          "limit": {
+            "context": 8000,
+            "output": 3072
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Mistral Embed",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2023-12-11",
+          "tool_call": false
+        },
+        "mistral-large-2512": {
+          "attachment": true,
+          "family": "mistral-large",
+          "id": "mistral-large-2512",
+          "last_updated": "2025-12-02",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Mistral Large 3",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-12-02",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "mistral-large-4": {
+          "attachment": true,
+          "family": "mistral-large",
+          "id": "mistral-large-4",
+          "last_updated": "2026-10-05",
+          "limit": {
+            "context": 1048576,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Mistral Large 4",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-10-05",
+          "tool_call": true
+        },
+        "mistral-large-latest": {
+          "attachment": true,
+          "family": "mistral-large",
+          "id": "mistral-large-latest",
+          "last_updated": "2026-10-05",
+          "limit": {
+            "context": 1048576,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Mistral Large (latest)",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-10-05",
+          "tool_call": true
+        },
+        "mistral-medium-2604": {
+          "attachment": true,
+          "family": "mistral-medium",
+          "id": "mistral-medium-2604",
+          "last_updated": "2026-04-28",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Mistral Medium 3.5",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-04-28",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "mistral-medium-latest": {
+          "attachment": true,
+          "family": "mistral-medium",
+          "id": "mistral-medium-latest",
+          "last_updated": "2026-04-28",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Mistral Medium (latest)",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-04-28",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "mistral-small-2603": {
+          "attachment": true,
+          "family": "mistral-small",
+          "id": "mistral-small-2603",
+          "last_updated": "2026-03-16",
+          "limit": {
+            "context": 262144,
+            "output": 256000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Mistral Small 4",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-03-16",
+          "tool_call": true
+        },
+        "mistral-small-latest": {
+          "attachment": true,
+          "family": "mistral-small",
+          "id": "mistral-small-latest",
+          "last_updated": "2026-03-16",
+          "limit": {
+            "context": 262144,
+            "output": 256000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Mistral Small (latest)",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-03-16",
+          "tool_call": true
+        },
+        "voxtral-mini-latest": {
+          "attachment": true,
+          "family": "voxtral-transcribe",
+          "id": "voxtral-mini-latest",
+          "last_updated": "2026-02-04",
+          "limit": {
+            "context": 0,
+            "output": 0
+          },
+          "modalities": {
+            "input": [
+              "audio"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Voxtral Mini (latest)",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2026-02-04",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "voxtral-mini-tts-latest": {
+          "attachment": false,
+          "family": "voxtral-tts",
+          "id": "voxtral-mini-tts-latest",
+          "last_updated": "2026-03-23",
+          "limit": {
+            "context": 0,
+            "output": 0
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "audio"
+            ]
+          },
+          "name": "Voxtral Mini TTS (latest)",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2026-03-23",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "voxtral-small-2507": {
+          "attachment": true,
+          "family": "voxtral-small",
+          "id": "voxtral-small-2507",
+          "last_updated": "2025-07-15",
+          "limit": {
+            "context": 32768,
+            "output": 32000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Voxtral Small",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-07-15",
+          "tool_call": true
+        },
+        "voxtral-small-latest": {
+          "attachment": true,
+          "family": "voxtral-small",
+          "id": "voxtral-small-latest",
+          "last_updated": "2025-07-15",
+          "limit": {
+            "context": 32768,
+            "output": 32000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "audio",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Voxtral Small (latest)",
+          "open_weights": true,
+          "reasoning": false,
+          "release_date": "2025-07-15",
+          "tool_call": true
+        },
+        "zai-glm-5-3": {
+          "attachment": false,
+          "family": "glm",
+          "id": "zai-glm-5-3",
+          "last_updated": "2026-08-14",
+          "limit": {
+            "context": 1048576,
+            "output": 131072
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GLM-5.3",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-08-14",
+          "tool_call": true
+        },
+        "zai-glm-5-3-flash": {
+          "attachment": true,
+          "family": "glm-flash",
+          "id": "zai-glm-5-3-flash",
+          "last_updated": "2026-08-26",
+          "limit": {
+            "context": 1048576,
+            "output": 131072
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GLM-5.3-Flash",
+          "open_weights": true,
+          "reasoning": true,
+          "release_date": "2026-08-26",
+          "tool_call": true
+        }
+      },
+      "name": "Mistral",
+      "upstream_id": "mistral"
+    },
+    "openai": {
+      "id": "openai",
+      "models": {
+        "chatgpt-image-latest": {
+          "attachment": true,
+          "family": "gpt-image",
+          "id": "chatgpt-image-latest",
+          "last_updated": "2025-12-16",
+          "limit": {
+            "context": 0,
+            "input": 0,
+            "output": 0
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text",
+              "image"
+            ]
+          },
+          "name": "chatgpt-image-latest",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-12-16",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "gpt-4.1": {
+          "attachment": true,
+          "family": "gpt",
+          "id": "gpt-4.1",
+          "last_updated": "2025-04-14",
+          "limit": {
+            "context": 1047576,
+            "output": 32768
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-4.1",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-04-14",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-4.1-mini": {
+          "attachment": true,
+          "family": "gpt-mini",
+          "id": "gpt-4.1-mini",
+          "last_updated": "2025-04-14",
+          "limit": {
+            "context": 1047576,
+            "output": 32768
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-4.1 mini",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-04-14",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-4o": {
+          "attachment": true,
+          "family": "gpt",
+          "id": "gpt-4o",
+          "last_updated": "2024-08-06",
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-4o",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2024-05-13",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-4o-2024-08-06": {
+          "attachment": true,
+          "family": "gpt",
+          "id": "gpt-4o-2024-08-06",
+          "last_updated": "2024-08-06",
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-4o (2024-08-06)",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2024-08-06",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-4o-2024-11-20": {
+          "attachment": true,
+          "family": "gpt",
+          "id": "gpt-4o-2024-11-20",
+          "last_updated": "2024-11-20",
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-4o (2024-11-20)",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2024-11-20",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-4o-mini": {
+          "attachment": true,
+          "family": "gpt-mini",
+          "id": "gpt-4o-mini",
+          "last_updated": "2024-07-18",
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-4o mini",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2024-07-18",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-5": {
+          "attachment": true,
+          "family": "gpt",
+          "id": "gpt-5",
+          "last_updated": "2025-08-07",
+          "limit": {
+            "context": 400000,
+            "input": 272000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-08-07",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-5-mini": {
+          "attachment": true,
+          "family": "gpt-mini",
+          "id": "gpt-5-mini",
+          "last_updated": "2025-08-07",
+          "limit": {
+            "context": 400000,
+            "input": 272000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5 Mini",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-08-07",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-5-nano": {
+          "attachment": true,
+          "family": "gpt-nano",
+          "id": "gpt-5-nano",
+          "last_updated": "2025-08-07",
+          "limit": {
+            "context": 400000,
+            "input": 272000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5 Nano",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-08-07",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-5-pro": {
+          "attachment": true,
+          "family": "gpt-pro",
+          "id": "gpt-5-pro",
+          "last_updated": "2025-10-06",
+          "limit": {
+            "context": 400000,
+            "input": 272000,
+            "output": 272000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5 Pro",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-10-06",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-5.1": {
+          "attachment": true,
+          "family": "gpt",
+          "id": "gpt-5.1",
+          "last_updated": "2025-11-13",
+          "limit": {
+            "context": 400000,
+            "input": 272000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.1",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-11-13",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-5.2": {
+          "attachment": true,
+          "family": "gpt",
+          "id": "gpt-5.2",
+          "last_updated": "2025-12-11",
+          "limit": {
+            "context": 400000,
+            "input": 272000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.2",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-12-11",
+          "tool_call": true
+        },
+        "gpt-5.2-pro": {
+          "attachment": true,
+          "family": "gpt-pro",
+          "id": "gpt-5.2-pro",
+          "last_updated": "2025-12-11",
+          "limit": {
+            "context": 400000,
+            "input": 272000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.2 Pro",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-12-11",
+          "tool_call": true
+        },
+        "gpt-5.3-codex": {
+          "attachment": true,
+          "family": "gpt-codex",
+          "id": "gpt-5.3-codex",
+          "last_updated": "2026-02-05",
+          "limit": {
+            "context": 400000,
+            "input": 272000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.3 Codex",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-02-05",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-5.4": {
+          "attachment": true,
+          "family": "gpt",
+          "id": "gpt-5.4",
+          "last_updated": "2026-03-05",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.4",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-03-05",
+          "tool_call": true
+        },
+        "gpt-5.4-mini": {
+          "attachment": true,
+          "family": "gpt-mini",
+          "id": "gpt-5.4-mini",
+          "last_updated": "2026-03-17",
+          "limit": {
+            "context": 400000,
+            "input": 272000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.4 mini",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-03-17",
+          "tool_call": true
+        },
+        "gpt-5.4-nano": {
+          "attachment": true,
+          "family": "gpt-nano",
+          "id": "gpt-5.4-nano",
+          "last_updated": "2026-03-17",
+          "limit": {
+            "context": 400000,
+            "input": 272000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.4 nano",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-03-17",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-5.4-pro": {
+          "attachment": true,
+          "family": "gpt-pro",
+          "id": "gpt-5.4-pro",
+          "last_updated": "2026-03-05",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.4 Pro",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-03-05",
+          "tool_call": true
+        },
+        "gpt-5.5": {
+          "attachment": true,
+          "family": "gpt",
+          "id": "gpt-5.5",
+          "last_updated": "2026-04-23",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.5",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-04-23",
+          "tool_call": true
+        },
+        "gpt-5.5-pro": {
+          "attachment": true,
+          "family": "gpt-pro",
+          "id": "gpt-5.5-pro",
+          "last_updated": "2026-04-23",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.5 Pro",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-04-23",
+          "tool_call": true
+        },
+        "gpt-5.6": {
+          "attachment": true,
+          "family": "gpt-sol",
+          "id": "gpt-5.6",
+          "last_updated": "2026-07-09",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.6",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-07-09",
+          "tool_call": true
+        },
+        "gpt-5.6-luna": {
+          "attachment": true,
+          "family": "gpt-luna",
+          "id": "gpt-5.6-luna",
+          "last_updated": "2026-07-09",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.6 Luna",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-07-09",
+          "tool_call": true
+        },
+        "gpt-5.6-sol": {
+          "attachment": true,
+          "family": "gpt-sol",
+          "id": "gpt-5.6-sol",
+          "last_updated": "2026-07-09",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.6 Sol",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-07-09",
+          "tool_call": true
+        },
+        "gpt-5.6-terra": {
+          "attachment": true,
+          "family": "gpt-terra",
+          "id": "gpt-5.6-terra",
+          "last_updated": "2026-07-09",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-5.6 Terra",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-07-09",
+          "tool_call": true
+        },
+        "gpt-6-astra": {
+          "attachment": true,
+          "family": "gpt-astra",
+          "id": "gpt-6-astra",
+          "last_updated": "2026-09-04",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-6 Astra",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-09-04",
+          "tool_call": true
+        },
+        "gpt-6-astra-healthcare": {
+          "attachment": true,
+          "family": "gpt-astra",
+          "id": "gpt-6-astra-healthcare",
+          "last_updated": "2026-11-24",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-6 Astra Healthcare",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-11-24",
+          "tool_call": true
+        },
+        "gpt-6-luna": {
+          "attachment": true,
+          "family": "gpt-luna",
+          "id": "gpt-6-luna",
+          "last_updated": "2026-09-22",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-6 Luna",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-09-22",
+          "tool_call": true
+        },
+        "gpt-6-sol": {
+          "attachment": true,
+          "family": "gpt-sol",
+          "id": "gpt-6-sol",
+          "last_updated": "2026-09-22",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-6 Sol",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-09-22",
+          "tool_call": true
+        },
+        "gpt-6.1-sol": {
+          "attachment": true,
+          "family": "gpt-sol",
+          "id": "gpt-6.1-sol",
+          "last_updated": "2026-09-29",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-6.1 Sol",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-09-29",
+          "tool_call": true
+        },
+        "gpt-6.1-sol-healthcare": {
+          "attachment": true,
+          "family": "gpt-sol",
+          "id": "gpt-6.1-sol-healthcare",
+          "last_updated": "2026-11-24",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-6.1 Sol Healthcare",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-11-24",
+          "tool_call": true
+        },
+        "gpt-6.1-terra": {
+          "attachment": true,
+          "family": "gpt-terra",
+          "id": "gpt-6.1-terra",
+          "last_updated": "2026-10-26",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-6.1 Terra",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-10-26",
+          "tool_call": true
+        },
+        "gpt-6.2-astra": {
+          "attachment": true,
+          "family": "gpt-astra",
+          "id": "gpt-6.2-astra",
+          "last_updated": "2026-11-17",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-6.2 Astra",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-11-17",
+          "tool_call": true
+        },
+        "gpt-6.2-astra-healthcare": {
+          "attachment": true,
+          "family": "gpt-astra",
+          "id": "gpt-6.2-astra-healthcare",
+          "last_updated": "2026-11-24",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-6.2 Astra Healthcare",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-11-24",
+          "tool_call": true
+        },
+        "gpt-6.2-sol": {
+          "attachment": true,
+          "family": "gpt-sol",
+          "id": "gpt-6.2-sol",
+          "last_updated": "2026-11-17",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-6.2 Sol",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-11-17",
+          "tool_call": true
+        },
+        "gpt-6.2-sol-healthcare": {
+          "attachment": true,
+          "family": "gpt-sol",
+          "id": "gpt-6.2-sol-healthcare",
+          "last_updated": "2026-11-24",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GPT-6.2 Sol Healthcare",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-11-24",
+          "tool_call": true
+        },
+        "gpt-daybreak-blue-latest": {
+          "attachment": true,
+          "family": "gpt-sol",
+          "id": "gpt-daybreak-blue-latest",
+          "last_updated": "2026-08-07",
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Daybreak Blue",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-08-07",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-daybreak-red-latest": {
+          "attachment": true,
+          "family": "gpt",
+          "id": "gpt-daybreak-red-latest",
+          "last_updated": "2026-08-07",
+          "limit": {
+            "context": 400000,
+            "input": 272000,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "Daybreak Red",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2026-08-07",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "gpt-image-1-mini": {
+          "attachment": true,
+          "family": "gpt-image-mini",
+          "id": "gpt-image-1-mini",
+          "last_updated": "2025-09-26",
+          "limit": {
+            "context": 0,
+            "input": 0,
+            "output": 0
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text",
+              "image"
+            ]
+          },
+          "name": "gpt-image-1-mini",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-09-26",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "gpt-image-1.5": {
+          "attachment": true,
+          "family": "gpt-image",
+          "id": "gpt-image-1.5",
+          "last_updated": "2025-11-25",
+          "limit": {
+            "context": 0,
+            "input": 0,
+            "output": 0
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text",
+              "image"
+            ]
+          },
+          "name": "gpt-image-1.5",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2025-11-25",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "gpt-image-2": {
+          "attachment": true,
+          "family": "gpt-image",
+          "id": "gpt-image-2",
+          "last_updated": "2026-04-21",
+          "limit": {
+            "context": 0,
+            "input": 0,
+            "output": 0
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "image"
+            ]
+          },
+          "name": "gpt-image-2",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2026-04-21",
+          "status": "deprecated",
+          "tool_call": false
+        },
+        "o3": {
+          "attachment": true,
+          "family": "o",
+          "id": "o3",
+          "last_updated": "2025-04-16",
+          "limit": {
+            "context": 200000,
+            "output": 100000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "o3",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-04-16",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "o3-pro": {
+          "attachment": true,
+          "family": "o-pro",
+          "id": "o3-pro",
+          "last_updated": "2025-06-10",
+          "limit": {
+            "context": 200000,
+            "output": 100000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "o3-pro",
+          "open_weights": false,
+          "reasoning": true,
+          "release_date": "2025-06-10",
+          "status": "deprecated",
+          "tool_call": true
+        },
+        "text-embedding-3-large": {
+          "attachment": false,
+          "family": "text-embedding",
+          "id": "text-embedding-3-large",
+          "last_updated": "2024-01-25",
+          "limit": {
+            "context": 8191,
+            "output": 3072
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "text-embedding-3-large",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2024-01-25",
+          "tool_call": false
+        },
+        "text-embedding-3-small": {
+          "attachment": false,
+          "family": "text-embedding",
+          "id": "text-embedding-3-small",
+          "last_updated": "2024-01-25",
+          "limit": {
+            "context": 8191,
+            "output": 1536
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "text-embedding-3-small",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2024-01-25",
+          "tool_call": false
+        },
+        "text-embedding-ada-002": {
+          "attachment": false,
+          "family": "text-embedding",
+          "id": "text-embedding-ada-002",
+          "last_updated": "2022-12-15",
+          "limit": {
+            "context": 8192,
+            "output": 1536
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "text-embedding-ada-002",
+          "open_weights": false,
+          "reasoning": false,
+          "release_date": "2022-12-15",
+          "tool_call": false
+        }
+      },
+      "name": "OpenAI",
+      "upstream_id": "openai"
+    }
+  },
+  "schema_version": 1,
+  "source": "https://models.dev/api.json",
+  "synced_at": "2026-12-02T12:11:52Z"
+}

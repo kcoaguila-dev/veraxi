@@ -716,15 +716,26 @@ def main():
         "action",
         nargs="?",
         default="list",
-        choices=["list", "set"],
-        help="Action: list (default) or set",
+        choices=["list", "set", "use"],
+        help="Action: list (default), set, or use",
     )
     models_parser.add_argument(
-        "model_name", nargs="?", help="Model name (when using 'set', e.g. gpt-4o)"
+        "model_name", nargs="?", help="Model name (when using 'set'/'use', e.g. gemini-3.5-flash)"
     )
     models_parser.add_argument(
         "--provider",
-        help="Filter by provider (e.g. openai, anthropic, gemini, groq, ollama)",
+        help="Filter by provider (e.g. openai, anthropic, google, groq, mistral, deepseek)",
+    )
+    models_parser.add_argument(
+        "--all",
+        dest="include_legacy",
+        action="store_true",
+        help="Include legacy and dated snapshot models",
+    )
+    models_parser.add_argument(
+        "--refresh",
+        action="store_true",
+        help="Force refresh from models.dev catalog",
     )
     models_parser.add_argument("--json", action="store_true", help="Output raw JSON")
 
@@ -1330,12 +1341,14 @@ def main():
         )
 
     elif args.subcommand == "models":
-        if getattr(args, "action", "list") == "set":
+        if getattr(args, "action", "list") in ("set", "use"):
             run_models_set(model_name=args.model_name)
         else:
             run_models_list(
                 provider_filter=args.provider,
                 as_json=args.json,
+                include_legacy=getattr(args, "include_legacy", False),
+                force_refresh=getattr(args, "refresh", False),
             )
 
     elif args.subcommand == "doctor":
