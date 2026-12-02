@@ -1,4 +1,4 @@
-.PHONY: setup up down run run-backend test test-gcp seed lint format inspect-mcp install-cli clean help
+.PHONY: setup up down run run-backend test seed lint format inspect-mcp install-cli clean help
 
 help:
 	@echo "Available commands:"
@@ -10,7 +10,6 @@ help:
 	@echo "  make lint         - Runs ruff check on Python and flutter analyze on Flutter"
 	@echo "  make format       - Auto-formats Python (ruff) and Flutter (dart format)"
 	@echo "  make test         - Runs backend and frontend tests locally"
-	@echo "  make test-gcp     - Syncs code and runs the test suite on the GCP Staging VM"
 	@echo "  make inspect-mcp  - Launches interactive MCP inspector for /sse endpoint"
 	@echo "  make run-backend  - Starts the FastAPI backend natively (outside Docker) with hot-reload"
 	@echo "  make run          - Starts the Docker backend and immediately launches the Flutter desktop app"
@@ -82,10 +81,6 @@ test:
 	cd backend && . .venv/bin/activate && pytest
 	@echo "--- Running frontend tests ---"
 	cd app && flutter test
-
-test-gcp:
-	@echo "--- Syncing and testing on GCP Staging ---"
-	./scripts/test_on_gcp.sh
 
 clean:
 	@echo "--- Cleaning up environment ---"
