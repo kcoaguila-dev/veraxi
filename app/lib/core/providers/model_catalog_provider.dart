@@ -68,7 +68,8 @@ class ModelCatalogState {
   }
 
   /// Projects a simple `{provider: [modelId, ...]}` map for legacy callers.
-  Map<String, List<String>> toProviderModelIdsMap({bool includeLegacy = false}) {
+  Map<String, List<String>> toProviderModelIdsMap(
+      {bool includeLegacy = false}) {
     final out = <String, List<String>>{};
     for (final key in providers.keys) {
       final merged = modelsForProvider(key);

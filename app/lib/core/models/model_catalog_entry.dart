@@ -148,7 +148,8 @@ class ModelCatalogData {
   Map<String, dynamic> toJson() => {
         if (catalogUpdatedAt != null) 'catalog_updated_at': catalogUpdatedAt,
         'providers': {
-          for (final entry in providers.entries) entry.key: entry.value.toJson(),
+          for (final entry in providers.entries)
+            entry.key: entry.value.toJson(),
         },
       };
 }

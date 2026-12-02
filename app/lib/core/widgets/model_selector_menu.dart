@@ -285,7 +285,8 @@ class _ModelSelectorMenuState extends ConsumerState<ModelSelectorMenu> {
                               itemBuilder: (context, index) {
                                 final entry = filteredEntries[index];
                                 final model = entry.id;
-                                final isSelected = widget.selectedModel == model;
+                                final isSelected =
+                                    widget.selectedModel == model;
                                 final isPinned =
                                     widget.pinnedModels.contains(model);
                                 return HoverableModelRow(

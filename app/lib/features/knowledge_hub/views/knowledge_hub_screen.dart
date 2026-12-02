@@ -50,8 +50,9 @@ class _KnowledgeHubScreenState extends ConsumerState<KnowledgeHubScreen> {
         final fallback =
             ref.read(modelCatalogProvider).firstActiveModel() ?? '';
         setState(() {
-          _selectedModel =
-              (chosen != 'Select a model' && chosen.isNotEmpty) ? chosen : fallback;
+          _selectedModel = (chosen != 'Select a model' && chosen.isNotEmpty)
+              ? chosen
+              : fallback;
         });
       }
       final q = ref.read(knowledgeHubViewModelProvider).queue;

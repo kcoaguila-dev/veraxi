@@ -7,7 +7,8 @@ import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
 import 'package:veraxi_app/core/repositories/model_config_repository.dart';
 
 class _FakeModelConfigRepository extends ModelConfigRepository {
-  _FakeModelConfigRepository() : super(apiClient: ApiClient(baseUrl: 'http://localhost'));
+  _FakeModelConfigRepository()
+      : super(apiClient: ApiClient(baseUrl: 'http://localhost'));
 
   @override
   Future<ModelCatalogData> getModelCatalog({bool refresh = false}) async {
@@ -64,10 +65,13 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('ModelCatalogNotifier loads catalog, filters legacy, and manages custom models', () async {
+  test(
+      'ModelCatalogNotifier loads catalog, filters legacy, and manages custom models',
+      () async {
     final container = ProviderContainer(
       overrides: [
-        modelConfigRepositoryProvider.overrideWithValue(_FakeModelConfigRepository()),
+        modelConfigRepositoryProvider
+            .overrideWithValue(_FakeModelConfigRepository()),
       ],
     );
     addTearDown(container.dispose);
@@ -82,15 +86,18 @@ void main() {
     expect(activeOnly['google'], ['gemini-3.5-flash']);
 
     final withLegacy = state.toProviderModelIdsMap(includeLegacy: true);
-    expect(withLegacy['google'], ['gemini-3.5-flash', 'gemini-2.5-pro-20250506']);
+    expect(
+        withLegacy['google'], ['gemini-3.5-flash', 'gemini-2.5-pro-20250506']);
 
     await notifier.addCustomModel('google', 'gemini-experimental-day0');
-    final afterAdd = container.read(modelCatalogProvider).modelsForProvider('google');
+    final afterAdd =
+        container.read(modelCatalogProvider).modelsForProvider('google');
     expect(afterAdd.first.id, 'gemini-experimental-day0');
     expect(afterAdd.first.isCustom, isTrue);
 
     await notifier.removeCustomModel('google', 'gemini-experimental-day0');
-    final afterRemove = container.read(modelCatalogProvider).modelsForProvider('google');
+    final afterRemove =
+        container.read(modelCatalogProvider).modelsForProvider('google');
     expect(afterRemove.any((m) => m.id == 'gemini-experimental-day0'), isFalse);
   });
 }

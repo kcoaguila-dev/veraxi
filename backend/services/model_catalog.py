@@ -160,9 +160,14 @@ def is_legacy_model_entry(model_id: str, raw: dict[str, Any]) -> bool:
 def _catalog_model_from_raw(
     provider: str, model_id: str, raw: dict[str, Any]
 ) -> CatalogModel:
-    modalities = raw.get("modalities") if isinstance(raw.get("modalities"), dict) else {}
-    inputs = modalities.get("input") if isinstance(modalities.get("input"), list) else []
-    limit = raw.get("limit") if isinstance(raw.get("limit"), dict) else {}
+    raw_modalities = raw.get("modalities")
+    modalities: dict[str, Any] = (
+        raw_modalities if isinstance(raw_modalities, dict) else {}
+    )
+    raw_inputs = modalities.get("input")
+    inputs: list[Any] = raw_inputs if isinstance(raw_inputs, list) else []
+    raw_limit = raw.get("limit")
+    limit: dict[str, Any] = raw_limit if isinstance(raw_limit, dict) else {}
 
     context = limit.get("context")
     max_out = limit.get("output")
@@ -298,19 +303,6 @@ class ModelCatalogService:
             ]
             result[canonical_key] = _sort_catalog_models_newest_first(parsed)
         return self._apply_canonical_aliases(result)
-
-    def _apply_canonical_aliases(
-        self, catalog: dict[str, list[CatalogModel]]
-    ) -> dict[str, list[CatalogModel]]:
-        for provider, aliases in _CANONICAL_API_ALIASES.items():
-            existing = catalog.setdefault(provider, [])
-            existing_ids = {m.id for m in existing}
-            added = [a for a in aliases if a.id not in existing_ids]
-            if added:
-                catalog[provider] = _sort_catalog_models_newest_first(
-                    existing + added
-                )
-        return catalog
 
     def _load_bundled_snapshot(self) -> dict[str, list[CatalogModel]]:
         if not self._snapshot_path.exists():

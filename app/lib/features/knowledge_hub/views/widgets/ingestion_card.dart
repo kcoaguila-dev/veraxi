@@ -30,8 +30,9 @@ class _IngestionCardState extends ConsumerState<IngestionCard> {
       final chosen = ref.read(modelSelectionProvider).selectedModel;
       final fallback = ref.read(modelCatalogProvider).firstActiveModel() ?? '';
       setState(() {
-        _selectedModel =
-            (chosen != 'Select a model' && chosen.isNotEmpty) ? chosen : fallback;
+        _selectedModel = (chosen != 'Select a model' && chosen.isNotEmpty)
+            ? chosen
+            : fallback;
       });
     });
   }
