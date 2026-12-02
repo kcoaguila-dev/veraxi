@@ -358,17 +358,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _savedScrollAtBottom = prefs.getBool(_scrollAtBottomKey) ?? true;
     }
     final savedModel = prefs.getString('selected_model');
-    final availableModels = ref
-        .read(providerModelsProvider)
-        .values
-        .expand((models) => models)
-        .toSet();
-    if (savedModel != null && availableModels.contains(savedModel) && mounted) {
+    if (savedModel != null &&
+        savedModel.isNotEmpty &&
+        savedModel != 'Select a model' &&
+        mounted) {
       setState(() {
         _selectedModel = savedModel;
       });
-    } else if (savedModel != null) {
-      await prefs.remove('selected_model');
     }
   }
 

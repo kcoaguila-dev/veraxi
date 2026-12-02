@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:veraxi_app/core/api_key_storage.dart';
@@ -10,6 +11,7 @@ import 'package:veraxi_app/features/chat/view_models/model_download_provider.dar
 
 const _cachedCatalogPrefsKey = 'veraxi_model_catalog_cache_v1';
 const _customModelsPrefsKey = 'veraxi_custom_models_v1';
+const _bundledFallbackAssetPath = 'assets/models_catalog_fallback.json';
 
 /// Holds the merged 3-layer model catalog, live BYOK discovery state,
 /// and user-defined custom model IDs.
@@ -155,18 +157,45 @@ class ModelCatalogNotifier extends Notifier<ModelCatalogState> {
         if (decoded is Map) {
           final parsed =
               ModelCatalogData.fromJson(Map<String, dynamic>.from(decoded));
-          state = state.copyWith(
-            providers: parsed.providers,
-            customModelsByProvider: customMap,
-            catalogUpdatedAt: parsed.catalogUpdatedAt,
-            isLoading: false,
-          );
-          return;
+          if (parsed.providers.isNotEmpty) {
+            state = state.copyWith(
+              providers: parsed.providers,
+              customModelsByProvider: customMap,
+              catalogUpdatedAt: parsed.catalogUpdatedAt,
+              isLoading: false,
+            );
+            return;
+          }
         }
       }
       state = state.copyWith(customModelsByProvider: customMap);
     } catch (e) {
       debugPrint('[ModelCatalogNotifier] cache load error: $e');
+    }
+    await _loadBundledFallbackAsset();
+  }
+
+  Future<void> _loadBundledFallbackAsset() async {
+    try {
+      final raw = await rootBundle.loadString(_bundledFallbackAssetPath);
+      if (raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        final parsed =
+            ModelCatalogData.fromJson(Map<String, dynamic>.from(decoded));
+        if (parsed.providers.isNotEmpty) {
+          state = state.copyWith(
+            providers: parsed.providers,
+            catalogUpdatedAt: parsed.catalogUpdatedAt,
+            isLoading: false,
+          );
+          _mergeLocalGgufModels(
+            ref.read(localGgufModelsProvider).valueOrNull ?? const [],
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('[ModelCatalogNotifier] bundled fallback error: $e');
     }
   }
 
@@ -196,6 +225,9 @@ class ModelCatalogNotifier extends Notifier<ModelCatalogState> {
       await discoverConfiguredProviders();
     } catch (e) {
       debugPrint('[ModelCatalogNotifier] refreshCatalog error: $e');
+      if (state.providers.isEmpty) {
+        await _loadBundledFallbackAsset();
+      }
       state = state.copyWith(isLoading: false);
     }
   }
