@@ -146,6 +146,8 @@ class Config:
     code_qdrant_collection_name: str = "veraxi_code_chunks"
     entity_resolution_threshold: float = 0.90
     document_parser: str = "pypdf"
+    docling_ocr_enabled: bool = True
+    docling_force_full_page_ocr: bool = False
     worker_mode: str = "inline"
     qdrant_quantization_enabled: bool = True
     qdrant_rescore_oversampling: float = 2.0
@@ -440,6 +442,14 @@ class Config:
             code_qdrant_collection_name=code_qdrant_collection_name,
             entity_resolution_threshold=entity_resolution_threshold,
             document_parser=document_parser,
+            docling_ocr_enabled=os.environ.get(
+                "DOCLING_OCR_ENABLED", "true"
+            ).lower()
+            == "true",
+            docling_force_full_page_ocr=os.environ.get(
+                "DOCLING_FORCE_FULL_PAGE_OCR", "false"
+            ).lower()
+            == "true",
             worker_mode=worker_mode,
             qdrant_quantization_enabled=os.environ.get(
                 "QDRANT_QUANTIZATION", "true"

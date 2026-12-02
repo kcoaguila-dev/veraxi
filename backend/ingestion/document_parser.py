@@ -30,6 +30,8 @@ def convert_document_to_markdown(
     source_path_or_url: str,
     parser: str = "pypdf",
     include_page_markers: bool = True,
+    do_ocr: bool | None = None,
+    force_full_page_ocr: bool | None = None,
 ) -> str:
     """Convert a local file or URL to markdown text using pypdf or lazy-loaded Docling."""
     is_url = source_path_or_url.startswith(("http://", "https://"))
@@ -52,12 +54,27 @@ def convert_document_to_markdown(
             )
 
     try:
-        from docling.datamodel.pipeline_options import PdfPipelineOptions
+        from docling.datamodel.pipeline_options import (
+            PdfPipelineOptions,
+            RapidOcrOptions,
+        )
         from docling.document_converter import DocumentConverter, PdfFormatOption
 
+        from backend.config import get_config
+
+        cfg = get_config()
+        eff_ocr = cfg.docling_ocr_enabled if do_ocr is None else do_ocr
+        eff_force_ocr = (
+            cfg.docling_force_full_page_ocr
+            if force_full_page_ocr is None
+            else force_full_page_ocr
+        )
+
         opts = PdfPipelineOptions()
-        opts.do_ocr = False
+        opts.do_ocr = eff_ocr
         opts.do_table_structure = True
+        if eff_ocr and eff_force_ocr:
+            opts.ocr_options = RapidOcrOptions(force_full_page_ocr=True)
         converter = DocumentConverter(
             format_options={"pdf": PdfFormatOption(pipeline_options=opts)}
         )
