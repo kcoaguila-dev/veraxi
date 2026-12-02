@@ -25,6 +25,15 @@ Color tokenUsageSeverityColor(double? fraction) {
   return const Color(0xFF22C55E);
 }
 
+/// Formats a context-window fill fraction with 1 decimal place below 10%.
+String formatContextPercent(double fraction) {
+  final pct = fraction * 100;
+  if (pct > 0 && pct < 10) {
+    return '${pct.toStringAsFixed(1)}%';
+  }
+  return '${pct.round()}%';
+}
+
 class TokenUsageRing extends StatelessWidget {
   final TokenUsageSummary usage;
 
@@ -55,10 +64,10 @@ class TokenUsageRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final fraction = usage.contextFraction;
     final centerLabel = fraction != null
-        ? '${(fraction * 100).round()}%'
+        ? formatContextPercent(fraction)
         : formatTokenCount(usage.contextTokens ?? usage.sessionTotalTokens);
     final tooltip = fraction != null
-        ? 'Context ${(fraction * 100).round()}% full — tap for token usage'
+        ? 'Context ${formatContextPercent(fraction)} full — tap for token usage'
         : 'Token usage — tap for details';
     return Tooltip(
       message: tooltip,
@@ -133,7 +142,7 @@ class TokenUsageBar extends StatelessWidget {
     final label = fraction != null
         ? '${formatTokenCountFull(usage.contextTokens!)} / '
             '${formatTokenCountFull(usage.contextWindowTokens!)} · '
-            '${(fraction * 100).round()}%'
+            '${formatContextPercent(fraction)}'
         : '${formatTokenCountFull(usage.contextTokens ?? usage.sessionTotalTokens)} tokens';
     return Material(
       color: const Color(0xFF141414),
@@ -269,6 +278,11 @@ Future<void> showTokenUsageBreakdown(
 }) {
   return showModalBottomSheet<void>(
     context: context,
+    isScrollControlled: true,
+    constraints: BoxConstraints(
+      maxWidth: 520,
+      maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+    ),
     backgroundColor: const Color(0xFF141414),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -617,6 +631,12 @@ class _TokenUsageBreakdown extends StatelessWidget {
         tokens: usage.contextMessagesTokens ?? 0,
         color: const Color(0xFFD9A441),
       ),
+      if ((usage.contextTokens ?? 0) > usage.breakdownTotal)
+        (
+          label: 'Overhead / framing',
+          tokens: usage.contextTokens! - usage.breakdownTotal,
+          color: const Color(0xFF6B7280),
+        ),
     ];
   }
 
