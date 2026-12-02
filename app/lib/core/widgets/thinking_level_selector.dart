@@ -116,8 +116,8 @@ class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
     String effective,
   ) {
     final theme = Theme.of(context);
-    final bg = widget.backgroundColor ?? const Color(0xFF1E1E1E);
-    final border = widget.borderColor ?? const Color(0xFF2A2A2A);
+    final bg = widget.backgroundColor ?? Colors.transparent;
+    final border = widget.borderColor;
 
     return CompositedTransformTarget(
       link: _layerLink,
@@ -133,7 +133,7 @@ class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(7),
-              border: Border.all(color: border),
+              border: border != null ? Border.all(color: border) : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
