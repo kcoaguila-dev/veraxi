@@ -87,17 +87,28 @@ def _usage_detail(
 
 
 @lru_cache(maxsize=128)
-def context_window_tokens_for_model(model_name: str | None) -> int | None:
+def context_window_tokens_for_model(
+    model_name: str | None, provider: str | None = None
+) -> int | None:
     """Context window size (max input tokens) for a model, or None.
 
-    Resolved from LiteLLM's bundled model map — the same library that
-    routes the call — so no extra dependency or network lookup is
-    introduced. Unknown / unmapped models (custom endpoints, local
-    GGUF, provider-specific aliases) return None: the UI then shows
+    Checks the 3-layer ``models.dev`` catalog first, then falls back to
+    LiteLLM's bundled model map. Unknown / unmapped models (custom endpoints,
+    local GGUF, provider-specific aliases) return None: the UI then shows
     token counts without a percentage rather than a fabricated window.
     """
     if not model_name:
         return None
+    try:
+        from backend.services.model_catalog import get_model_catalog_service
+
+        catalog_window = get_model_catalog_service().get_context_window(
+            model_name, provider=provider
+        )
+        if catalog_window is not None and catalog_window > 0:
+            return catalog_window
+    except Exception as exc:
+        logger.debug("Catalog context window lookup failed: %s", exc)
     try:
         import litellm
 

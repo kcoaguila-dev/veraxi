@@ -1,0 +1,48 @@
+name: Sync Model Catalog Snapshot
+
+on:
+  schedule:
+    # Weekly on Monday at 06:00 UTC
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install sync dependencies
+        run: python -m pip install httpx orjson
+
+      - name: Sync models.dev snapshot
+        run: python scripts/sync_model_catalog.py
+
+      - name: Check for changes
+        id: git_diff
+        run: |
+          if git diff --quiet backend/data/models_dev_snapshot.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open Pull Request
+        if: steps.git_diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "chore(models): sync models.dev catalog snapshot"
+          title: "chore(models): sync models.dev catalog snapshot"
+          body: |
+            Automated weekly refresh of `backend/data/models_dev_snapshot.json` from `https://models.dev/api.json`.
+          branch: chore/sync-model-catalog
+          delete-branch: true

@@ -16,10 +16,19 @@ class ModelProviderMapper {
     if (normalized.startsWith('gemini')) return 'google';
     if (normalized.startsWith('gpt') ||
         normalized.startsWith('o1') ||
-        normalized.startsWith('o3')) return 'openai';
+        normalized.startsWith('o3') ||
+        normalized.startsWith('o4')) return 'openai';
     if (normalized.startsWith('claude')) return 'anthropic';
     if (normalized.startsWith('deepseek')) return 'deepseek';
-    if (normalized.startsWith('moonshot')) return 'kimi';
+    if (normalized.startsWith('moonshot') || normalized.startsWith('kimi')) {
+      return 'kimi';
+    }
+    if (normalized.startsWith('mistral') ||
+        normalized.startsWith('codestral') ||
+        normalized.startsWith('pixtral') ||
+        normalized.startsWith('ministral') ||
+        normalized.startsWith('devstral') ||
+        normalized.startsWith('magistral')) return 'mistral';
     if (normalized.startsWith('llama') ||
         normalized.startsWith('qwen') ||
         normalized.startsWith('allam') ||

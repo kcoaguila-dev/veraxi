@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:veraxi_app/core/models/model_catalog_entry.dart';
 import 'package:veraxi_app/core/models/model_thinking_capability.dart';
 import 'package:veraxi_app/core/network/api_client.dart';
 
@@ -38,6 +39,38 @@ class ModelConfigRepository {
       result[entry.key.toString()] = List<String>.from(entry.value as Iterable);
     }
     return result;
+  }
+
+  Future<ModelCatalogData> getModelCatalog({bool refresh = false}) async {
+    final suffix = refresh ? '&refresh=true' : '';
+    final url =
+        '/models/catalog?_=${DateTime.now().millisecondsSinceEpoch}$suffix';
+    final data = await apiClient.get(url);
+    if (data is! Map) {
+      throw Exception('Expected Map but got ${data.runtimeType}');
+    }
+    return ModelCatalogData.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  Future<List<CatalogModelEntry>> discoverProviderModels({
+    required String provider,
+    String? apiKey,
+    String? baseUrl,
+    bool forceRefresh = false,
+  }) async {
+    final response = await apiClient.post('/models/discover', body: {
+      'provider': provider,
+      if (apiKey != null && apiKey.isNotEmpty) 'api_key': apiKey,
+      if (baseUrl != null && baseUrl.isNotEmpty) 'base_url': baseUrl,
+      'force_refresh': forceRefresh,
+    });
+    if (response is! Map || response['models'] is! List) {
+      return [];
+    }
+    return (response['models'] as List)
+        .whereType<Map>()
+        .map((m) => CatalogModelEntry.fromJson(Map<String, dynamic>.from(m)))
+        .toList();
   }
 
   Future<Map<String, ModelThinkingCapability>> getModelCapabilities() async {

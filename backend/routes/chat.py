@@ -55,6 +55,7 @@ class ChatRequest(BaseModel):
     api_key: str | None = None
     base_url: str | None = None
     model: str | None = None
+    provider: str | None = None
     tool_settings: dict | None = None
     custom_system_prompt: str | None = None
     mode: str = "fast"

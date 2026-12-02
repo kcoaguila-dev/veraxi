@@ -489,6 +489,42 @@ def mcp_purge_noisy_relationships() -> str:
     return _dispatch("mcp_purge_noisy_relationships", {})
 
 
+@mcp_server.tool(
+    name="mcp_list_models",
+    description="Lists available LLM models and their capabilities (context window, tools, vision, reasoning) from Veraxi's 3-layer model catalog.",
+)
+def mcp_list_models(
+    provider: str | None = None,
+    include_legacy: bool = False,
+) -> str:
+    import json
+
+    from backend.services.model_catalog import (
+        LEGACY_TO_CANONICAL_PROVIDER_KEY,
+        get_model_catalog_service,
+    )
+
+    catalog = get_model_catalog_service().get_catalog()
+    if provider:
+        canon = LEGACY_TO_CANONICAL_PROVIDER_KEY.get(
+            provider.strip().lower(), provider.strip().lower()
+        )
+        keys = [canon] if canon in catalog else []
+    else:
+        keys = list(catalog.keys())
+
+    result: dict[str, list[dict]] = {}
+    for key in keys:
+        entries = catalog.get(key, [])
+        filtered = [
+            m.to_dict()
+            for m in entries
+            if not m.is_deprecated and (include_legacy or not m.is_legacy)
+        ]
+        result[key] = filtered
+    return json.dumps({"providers": result}, indent=2)
+
+
 AGENT_TOOLS: frozenset[str] = frozenset(
     [
         "mcp_merge_rank",
@@ -507,6 +543,7 @@ AGENT_TOOLS: frozenset[str] = frozenset(
         "mcp_code_list_files",
         "mcp_code_read_file",
         "mcp_vuln_report",
+        "mcp_list_models",
     ]
 )
 

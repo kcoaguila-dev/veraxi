@@ -1,7 +1,9 @@
 """Veraxi CLI Model Discovery & Selection.
 
-Lists available LLM models per provider (OpenAI, Anthropic, Gemini, Groq, DeepSeek, Ollama),
-detects active API credentials, and manages the active model selection.
+Lists available LLM models per provider from the 3-layer catalog
+(server ``/api/models/catalog`` when connected, or local ``ModelCatalogService``
+and bundled ``models_dev_snapshot.json`` when standalone/offline), detects active
+API credentials, and manages the active model selection.
 """
 
 from __future__ import annotations
@@ -10,41 +12,86 @@ import json
 import os
 import sys
 
+import httpx
+
 from veraxi.cli.config import load_cli_config, set_config_value
 
 PROVIDER_KEY_VARS = {
     "OpenAI": ["OPENAI_API_KEY", "openai_api_key"],
     "Anthropic": ["ANTHROPIC_API_KEY", "anthropic_api_key"],
-    "Google Gemini": ["GEMINI_API_KEY", "gemini_api_key", "LLM_API_KEY"],
+    "Google": ["GEMINI_API_KEY", "gemini_api_key", "LLM_API_KEY"],
     "Groq": ["GROQ_API_KEY", "groq_api_key"],
     "DeepSeek": ["DEEPSEEK_API_KEY", "deepseek_api_key"],
-    "Ollama": [],  # Local, requires no API key
+    "Mistral": ["MISTRAL_API_KEY", "mistral_api_key"],
+    "Kimi": ["MOONSHOT_API_KEY", "moonshot_api_key"],
+    "Local": [],  # Local, requires no API key
 }
 
 
-def _get_supported_models() -> dict[str, list[str]]:
-    """Retrieves supported models from backend models_config or fallback mapping."""
+def _fetch_server_catalog(
+    include_legacy: bool = False,
+    force_refresh: bool = False,
+) -> dict[str, list[str]] | None:
+    """Query a configured Veraxi server's /api/models/catalog endpoint."""
+    config = load_cli_config()
+    endpoint = os.environ.get("VERAXI_API_URL") or config.get("endpoint")
+    if not endpoint:
+        return None
+    base = endpoint.rstrip("/")
+    url = f"{base}/api/models/catalog" if not base.endswith("/api") else f"{base}/models/catalog"
     try:
-        from backend.models_config import DEFAULT_PROVIDER_MODELS
-        return DEFAULT_PROVIDER_MODELS
+        resp = httpx.get(
+            url,
+            params={"refresh": "true"} if force_refresh else None,
+            timeout=5.0,
+        )
+        if resp.status_code != 200:
+            return None
+        payload = resp.json()
+        providers = payload.get("providers")
+        if not isinstance(providers, dict):
+            return None
+        result: dict[str, list[str]] = {}
+        for pdata in providers.values():
+            if not isinstance(pdata, dict):
+                continue
+            display = str(pdata.get("display_name") or "Unknown")
+            models = [
+                str(m["id"])
+                for m in pdata.get("models", [])
+                if isinstance(m, dict)
+                and m.get("id")
+                and (include_legacy or not m.get("is_legacy", False))
+                and not m.get("is_deprecated", False)
+            ]
+            result[display] = models
+        return result or None
     except Exception:
-        # Fallback catalog if backend is not in pythonpath
-        return {
-            "OpenAI": ["gpt-4o", "gpt-4o-mini", "o3-mini", "o1", "gpt-4-turbo"],
-            "Anthropic": ["claude-3-7-sonnet-20250219", "claude-3-5-sonnet-latest", "claude-3-5-haiku-latest"],
-            "Google Gemini": ["gemini-2.0-flash", "gemini-1.5-pro", "gemini-1.5-flash"],
-            "Groq": [
-                "llama-3.3-70b-versatile",
-                "openai/gpt-oss-20b",
-                "openai/gpt-oss-120b",
-            ],
-            "DeepSeek": ["deepseek-chat", "deepseek-reasoner"],
-            "Ollama": ["llama3:latest", "mistral:latest", "qwen2.5:latest"],
-        }
+        return None
+
+
+def _get_supported_models(
+    include_legacy: bool = False,
+    force_refresh: bool = False,
+) -> dict[str, list[str]]:
+    """Retrieve supported models from server catalog or local ModelCatalogService."""
+    server_catalog = _fetch_server_catalog(
+        include_legacy=include_legacy,
+        force_refresh=force_refresh,
+    )
+    if server_catalog is not None:
+        return server_catalog
+
+    from backend.services.model_catalog import get_model_catalog_service
+
+    svc = get_model_catalog_service()
+    if force_refresh:
+        svc.get_catalog(force_refresh=True)
+    return svc.get_default_provider_models(include_legacy=include_legacy)
 
 
 def _is_provider_ready(provider: str, config: dict) -> bool:
-    """Checks if API keys are configured for this provider."""
+    """Check if API keys are configured for this provider."""
     var_names = PROVIDER_KEY_VARS.get(provider, [])
     if not var_names:
         return True  # Local Ollama is always considered ready
@@ -56,21 +103,26 @@ def _is_provider_ready(provider: str, config: dict) -> bool:
 
 
 def get_current_active_model() -> str:
-    """Detects active default model from config or environment."""
+    """Detect active default model from config or environment."""
     config = load_cli_config()
     return (
         config.get("default_model")
         or os.environ.get("LLM_MODEL_NAME")
-        or "gemini-2.0-flash"
+        or "gemini-3.5-flash"
     )
 
 
 def run_models_list(
     provider_filter: str | None = None,
     as_json: bool = False,
+    include_legacy: bool = False,
+    force_refresh: bool = False,
 ) -> None:
-    """Lists supported AI providers and models."""
-    catalog = _get_supported_models()
+    """List supported AI providers and models."""
+    catalog = _get_supported_models(
+        include_legacy=include_legacy,
+        force_refresh=force_refresh,
+    )
     config = load_cli_config()
     current_model = get_current_active_model()
 
@@ -81,14 +133,18 @@ def run_models_list(
             if provider_filter in k.lower()
         }
         if not matched:
-            print(f"Error: Unknown provider '{provider_filter}'. Available: {', '.join(catalog.keys())}", file=sys.stderr)
+            print(
+                f"Error: Unknown provider '{provider_filter}'. "
+                f"Available: {', '.join(catalog.keys())}",
+                file=sys.stderr,
+            )
             sys.exit(1)
         catalog = matched
 
     if as_json:
         result = {
             "current_model": current_model,
-            "providers": {}
+            "providers": {},
         }
         for prov, models in catalog.items():
             result["providers"][prov] = {
@@ -112,27 +168,34 @@ def run_models_list(
 
     for provider, models in catalog.items():
         is_ready = _is_provider_ready(provider, config)
-        status_tag = f"{green}[READY - KEY SET]{reset}" if is_ready else f"{yellow}[NO KEY CONFIGURED]{reset}"
+        status_tag = (
+            f"{green}[READY - KEY SET]{reset}"
+            if is_ready
+            else f"{yellow}[NO KEY CONFIGURED]{reset}"
+        )
         print(f"  {bold}{provider:<16}{reset} {status_tag}")
         print("  " + "─" * 45)
 
-        for m in models[:6]:  # Show top 6 per provider
-            is_active = (m == current_model)
+        for m in models[:6]:
+            is_active = m == current_model
             prefix = f"  {green}▶ {bold}" if is_active else "    • "
             suffix = f" (active default){reset}" if is_active else ""
             print(f"{prefix}{m}{suffix}")
 
         if len(models) > 6:
-            print(f"    {dim}... and {len(models) - 6} more models{reset}")
+            print(f"    {dim}... and {len(models) - 6} more models (--all for snapshots){reset}")
         print()
 
-    print(f"  {dim}Tip: Switch active model with: vx models set <model_name>{reset}\n")
+    print(f"  {dim}Tip: Switch active model with: vx models use <model_name>{reset}\n")
 
 
 def run_models_set(model_name: str) -> None:
-    """Sets the active default model."""
+    """Set the active default model (allows any custom day-0 model ID)."""
     if not model_name:
-        print("Error: Model name required. Example: vx models set claude-3-5-sonnet-latest", file=sys.stderr)
+        print(
+            "Error: Model name required. Example: vx models use gemini-3.5-flash",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     ok = set_config_value("default_model", model_name)

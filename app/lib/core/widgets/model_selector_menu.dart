@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:veraxi_app/core/models/model_catalog_entry.dart';
+import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
+import 'package:veraxi_app/core/providers/model_selection_provider.dart';
+import 'package:veraxi_app/core/widgets/models/hoverable_model_row.dart';
 import 'package:veraxi_app/features/chat/view_models/acp_runtime_view_model.dart';
 import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
 import 'package:veraxi_app/features/chat/views/widgets/api_key_dialog.dart';
@@ -101,164 +105,308 @@ class _ModelSelectorMenuState extends ConsumerState<ModelSelectorMenu> {
       context: context,
       builder: (context) {
         String searchQuery = '';
+        bool showLegacy = false;
         final TextEditingController searchController = TextEditingController();
+        final TextEditingController customModelController =
+            TextEditingController();
 
         return Dialog(
           backgroundColor: Colors.transparent,
           insetPadding: EdgeInsets.all(24),
           child: StatefulBuilder(
             builder: (context, setStateDialog) {
-              final allModels = models;
-              final filteredModels = allModels
-                  .where((m) =>
-                      m.toLowerCase().contains(searchQuery.toLowerCase()))
-                  .toList();
+              return Consumer(
+                builder: (context, dialogRef, _) {
+                  final catalogState = dialogRef.watch(modelCatalogProvider);
+                  final providerKey = provider.toLowerCase();
+                  final isRefreshing =
+                      catalogState.refreshingProviders.contains(providerKey);
 
-              return Container(
-                width: 320,
-                constraints: const BoxConstraints(maxHeight: 500),
-                decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .extension<AppThemeExtension>()!
-                      .sidebarBackground,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
+                  final List<CatalogModelEntry> entries = isSubscription
+                      ? models
+                          .map((id) => CatalogModelEntry(
+                                id: id,
+                                provider: providerKey,
+                                displayName: id,
+                              ))
+                          .toList()
+                      : catalogState.modelsForProvider(providerKey);
+
+                  final legacyCount =
+                      entries.where((e) => e.isLegacy || e.isDeprecated).length;
+                  final query = searchQuery.trim().toLowerCase();
+                  final filteredEntries = entries.where((e) {
+                    if (query.isNotEmpty) {
+                      return e.id.toLowerCase().contains(query) ||
+                          e.displayName.toLowerCase().contains(query);
+                    }
+                    return showLegacy || (!e.isLegacy && !e.isDeprecated);
+                  }).toList();
+
+                  return Container(
+                    width: 360,
+                    constraints: const BoxConstraints(maxHeight: 540),
+                    decoration: BoxDecoration(
                       color: Theme.of(context)
                           .extension<AppThemeExtension>()!
-                          .borderColorStrong),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      blurRadius: 16,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Header
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '$provider Models',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.close,
-                                color: Colors.white54, size: 20),
-                            onPressed: () => Navigator.of(context).pop(),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Search box
-                    Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                      child: SizedBox(
-                        height: 36,
-                        child: TextField(
-                          controller: searchController,
-                          autofocus: true,
-                          cursorColor: Colors.white,
-                          style: TextStyle(color: Colors.white, fontSize: 13),
-                          decoration: InputDecoration(
-                            hintText: 'Search $provider models...',
-                            hintStyle: TextStyle(
-                                color: Theme.of(context)
-                                    .extension<AppThemeExtension>()!
-                                    .textTertiary,
-                                fontSize: 13),
-                            contentPadding:
-                                EdgeInsets.symmetric(horizontal: 12),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(
-                                  color: Theme.of(context)
-                                      .extension<AppThemeExtension>()!
-                                      .borderColorStrong),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(
-                                  color: Theme.of(context)
-                                      .extension<AppThemeExtension>()!
-                                      .borderColorStrong),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: Color(0xFF555555)),
-                            ),
-                          ),
-                          onChanged: (val) {
-                            setStateDialog(() {
-                              searchQuery = val;
-                            });
-                          },
+                          .sidebarBackground,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                          color: Theme.of(context)
+                              .extension<AppThemeExtension>()!
+                              .borderColorStrong),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.5),
+                          blurRadius: 16,
+                          offset: const Offset(0, 8),
                         ),
-                      ),
+                      ],
                     ),
-                    if (filteredModels.isEmpty)
-                      Padding(
-                        padding: EdgeInsets.all(16.0),
-                        child: Text('No models found',
-                            style: TextStyle(
-                                color: Theme.of(context)
-                                    .extension<AppThemeExtension>()!
-                                    .textTertiary,
-                                fontSize: 13)),
-                      )
-                    else
-                      Flexible(
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          padding:
-                              EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          itemCount: filteredModels.length,
-                          itemBuilder: (context, index) {
-                            final model = filteredModels[index];
-                            final isSelected = widget.selectedModel == model;
-                            final isPinned =
-                                widget.pinnedModels.contains(model);
-                            return _HoverableModelRow(
-                              model: model,
-                              isSelected: isSelected,
-                              isPinned: isPinned,
-                              onTap: () {
-                                ref
-                                    .read(acpRuntimeProvider.notifier)
-                                    .selectRuntime(isSubscription
-                                        ? AgentRuntimeType.antigravityAcp
-                                        : AgentRuntimeType.veraxi);
-                                widget.onModelSelected(model);
-                                Navigator.of(context).pop();
-                              },
-                              onPinToggle: () {
-                                if (isPinned) {
-                                  widget.onModelUnpinned?.call(model);
-                                } else {
-                                  widget.onModelPinned?.call(model);
-                                }
-                                setStateDialog(() {});
-                              },
-                            );
-                          },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Header
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(16, 16, 12, 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '$provider Models',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              if (!isSubscription)
+                                IconButton(
+                                  tooltip: 'Refresh models from provider',
+                                  icon: isRefreshing
+                                      ? SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white70,
+                                          ),
+                                        )
+                                      : Icon(Icons.refresh,
+                                          color: Colors.white70, size: 18),
+                                  onPressed: isRefreshing
+                                      ? null
+                                      : () => dialogRef
+                                          .read(modelCatalogProvider.notifier)
+                                          .refreshProvider(providerKey,
+                                              forceRefresh: true),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                ),
+                              SizedBox(width: 8),
+                              IconButton(
+                                icon: Icon(Icons.close,
+                                    color: Colors.white54, size: 20),
+                                onPressed: () => Navigator.of(context).pop(),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    SizedBox(height: 8),
-                  ],
-                ),
+                        // Search box
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 16.0, vertical: 8.0),
+                          child: SizedBox(
+                            height: 36,
+                            child: TextField(
+                              controller: searchController,
+                              autofocus: true,
+                              cursorColor: Colors.white,
+                              style:
+                                  TextStyle(color: Colors.white, fontSize: 13),
+                              decoration: InputDecoration(
+                                hintText: 'Search $provider models...',
+                                hintStyle: TextStyle(
+                                    color: Theme.of(context)
+                                        .extension<AppThemeExtension>()!
+                                        .textTertiary,
+                                    fontSize: 13),
+                                contentPadding:
+                                    EdgeInsets.symmetric(horizontal: 12),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(
+                                      color: Theme.of(context)
+                                          .extension<AppThemeExtension>()!
+                                          .borderColorStrong),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(
+                                      color: Theme.of(context)
+                                          .extension<AppThemeExtension>()!
+                                          .borderColorStrong),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide:
+                                      BorderSide(color: Color(0xFF555555)),
+                                ),
+                              ),
+                              onChanged: (val) {
+                                setStateDialog(() {
+                                  searchQuery = val;
+                                });
+                              },
+                            ),
+                          ),
+                        ),
+                        if (filteredEntries.isEmpty)
+                          Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: Text('No models found',
+                                style: TextStyle(
+                                    color: Theme.of(context)
+                                        .extension<AppThemeExtension>()!
+                                        .textTertiary,
+                                    fontSize: 13)),
+                          )
+                        else
+                          Flexible(
+                            child: ListView.builder(
+                              shrinkWrap: true,
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 4),
+                              itemCount: filteredEntries.length,
+                              itemBuilder: (context, index) {
+                                final entry = filteredEntries[index];
+                                final model = entry.id;
+                                final isSelected = widget.selectedModel == model;
+                                final isPinned =
+                                    widget.pinnedModels.contains(model);
+                                return HoverableModelRow(
+                                  model: model,
+                                  entry: isSubscription ? null : entry,
+                                  isSelected: isSelected,
+                                  isPinned: isPinned,
+                                  onTap: () {
+                                    dialogRef
+                                        .read(acpRuntimeProvider.notifier)
+                                        .selectRuntime(isSubscription
+                                            ? AgentRuntimeType.antigravityAcp
+                                            : AgentRuntimeType.veraxi);
+                                    if (!isSubscription) {
+                                      dialogRef
+                                          .read(modelSelectionProvider.notifier)
+                                          .selectModel(model,
+                                              provider: providerKey);
+                                    }
+                                    widget.onModelSelected(model);
+                                    Navigator.of(context).pop();
+                                  },
+                                  onPinToggle: () {
+                                    if (isPinned) {
+                                      widget.onModelUnpinned?.call(model);
+                                    } else {
+                                      widget.onModelPinned?.call(model);
+                                    }
+                                    setStateDialog(() {});
+                                  },
+                                  onRemoveCustom: entry.isCustom
+                                      ? () => dialogRef
+                                          .read(modelCatalogProvider.notifier)
+                                          .removeCustomModel(providerKey, model)
+                                      : null,
+                                );
+                              },
+                            ),
+                          ),
+                        if (!isSubscription && legacyCount > 0 && query.isEmpty)
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 2),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Show legacy & snapshots ($legacyCount)',
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .extension<AppThemeExtension>()!
+                                        .textTertiary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Switch.adaptive(
+                                  value: showLegacy,
+                                  onChanged: (val) =>
+                                      setStateDialog(() => showLegacy = val),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (!isSubscription)
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: SizedBox(
+                                    height: 34,
+                                    child: TextField(
+                                      controller: customModelController,
+                                      cursorColor: Colors.white,
+                                      style: TextStyle(
+                                          color: Colors.white, fontSize: 12),
+                                      decoration: InputDecoration(
+                                        hintText: 'Add custom model ID...',
+                                        hintStyle: TextStyle(
+                                          color: Theme.of(context)
+                                              .extension<AppThemeExtension>()!
+                                              .textTertiary,
+                                          fontSize: 12,
+                                        ),
+                                        contentPadding: EdgeInsets.symmetric(
+                                            horizontal: 10),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          borderSide: BorderSide(
+                                              color: Theme.of(context)
+                                                  .extension<
+                                                      AppThemeExtension>()!
+                                                  .borderColorStrong),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: 8),
+                                TextButton(
+                                  onPressed: () async {
+                                    final id =
+                                        customModelController.text.trim();
+                                    if (id.isEmpty) return;
+                                    await dialogRef
+                                        .read(modelCatalogProvider.notifier)
+                                        .addCustomModel(providerKey, id);
+                                    customModelController.clear();
+                                  },
+                                  child: Text('+ Add'),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          SizedBox(height: 8),
+                      ],
+                    ),
+                  );
+                },
               );
             },
           ),
@@ -413,7 +561,7 @@ class _ModelSelectorMenuState extends ConsumerState<ModelSelectorMenu> {
                                         )
                                       else
                                         for (final model in filteredMain)
-                                          _HoverableModelRow(
+                                          HoverableModelRow(
                                             model: model,
                                             isSelected:
                                                 widget.selectedModel == model,
@@ -448,7 +596,7 @@ class _ModelSelectorMenuState extends ConsumerState<ModelSelectorMenu> {
                                         ),
                                         for (final pinned
                                             in widget.pinnedModels)
-                                          _HoverableModelRow(
+                                          HoverableModelRow(
                                             model: pinned,
                                             isSelected:
                                                 widget.selectedModel == pinned,
@@ -700,112 +848,6 @@ class HoverableProviderRowState extends State<HoverableProviderRow> {
                 SizedBox(width: 8),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HoverableModelRow extends StatefulWidget {
-  final String model;
-  final bool isSelected;
-  final bool isPinned;
-  final VoidCallback onTap;
-  final VoidCallback onPinToggle;
-
-  const _HoverableModelRow({
-    required this.model,
-    required this.isSelected,
-    required this.isPinned,
-    required this.onTap,
-    required this.onPinToggle,
-  });
-
-  @override
-  State<_HoverableModelRow> createState() => _HoverableModelRowState();
-}
-
-class _HoverableModelRowState extends State<_HoverableModelRow> {
-  bool _isHovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          height: 36,
-          margin: EdgeInsets.only(bottom: 2),
-          decoration: BoxDecoration(
-            color: _isHovered
-                ? Theme.of(context)
-                    .extension<AppThemeExtension>()!
-                    .surfaceHighlight
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Stack(
-            alignment: Alignment.centerLeft,
-            children: [
-              if (widget.isSelected)
-                Positioned(
-                  left: 0,
-                  top: 8,
-                  bottom: 8,
-                  child: Container(
-                    width: 3,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(1.5),
-                    ),
-                  ),
-                ),
-              Row(
-                children: [
-                  SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      widget.model,
-                      style: TextStyle(
-                        color: widget.isSelected || _isHovered
-                            ? Colors.white
-                            : const Color(0xFFD1D1D1),
-                        fontSize: 13,
-                        fontWeight: widget.isSelected
-                            ? FontWeight.w600
-                            : FontWeight.normal,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: widget.onPinToggle,
-                    behavior: HitTestBehavior.opaque,
-                    child: Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      child: Icon(
-                        widget.isPinned
-                            ? Icons.push_pin
-                            : Icons.push_pin_outlined,
-                        size: 14,
-                        color: widget.isPinned
-                            ? Colors.white
-                            : (_isHovered
-                                ? Theme.of(context)
-                                    .extension<AppThemeExtension>()!
-                                    .textTertiary
-                                : Colors.transparent),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
           ),
         ),
       ),

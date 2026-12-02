@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
 import 'package:veraxi_app/features/chat/view_models/model_download_provider.dart';
 
 class ToolEvent {
@@ -394,142 +395,19 @@ class ChatState {
 }
 
 final providerModelsProvider = Provider<Map<String, List<String>>>((ref) {
+  final catalogState = ref.watch(modelCatalogProvider);
+  final mapped = catalogState.toProviderModelIdsMap(includeLegacy: false);
   final localModelsAsync = ref.watch(localGgufModelsProvider);
-  final localModels = localModelsAsync.valueOrNull ?? [];
+  final localModels = localModelsAsync.valueOrNull ?? const <String>[];
 
-  return {
-    'openai': [
-      'gpt-5.5',
-      'gpt-5.5-pro',
-      'gpt-5.4',
-      'gpt-5.4-pro',
-      'gpt-5.4-mini',
-      'gpt-5.4-nano',
-      'gpt-5.3-codex',
-      'gpt-5.2',
-      'gpt-5.2-chat',
-      'gpt-5.2-pro',
-      'gpt-5.1',
-      'gpt-5.1-chat-latest',
-      'gpt-5',
-      'gpt-5-chat-latest',
-      'gpt-5-mini',
-      'o3-mini',
-      'o1-pro',
-      'o1',
-      'o1-mini',
-      'o1-preview',
-      'gpt-4o',
-      'gpt-4o-mini',
-      'gpt-4-turbo',
-      'gpt-4-turbo-preview',
-      'gpt-4-0125-preview',
-      'gpt-4-1106-preview',
-      'gpt-4-1106-vision-preview',
-      'gpt-4',
-      'gpt-4-0613',
-      'gpt-4-0314',
-      'gpt-4-32k',
-      'gpt-4-32k-0314',
-      'gpt-3.5-turbo',
-      'gpt-3.5-turbo-0125',
-      'gpt-3.5-turbo-1106',
-      'gpt-3.5-turbo-0613',
-      'gpt-3.5-turbo-16k',
-      'gpt-3.5-turbo-16k-0613',
-      'gpt-3.5-0301',
-      'gpt-3.5-turbo-instruct',
-      'davinci-002',
-      'babbage-002'
-    ],
-    'anthropic': [
-      'claude-fable-5',
-      'claude-opus-5',
-      'claude-opus-4-8',
-      'claude-opus-4-7',
-      'claude-sonnet-5',
-      'claude-sonnet-4-6',
-      'claude-opus-4-6',
-      'claude-opus-4-20250514',
-      'claude-3-7-sonnet-20250219',
-      'claude-3-5-sonnet-latest',
-      'claude-3-5-sonnet-20241022',
-      'claude-3-5-haiku-latest',
-      'claude-3-5-haiku-20241022',
-      'claude-3-opus-20240229',
-      'claude-3-sonnet-20240229',
-      'claude-3-haiku-20240307'
-    ],
-    'deepseek': [
-      'deepseek-chat',
-      'deepseek-coder',
-      'deepseek-reasoner',
-      'deepseek-r1'
-    ],
-    'kimi': [
-      'moonshot-v1-8k',
-      'moonshot-v1-32k',
-      'moonshot-v1-128k',
-      'moonshot-v1-auto'
-    ],
-    'google': [
-      'gemini-3.6-flash',
-      'gemini-3.5-flash',
-      'gemini-3.5-flash-lite',
-      'gemini-3.1-pro-preview',
-      'gemini-3.1-pro-preview-customtools',
-      'gemini-3.1-flash-lite-preview',
-      'gemini-3-pro-preview',
-      'gemini-3-flash-preview',
-      'gemini-2.5-pro',
-      'gemini-2.5-flash',
-      'gemini-2.5-flash-lite'
-    ],
-    'mistral': [
-      'codestral-2405',
-      'codestral-2411-rc5',
-      'codestral-2412',
-      'codestral-2501',
-      'codestral-latest',
-      'codestral-mamba-2407',
-      'codestral-mamba-latest',
-      'devstral-small-2505',
-      'devstral-small-latest',
-      'ministral-3b-2410',
-      'ministral-3b-latest',
-      'ministral-8b-2410',
-      'ministral-8b-latest',
-      'mistral-embed',
-      'mistral-large-2402',
-      'mistral-large-2407',
-      'mistral-large-latest',
-      'mistral-medium',
-      'mistral-medium-2312',
-      'mistral-medium-latest',
-      'mistral-small',
-      'mistral-small-2312',
-      'mistral-small-2402',
-      'mistral-small-2409',
-      'mistral-small-latest',
-      'mistral-tiny',
-      'pixtral-12b-2409',
-      'pixtral-12b-latest',
-      'pixtral-large-2411',
-      'pixtral-large-latest'
-    ],
-    'groq': [
-      'allam-2-7b',
-      'canopylabs/orpheus-arabic-saudi',
-      'canopylabs/orpheus-v1-english',
-      'groq/compound',
-      'groq/compound-mini',
-      'llama-3.3-70b-versatile',
-      'meta-llama/llama-prompt-guard-2-22m',
-      'meta-llama/llama-prompt-guard-2-86m',
-      'openai/gpt-oss-20b',
-      'openai/gpt-oss-120b',
-      'qwen/qwen3.6-27b'
-    ],
-    'local': localModels,
-  };
+  if (localModels.isNotEmpty) {
+    final existingLocal = mapped['local'] ?? const <String>[];
+    mapped['local'] = {
+      ...localModels,
+      ...existingLocal,
+    }.toList();
+  } else {
+    mapped.putIfAbsent('local', () => const []);
+  }
+  return mapped;
 });

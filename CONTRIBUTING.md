@@ -86,3 +86,9 @@ Veraxi follows strict architectural boundaries that **must** be adhered to:
   If an AI agent did the work, say so at the end of the PR body, naming the
   model and harness. (This rule, and the template's shape, are adapted from
   T3 Code's contributor rules — see `docs/agent-workflow.md`.)
+
+## Model Catalog Updates
+
+- Veraxi's supported model list is maintained automatically via `https://models.dev/api.json` and the weekly `.github/workflows/sync-model-catalog.yml` action (ADR-0010).
+- To refresh the offline fallback snapshot (`backend/data/models_dev_snapshot.json`) manually, run:
+  `backend/.venv/bin/python scripts/sync_model_catalog.py`

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
+import 'package:veraxi_app/core/providers/model_selection_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:veraxi_app/core/widgets/model_selector_popup.dart';
@@ -15,10 +17,24 @@ class IngestionCard extends ConsumerStatefulWidget {
 class _IngestionCardState extends ConsumerState<IngestionCard> {
   bool _fastExtractionEnabled = false;
   String _selectedLanguage = 'en';
-  String _selectedModel = 'gemini-2.5-flash-lite';
+  String _selectedModel = '';
   final TextEditingController _customStopWordsController =
       TextEditingController();
   final TextEditingController _urlController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _selectedModel.isNotEmpty) return;
+      final chosen = ref.read(modelSelectionProvider).selectedModel;
+      final fallback = ref.read(modelCatalogProvider).firstActiveModel() ?? '';
+      setState(() {
+        _selectedModel =
+            (chosen != 'Select a model' && chosen.isNotEmpty) ? chosen : fallback;
+      });
+    });
+  }
 
   @override
   void dispose() {

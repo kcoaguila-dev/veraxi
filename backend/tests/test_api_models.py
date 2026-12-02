@@ -21,7 +21,13 @@ async def test_get_models_fallback():
     backend.api_gateway._cached_models = None
     backend.api_gateway._cached_models_time = 0
 
-    with patch("httpx.AsyncClient.get", side_effect=mock_get):
+    with (
+        patch("httpx.AsyncClient.get", side_effect=mock_get),
+        patch("backend.routes.admin.get_config") as mock_cfg,
+    ):
+        mock_cfg.return_value.llm_api_key = "test-openai-key"
+        mock_cfg.return_value.llm_base_url = ""
+        mock_cfg.return_value.is_enterprise = False
         response = client.get("/api/models")
         assert response.status_code == 200
         data = response.json()
@@ -60,7 +66,13 @@ async def test_get_models_with_openai_success():
     backend.api_gateway._cached_models = None
     backend.api_gateway._cached_models_time = 0
 
-    with patch("httpx.AsyncClient.get", side_effect=mock_get):
+    with (
+        patch("httpx.AsyncClient.get", side_effect=mock_get),
+        patch("backend.routes.admin.get_config") as mock_cfg,
+    ):
+        mock_cfg.return_value.llm_api_key = "test-openai-key"
+        mock_cfg.return_value.llm_base_url = ""
+        mock_cfg.return_value.is_enterprise = False
         response = client.get("/api/models")
         assert response.status_code == 200
         data = response.json()

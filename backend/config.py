@@ -153,6 +153,9 @@ class Config:
     qdrant_rescore_oversampling: float = 2.0
     qdrant_prefetch_multiplier: int = 2
     reranker_enabled: bool = True
+    model_catalog_url: str = "https://models.dev/api.json"
+    model_catalog_ttl_seconds: int = 86400
+    model_catalog_offline: bool = False
     reranker_model_name: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     near_duplicate_threshold: float = 0.75
     # Linters as claims (ADR-0007 Phase 2): ruff/mypy findings on
@@ -462,6 +465,16 @@ class Config:
                 os.environ.get("QDRANT_PREFETCH_MULTIPLIER", "2")
             ),
             reranker_enabled=os.environ.get("RERANKER_ENABLED", "true").lower()
+            == "true",
+            model_catalog_url=os.environ.get(
+                "MODEL_CATALOG_URL", "https://models.dev/api.json"
+            ),
+            model_catalog_ttl_seconds=int(
+                os.environ.get("MODEL_CATALOG_TTL_SECONDS", "86400")
+            ),
+            model_catalog_offline=os.environ.get(
+                "MODEL_CATALOG_OFFLINE", "false"
+            ).lower()
             == "true",
             reranker_model_name=os.environ.get(
                 "RERANKER_MODEL_NAME", "Xenova/ms-marco-MiniLM-L-6-v2"

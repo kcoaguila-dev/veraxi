@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:veraxi_app/core/api_key_storage.dart';
+import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
 import 'package:veraxi_app/core/providers/thinking_level_provider.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -828,10 +829,21 @@ class _ApiKeyDialogState extends ConsumerState<ApiKeyDialog> {
                         await ApiKeyStorage().saveValue(
                             'local_model_name', _modelNameController.text);
                         ref.invalidate(modelCapabilitiesProvider);
+                        ref.read(modelCatalogProvider.notifier).refreshProvider(
+                              'local',
+                              baseUrl: _baseUrlController.text,
+                              forceRefresh: true,
+                            );
                         if (_modelNameController.text.isNotEmpty &&
                             widget.onModelSaved != null) {
                           widget.onModelSaved!(_modelNameController.text);
                         }
+                      } else if (_apiKeyController.text.trim().isNotEmpty) {
+                        ref.read(modelCatalogProvider.notifier).refreshProvider(
+                              provider,
+                              apiKey: _apiKeyController.text.trim(),
+                              forceRefresh: true,
+                            );
                       }
                       if (context.mounted) Navigator.of(context).pop();
                     },

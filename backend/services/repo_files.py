@@ -30,7 +30,9 @@ _FILE_CACHE_TTL_SEC = 300
 
 
 def code_budget_for_model(
-    model_name: str | None = None, base_url: str | None = None
+    model_name: str | None = None,
+    base_url: str | None = None,
+    provider: str | None = None,
 ) -> tuple[int, int]:
     """Return ``(max_instruction_chars, max_read_chars)`` for a model.
 
@@ -42,8 +44,11 @@ def code_budget_for_model(
     if not model_name:
         return DEFAULT_INSTRUCTION_MAX_CHARS, DEFAULT_READ_MAX_CHARS
     lowered = model_name.lower()
-    is_groq = lowered.startswith("groq/")
-    if not is_groq:
+    is_groq = (
+        (provider is not None and provider.strip().lower() == "groq")
+        or lowered.startswith("groq/")
+    )
+    if not is_groq and provider is None:
         try:
             from backend.models_config import DEFAULT_PROVIDER_MODELS
 
