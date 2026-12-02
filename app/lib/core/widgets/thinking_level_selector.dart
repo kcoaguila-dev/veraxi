@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/models/model_thinking_capability.dart';
+import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
 import 'package:veraxi_app/core/providers/thinking_level_provider.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
 
@@ -79,12 +80,18 @@ class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
     final capsAsync = ref.watch(modelCapabilitiesProvider);
     final caps =
         capsAsync.valueOrNull ?? const <String, ModelThinkingCapability>{};
-    final capability = resolveModelCapability(widget.selectedModel, caps);
+    final catalogProviders = ref.watch(modelCatalogProvider).providers;
+    final capability = resolveModelCapability(
+      widget.selectedModel,
+      caps,
+      catalogProviders: catalogProviders,
+    );
     final savedByModel = ref.watch(thinkingLevelByModelProvider);
     final effective = resolveEffectiveThinkingLevel(
       modelName: widget.selectedModel,
       savedByModel: savedByModel,
       capabilities: caps,
+      catalogProviders: catalogProviders,
     );
 
     return AnimatedSize(
