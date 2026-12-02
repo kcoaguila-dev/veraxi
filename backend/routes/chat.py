@@ -65,7 +65,8 @@ class ChatRequest(BaseModel):
     repo_key: str | None = None
     branch: str | None = None
     thinking_level: (
-        Literal["off", "minimal", "low", "medium", "high", "max", "on"] | None
+        Literal["off", "minimal", "low", "medium", "high", "xhigh", "max", "on"]
+        | None
     ) = None
     execution_mode: Literal["plan", "act"] = "act"
     autonomy_mode: (
@@ -441,6 +442,7 @@ def _extract_messages_from_state(
     activity_history: list[list[dict]] | None = None,
     reasoning_history: list[dict | None] | None = None,
     files_changed_history: list[dict | None] | None = None,
+    error_history: list[str | None] | None = None,
 ) -> list:
     if feedback_dict is None:
         feedback_dict = {}
@@ -487,6 +489,26 @@ def _extract_messages_from_state(
                 ):
                     message["files_changed"] = saved_files_changed
     merged = _merge_intermediate_tool_messages(messages)
+    if error_history:
+        merged_assistants = [m for m in merged if m.get("role") == "assistant"]
+        for message, err in zip(
+            merged_assistants[-len(error_history) :],
+            error_history[-len(merged_assistants) :],
+        ):
+            if err and not str(message.get("content") or "").strip():
+                message["content"] = f"Error: {err}"
+                message["is_error"] = True
+        if len(error_history) > len(merged_assistants) and error_history[-1]:
+            merged.append(
+                {
+                    "role": "assistant",
+                    "content": f"Error: {error_history[-1]}",
+                    "is_error": True,
+                    "activity": (
+                        activity_history[-1] if activity_history else []
+                    ),
+                }
+            )
     for message in merged:
         if message.get("role") != "assistant":
             continue
@@ -629,6 +651,7 @@ async def _save_activity_history(
     reasoning: str | None = None,
     reasoning_duration_seconds: float | None = None,
     files_changed: dict | None = None,
+    error_message: str | None = None,
 ) -> None:
     if tenant_id == "local_guest":
         return
@@ -649,6 +672,8 @@ async def _save_activity_history(
         # thread-history reload path can re-attach it to the turn's
         # assistant message (see _extract_messages_from_state).
         entry["files_changed"] = files_changed
+    if error_message:
+        entry["error"] = error_message
     history.append(entry)
     await redis.hset(key, thread_id, json.dumps(history))
 
@@ -1247,6 +1272,7 @@ async def _stream_events(
     except Exception as e:
         sentry_sdk.capture_exception(e)
         logger.exception("Error in streaming")
+        friendly_err = _friendly_provider_error(e)
         _fail_activity(activity)
         try:
             await _save_activity_history(
@@ -1256,11 +1282,12 @@ async def _stream_events(
                 activity,
                 reasoning="".join(reasoning_parts) or None,
                 reasoning_duration_seconds=reasoning_duration_seconds,
+                error_message=friendly_err,
             )
         except Exception as save_error:
             sentry_sdk.capture_exception(save_error)
             logger.exception("Error saving activity after stream failure")
-        yield f"data: {json.dumps({'error': _friendly_provider_error(e)})}\n\n"
+        yield f"data: {json.dumps({'error': friendly_err})}\n\n"
         yield "data: [DONE]\n\n"
     finally:
         _active_thread_generations.discard(thread_id)
@@ -1800,6 +1827,7 @@ def register_chat_routes(
             activity_history = []
             reasoning_history: list[dict | None] = []
             files_changed_history: list[dict | None] = []
+            error_history: list[str | None] = []
             try:
                 activity_raw = await request.app.state.redis.hget(
                     f"tenant:{tenant_id}:thread_activities", thread_id
@@ -1833,6 +1861,11 @@ def register_chat_routes(
                             for item in decoded
                             if isinstance(item, (dict, list))
                         ]
+                        error_history = [
+                            item.get("error") if isinstance(item, dict) else None
+                            for item in decoded
+                            if isinstance(item, (dict, list))
+                        ]
                         response_times = [
                             item.get("response_at") if isinstance(item, dict) else None
                             for item in decoded
@@ -1863,6 +1896,7 @@ def register_chat_routes(
                     activity_history,
                     reasoning_history=reasoning_history,
                     files_changed_history=files_changed_history,
+                    error_history=error_history,
                 )
             }
         except HTTPException:

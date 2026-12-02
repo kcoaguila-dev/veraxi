@@ -25,6 +25,18 @@
           "name": "Claude Fable 5",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-06-07",
           "tool_call": true
         },
@@ -50,6 +62,18 @@
           "name": "Claude Fable 5.1",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-09-01",
           "tool_call": true
         },
@@ -75,6 +99,18 @@
           "name": "Claude Fable 5.2",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-11-09",
           "tool_call": true
         },
@@ -100,6 +136,15 @@
           "name": "Claude Haiku 4.5 (latest)",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "min": 1024,
+              "type": "budget_tokens"
+            }
+          ],
           "release_date": "2025-10-15",
           "tool_call": true
         },
@@ -125,6 +170,15 @@
           "name": "Claude Haiku 4.5",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "min": 1024,
+              "type": "budget_tokens"
+            }
+          ],
           "release_date": "2025-10-15",
           "tool_call": true
         },
@@ -150,6 +204,21 @@
           "name": "Claude Haiku 5.5",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-10-07",
           "tool_call": true
         },
@@ -175,6 +244,23 @@
           "name": "Claude Opus 4.5 (latest)",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            {
+              "min": 1024,
+              "type": "budget_tokens"
+            }
+          ],
           "release_date": "2025-11-24",
           "status": "deprecated",
           "tool_call": true
@@ -201,6 +287,23 @@
           "name": "Claude Opus 4.5",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            {
+              "min": 1024,
+              "type": "budget_tokens"
+            }
+          ],
           "release_date": "2025-11-24",
           "status": "deprecated",
           "tool_call": true
@@ -227,6 +330,24 @@
           "name": "Claude Opus 4.6",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            },
+            {
+              "min": 1024,
+              "type": "budget_tokens"
+            }
+          ],
           "release_date": "2026-02-04",
           "tool_call": true
         },
@@ -252,6 +373,21 @@
           "name": "Claude Opus 4.7",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-04-14",
           "tool_call": true
         },
@@ -277,6 +413,21 @@
           "name": "Claude Opus 4.8",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-05-28",
           "tool_call": true
         },
@@ -302,6 +453,21 @@
           "name": "Claude Opus 5",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-07-24",
           "tool_call": true
         },
@@ -327,6 +493,18 @@
           "name": "Claude Opus 5.5",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-09-22",
           "tool_call": true
         },
@@ -352,6 +530,24 @@
           "name": "Claude Sonnet 4.6",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            },
+            {
+              "min": 1024,
+              "type": "budget_tokens"
+            }
+          ],
           "release_date": "2026-02-17",
           "tool_call": true
         },
@@ -377,6 +573,21 @@
           "name": "Claude Sonnet 5",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-06-29",
           "tool_call": true
         },
@@ -402,6 +613,18 @@
           "name": "Claude Sonnet 5.5",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-09-28",
           "tool_call": true
         }
@@ -433,6 +656,19 @@
           "name": "DeepSeek V4.1 Flash 1017",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "high",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-10-17",
           "tool_call": true
         },
@@ -457,6 +693,19 @@
           "name": "DeepSeek V4 Flash",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "high",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-10-17",
           "status": "deprecated",
           "tool_call": true
@@ -482,6 +731,19 @@
           "name": "DeepSeek V4 Flash Vision Exp",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "high",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-10-17",
           "status": "deprecated",
           "tool_call": true
@@ -506,6 +768,19 @@
           "name": "DeepSeek V4 Pro",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "high",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-08-13",
           "tool_call": true
         }
@@ -541,6 +816,7 @@
           "name": "Deep Research Max Preview (Apr-21-2026)",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [],
           "release_date": "2026-04-21",
           "tool_call": true
         },
@@ -569,6 +845,7 @@
           "name": "Deep Research Preview (Apr-21-2026)",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [],
           "release_date": "2026-04-21",
           "tool_call": true
         },
@@ -596,6 +873,16 @@
           "name": "Gemini 2.5 Flash",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "max": 24576,
+              "min": 0,
+              "type": "budget_tokens"
+            }
+          ],
           "release_date": "2025-06-17",
           "status": "deprecated",
           "tool_call": true
@@ -650,6 +937,16 @@
           "name": "Gemini 2.5 Flash-Lite",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            },
+            {
+              "max": 24576,
+              "min": 512,
+              "type": "budget_tokens"
+            }
+          ],
           "release_date": "2025-07-22",
           "tool_call": true
         },
@@ -701,6 +998,13 @@
           "name": "Gemini 2.5 Pro",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "max": 32768,
+              "min": 128,
+              "type": "budget_tokens"
+            }
+          ],
           "release_date": "2025-06-17",
           "status": "deprecated",
           "tool_call": true
@@ -753,6 +1057,17 @@
           "name": "Gemini 3 Flash Preview",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-12-17",
           "tool_call": true
         },
@@ -778,6 +1093,15 @@
           "name": "Nano Banana Pro",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-05-28",
           "tool_call": false
         },
@@ -805,6 +1129,15 @@
           "name": "Nano Banana 2",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-05-28",
           "status": "deprecated",
           "tool_call": false
@@ -833,6 +1166,17 @@
           "name": "Gemini 3.1 Flash Lite",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-05-07",
           "status": "deprecated",
           "tool_call": true
@@ -861,6 +1205,15 @@
           "name": "Nano Banana 2 Lite",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-06-30",
           "tool_call": true
         },
@@ -888,6 +1241,17 @@
           "name": "Gemini 3.1 Flash Live Preview",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-03-26",
           "tool_call": true
         },
@@ -911,6 +1275,7 @@
           "name": "Gemini 3.1 Flash TTS Preview",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [],
           "release_date": "2026-04-15",
           "status": "deprecated",
           "tool_call": false
@@ -939,6 +1304,16 @@
           "name": "Gemini 3.1 Pro Preview",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-02-19",
           "tool_call": true
         },
@@ -966,6 +1341,16 @@
           "name": "Gemini 3.1 Pro Preview Custom Tools",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-02-19",
           "tool_call": true
         },
@@ -993,6 +1378,17 @@
           "name": "Gemini 3.5 Flash",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-05-19",
           "status": "deprecated",
           "tool_call": true
@@ -1021,6 +1417,17 @@
           "name": "Gemini 3.5 Flash Lite",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-07-21",
           "tool_call": true
         },
@@ -1072,6 +1479,17 @@
           "name": "Gemini 3.6 Flash",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-07-21",
           "tool_call": true
         },
@@ -1099,6 +1517,16 @@
           "name": "Gemini 3.7 Flash",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-08-13",
           "status": "deprecated",
           "tool_call": true
@@ -1127,6 +1555,16 @@
           "name": "Gemini 3.8 Flash",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-09-02",
           "tool_call": true
         },
@@ -1154,6 +1592,16 @@
           "name": "Gemini 4 Argon",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-10-13",
           "tool_call": true
         },
@@ -1181,6 +1629,16 @@
           "name": "Gemini 4 Carbon",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-11-10",
           "tool_call": true
         },
@@ -1208,6 +1666,17 @@
           "name": "Gemini 4 Hydrogen",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+              ]
+            }
+          ],
           "release_date": "2026-11-12",
           "tool_call": true
         },
@@ -1235,6 +1704,17 @@
           "name": "Gemini 4 Neon",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+              ]
+            }
+          ],
           "release_date": "2026-11-18",
           "tool_call": true
         },
@@ -1313,6 +1793,16 @@
           "name": "Gemini Flash Latest",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-09-02",
           "tool_call": true
         },
@@ -1340,6 +1830,17 @@
           "name": "Gemini Flash-Lite Latest",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-07-21",
           "tool_call": true
         },
@@ -1367,6 +1868,16 @@
           "name": "Gemini Pro Latest",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-02-19",
           "tool_call": true
         },
@@ -1391,6 +1902,11 @@
           "name": "Gemma 4 26B A4B IT",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            }
+          ],
           "release_date": "2026-04-02",
           "tool_call": true
         },
@@ -1415,6 +1931,11 @@
           "name": "Gemma 4 31B IT",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            }
+          ],
           "release_date": "2026-04-02",
           "tool_call": true
         },
@@ -1662,6 +2183,16 @@
           "name": "GPT OSS 120B",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-08-05",
           "tool_call": true
         },
@@ -1685,6 +2216,16 @@
           "name": "GPT OSS 20B",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-08-05",
           "tool_call": true
         },
@@ -1708,6 +2249,16 @@
           "name": "Safety GPT OSS 20B",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-10-29",
           "status": "beta",
           "tool_call": true
@@ -1733,6 +2284,18 @@
           "name": "Qwen3.8 27B",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "default",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-08-14",
           "status": "beta",
           "tool_call": true
@@ -1812,6 +2375,11 @@
           "name": "Kimi K2.6",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "toggle"
+            }
+          ],
           "release_date": "2026-04-20",
           "status": "deprecated",
           "tool_call": true
@@ -1838,6 +2406,7 @@
           "name": "Kimi K2.7 Code",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [],
           "release_date": "2026-06-12",
           "status": "deprecated",
           "tool_call": true
@@ -1864,6 +2433,7 @@
           "name": "Kimi K2.7 Code HighSpeed",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [],
           "release_date": "2026-06-12",
           "status": "deprecated",
           "tool_call": true
@@ -1890,6 +2460,16 @@
           "name": "Kimi K3",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "high",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-07-16",
           "tool_call": true
         },
@@ -1915,6 +2495,16 @@
           "name": "Kimi K3.1 Pro",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "high",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-10-23",
           "tool_call": true
         },
@@ -1940,6 +2530,16 @@
           "name": "Kimi K3.1 Pro Highspeed",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "high",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-10-23",
           "tool_call": true
         }
@@ -2021,6 +2621,17 @@
           "name": "DeepSeek V4.1 Flash 1017",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "high",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-10-17",
           "status": "beta",
           "tool_call": true
@@ -2047,6 +2658,15 @@
           "name": "Magistral Medium (latest)",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-03-17",
           "status": "deprecated",
           "tool_call": true
@@ -2272,6 +2892,16 @@
           "name": "Mistral Large 4",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-10-05",
           "tool_call": true
         },
@@ -2297,6 +2927,16 @@
           "name": "Mistral Large (latest)",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-10-05",
           "tool_call": true
         },
@@ -2322,6 +2962,15 @@
           "name": "Mistral Medium 3.5",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-04-28",
           "status": "deprecated",
           "tool_call": true
@@ -2348,6 +2997,15 @@
           "name": "Mistral Medium (latest)",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-04-28",
           "status": "deprecated",
           "tool_call": true
@@ -2374,6 +3032,15 @@
           "name": "Mistral Small 4",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-03-16",
           "tool_call": true
         },
@@ -2399,6 +3066,15 @@
           "name": "Mistral Small (latest)",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2026-03-16",
           "tool_call": true
         },
@@ -2520,6 +3196,16 @@
           "name": "GLM-5.3",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "high",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-08-14",
           "tool_call": true
         },
@@ -2545,7 +3231,50 @@
           "name": "GLM-5.3-Flash",
           "open_weights": true,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "high",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-08-26",
+          "tool_call": true
+        },
+        "zai-glm-5-4": {
+          "attachment": false,
+          "family": "glm",
+          "id": "zai-glm-5-4",
+          "last_updated": "2026-11-23",
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          },
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "name": "GLM-5.4",
+          "open_weights": false,
+          "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "high",
+                "max"
+              ]
+            }
+          ],
+          "release_date": "2026-11-23",
           "tool_call": true
         }
       },
@@ -2555,33 +3284,6 @@
     "openai": {
       "id": "openai",
       "models": {
-        "chatgpt-image-latest": {
-          "attachment": true,
-          "family": "gpt-image",
-          "id": "chatgpt-image-latest",
-          "last_updated": "2025-12-16",
-          "limit": {
-            "context": 0,
-            "input": 0,
-            "output": 0
-          },
-          "modalities": {
-            "input": [
-              "text",
-              "image"
-            ],
-            "output": [
-              "text",
-              "image"
-            ]
-          },
-          "name": "chatgpt-image-latest",
-          "open_weights": false,
-          "reasoning": false,
-          "release_date": "2025-12-16",
-          "status": "deprecated",
-          "tool_call": false
-        },
         "gpt-4.1": {
           "attachment": true,
           "family": "gpt",
@@ -2758,6 +3460,17 @@
           "name": "GPT-5",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-08-07",
           "status": "deprecated",
           "tool_call": true
@@ -2784,6 +3497,17 @@
           "name": "GPT-5 Mini",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-08-07",
           "status": "deprecated",
           "tool_call": true
@@ -2810,6 +3534,17 @@
           "name": "GPT-5 Nano",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-08-07",
           "status": "deprecated",
           "tool_call": true
@@ -2836,6 +3571,14 @@
           "name": "GPT-5 Pro",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-10-06",
           "status": "deprecated",
           "tool_call": true
@@ -2862,6 +3605,17 @@
           "name": "GPT-5.1",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-11-13",
           "status": "deprecated",
           "tool_call": true
@@ -2888,6 +3642,18 @@
           "name": "GPT-5.2",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+              ]
+            }
+          ],
           "release_date": "2025-12-11",
           "tool_call": true
         },
@@ -2913,6 +3679,16 @@
           "name": "GPT-5.2 Pro",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "medium",
+                "high",
+                "xhigh"
+              ]
+            }
+          ],
           "release_date": "2025-12-11",
           "tool_call": true
         },
@@ -2939,6 +3715,18 @@
           "name": "GPT-5.3 Codex",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+              ]
+            }
+          ],
           "release_date": "2026-02-05",
           "status": "deprecated",
           "tool_call": true
@@ -2966,6 +3754,18 @@
           "name": "GPT-5.4",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+              ]
+            }
+          ],
           "release_date": "2026-03-05",
           "tool_call": true
         },
@@ -2991,6 +3791,18 @@
           "name": "GPT-5.4 mini",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+              ]
+            }
+          ],
           "release_date": "2026-03-17",
           "tool_call": true
         },
@@ -3016,6 +3828,18 @@
           "name": "GPT-5.4 nano",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+              ]
+            }
+          ],
           "release_date": "2026-03-17",
           "status": "deprecated",
           "tool_call": true
@@ -3042,6 +3866,16 @@
           "name": "GPT-5.4 Pro",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "medium",
+                "high",
+                "xhigh"
+              ]
+            }
+          ],
           "release_date": "2026-03-05",
           "tool_call": true
         },
@@ -3068,6 +3902,18 @@
           "name": "GPT-5.5",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+              ]
+            }
+          ],
           "release_date": "2026-04-23",
           "tool_call": true
         },
@@ -3094,6 +3940,16 @@
           "name": "GPT-5.5 Pro",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "medium",
+                "high",
+                "xhigh"
+              ]
+            }
+          ],
           "release_date": "2026-04-23",
           "tool_call": true
         },
@@ -3120,6 +3976,19 @@
           "name": "GPT-5.6",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-07-09",
           "tool_call": true
         },
@@ -3146,6 +4015,19 @@
           "name": "GPT-5.6 Luna",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-07-09",
           "tool_call": true
         },
@@ -3172,6 +4054,19 @@
           "name": "GPT-5.6 Sol",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-07-09",
           "tool_call": true
         },
@@ -3198,6 +4093,19 @@
           "name": "GPT-5.6 Terra",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-07-09",
           "tool_call": true
         },
@@ -3224,6 +4132,18 @@
           "name": "GPT-6 Astra",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-09-04",
           "tool_call": true
         },
@@ -3250,6 +4170,18 @@
           "name": "GPT-6 Astra Healthcare",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-11-24",
           "tool_call": true
         },
@@ -3276,6 +4208,19 @@
           "name": "GPT-6 Luna",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-09-22",
           "tool_call": true
         },
@@ -3302,6 +4247,19 @@
           "name": "GPT-6 Sol",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-09-22",
           "tool_call": true
         },
@@ -3328,6 +4286,18 @@
           "name": "GPT-6.1 Sol",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-09-29",
           "tool_call": true
         },
@@ -3354,6 +4324,18 @@
           "name": "GPT-6.1 Sol Healthcare",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-11-24",
           "tool_call": true
         },
@@ -3380,6 +4362,19 @@
           "name": "GPT-6.1 Terra",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-10-26",
           "tool_call": true
         },
@@ -3406,6 +4401,18 @@
           "name": "GPT-6.2 Astra",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-11-17",
           "tool_call": true
         },
@@ -3432,6 +4439,18 @@
           "name": "GPT-6.2 Astra Healthcare",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-11-24",
           "tool_call": true
         },
@@ -3458,6 +4477,18 @@
           "name": "GPT-6.2 Sol",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-11-17",
           "tool_call": true
         },
@@ -3484,6 +4515,18 @@
           "name": "GPT-6.2 Sol Healthcare",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-11-24",
           "tool_call": true
         },
@@ -3510,6 +4553,19 @@
           "name": "Daybreak Blue",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-08-07",
           "status": "deprecated",
           "tool_call": true
@@ -3536,63 +4592,22 @@
           "name": "Daybreak Red",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          ],
           "release_date": "2026-08-07",
           "status": "deprecated",
           "tool_call": true
-        },
-        "gpt-image-1-mini": {
-          "attachment": true,
-          "family": "gpt-image-mini",
-          "id": "gpt-image-1-mini",
-          "last_updated": "2025-09-26",
-          "limit": {
-            "context": 0,
-            "input": 0,
-            "output": 0
-          },
-          "modalities": {
-            "input": [
-              "text",
-              "image"
-            ],
-            "output": [
-              "text",
-              "image"
-            ]
-          },
-          "name": "gpt-image-1-mini",
-          "open_weights": false,
-          "reasoning": false,
-          "release_date": "2025-09-26",
-          "status": "deprecated",
-          "tool_call": false
-        },
-        "gpt-image-1.5": {
-          "attachment": true,
-          "family": "gpt-image",
-          "id": "gpt-image-1.5",
-          "last_updated": "2025-11-25",
-          "limit": {
-            "context": 0,
-            "input": 0,
-            "output": 0
-          },
-          "modalities": {
-            "input": [
-              "text",
-              "image"
-            ],
-            "output": [
-              "text",
-              "image"
-            ]
-          },
-          "name": "gpt-image-1.5",
-          "open_weights": false,
-          "reasoning": false,
-          "release_date": "2025-11-25",
-          "status": "deprecated",
-          "tool_call": false
         },
         "gpt-image-2": {
           "attachment": true,
@@ -3642,6 +4657,16 @@
           "name": "o3",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-04-16",
           "status": "deprecated",
           "tool_call": true
@@ -3667,6 +4692,16 @@
           "name": "o3-pro",
           "open_weights": false,
           "reasoning": true,
+          "reasoning_options": [
+            {
+              "type": "effort",
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
           "release_date": "2025-06-10",
           "status": "deprecated",
           "tool_call": true
@@ -3747,5 +4782,5 @@
   },
   "schema_version": 1,
   "source": "https://models.dev/api.json",
-  "synced_at": "2026-12-02T12:11:52Z"
+  "synced_at": "2026-12-02T23:33:09Z"
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/models/model_thinking_capability.dart';
+import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
 import 'package:veraxi_app/core/providers/thinking_level_provider.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
 
@@ -47,6 +48,7 @@ class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
 
   static String _displayLabel(String level) {
     if (level.isEmpty) return level;
+    if (level == 'xhigh') return 'Extra High';
     return level[0].toUpperCase() + level.substring(1);
   }
 
@@ -62,6 +64,8 @@ class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
         return 'Balanced';
       case 'high':
         return 'Deep analysis';
+      case 'xhigh':
+        return 'Maximum depth';
       case 'max':
         return 'Exhaustive';
       case 'on':
@@ -76,12 +80,18 @@ class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
     final capsAsync = ref.watch(modelCapabilitiesProvider);
     final caps =
         capsAsync.valueOrNull ?? const <String, ModelThinkingCapability>{};
-    final capability = resolveModelCapability(widget.selectedModel, caps);
+    final catalogProviders = ref.watch(modelCatalogProvider).providers;
+    final capability = resolveModelCapability(
+      widget.selectedModel,
+      caps,
+      catalogProviders: catalogProviders,
+    );
     final savedByModel = ref.watch(thinkingLevelByModelProvider);
     final effective = resolveEffectiveThinkingLevel(
       modelName: widget.selectedModel,
       savedByModel: savedByModel,
       capabilities: caps,
+      catalogProviders: catalogProviders,
     );
 
     return AnimatedSize(
@@ -106,8 +116,8 @@ class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
     String effective,
   ) {
     final theme = Theme.of(context);
-    final bg = widget.backgroundColor ?? const Color(0xFF1E1E1E);
-    final border = widget.borderColor ?? const Color(0xFF2A2A2A);
+    final bg = widget.backgroundColor ?? Colors.transparent;
+    final border = widget.borderColor;
 
     return CompositedTransformTarget(
       link: _layerLink,
@@ -123,7 +133,7 @@ class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(7),
-              border: Border.all(color: border),
+              border: border != null ? Border.all(color: border) : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

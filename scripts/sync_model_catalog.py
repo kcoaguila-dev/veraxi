@@ -54,6 +54,7 @@ KEEP_MODEL_FIELDS = (
     "limit",
     "tool_call",
     "reasoning",
+    "reasoning_options",
     "attachment",
     "open_weights",
 )
@@ -133,6 +134,7 @@ def write_flutter_fallback_catalog(
         CANONICAL_TO_LEGACY_PROVIDER_KEY,
         ModelCatalogService,
     )
+    from backend.thinking_policy import resolve_thinking_capability
 
     svc = ModelCatalogService(snapshot_path=snapshot_path)
     catalog = svc._load_bundled_snapshot()
@@ -141,9 +143,14 @@ def write_flutter_fallback_catalog(
         if canonical_key == "local":
             continue
         entries = catalog.get(canonical_key, [])
+        serialized_entries = []
+        for entry in entries:
+            item = entry.to_dict()
+            item["thinking"] = resolve_thinking_capability(entry.id).to_dict()
+            serialized_entries.append(item)
         providers_payload[canonical_key] = {
             "display_name": legacy_name,
-            "models": [e.to_dict() for e in entries],
+            "models": serialized_entries,
         }
     providers_payload["local"] = {"display_name": "Local", "models": []}
     payload = {

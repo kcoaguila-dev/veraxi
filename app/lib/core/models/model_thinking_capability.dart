@@ -128,10 +128,18 @@ class ModelThinkingCapability {
       );
     }
 
-    if (m.startsWith('gemini-3') ||
-        m.startsWith('gemini-4') ||
+    if (m.startsWith('gemini-4') ||
         m.startsWith('gemini-flash-latest') ||
         m.startsWith('gemini-pro-latest')) {
+      return const ModelThinkingCapability(
+        mode: 'level',
+        levels: ['low', 'medium', 'high', 'xhigh'],
+        defaultLevel: 'medium',
+        supportsReasoning: true,
+      );
+    }
+
+    if (m.startsWith('gemini-3')) {
       if (m.contains('pro')) {
         return const ModelThinkingCapability(
           mode: 'level',

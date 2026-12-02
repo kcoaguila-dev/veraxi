@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 ThinkingMode = Literal[
     "none", "unknown", "toggle", "effort", "adaptive_effort", "level", "budget"
 ]
-CanonicalLevel = Literal["off", "minimal", "low", "medium", "high", "max", "on"]
+CanonicalLevel = Literal["off", "minimal", "low", "medium", "high", "xhigh", "max", "on"]
 
 CANONICAL_LEVELS: tuple[str, ...] = (
     "off",
@@ -35,6 +35,7 @@ CANONICAL_LEVELS: tuple[str, ...] = (
     "low",
     "medium",
     "high",
+    "xhigh",
     "max",
     "on",
 )
@@ -194,6 +195,14 @@ _GEMINI_3_PRO_CAP = ThinkingCapability(
     temp_when_thinking=None,
 )
 
+_GEMINI_4_CAP = ThinkingCapability(
+    mode="level",
+    levels=("low", "medium", "high", "xhigh"),
+    default_level="medium",
+    temp_when_off=None,
+    temp_when_thinking=None,
+)
+
 _GEMINI_25_FLASH_CAP = ThinkingCapability(
     mode="budget",
     levels=("off", "low", "medium", "high"),
@@ -335,8 +344,10 @@ def _resolve_anthropic_capability(bare: str) -> ThinkingCapability:
 
 def _resolve_gemini_capability(bare: str) -> ThinkingCapability:
     if bare.startswith(
-        ("gemini-3", "gemini-4", "gemini-flash-latest", "gemini-pro-latest")
+        ("gemini-4", "gemini-flash-latest", "gemini-pro-latest")
     ):
+        return _GEMINI_4_CAP
+    if bare.startswith("gemini-3"):
         if "pro" in bare:
             return _GEMINI_3_PRO_CAP
         return _GEMINI_3_FLASH_CAP
@@ -388,6 +399,70 @@ def get_cached_local_probe(base_url: str | None) -> LocalRuntimeProbe | None:
     return None
 
 
+def _capability_from_models_dev(bare: str) -> ThinkingCapability | None:
+    """Build a ThinkingCapability from models.dev ``reasoning_options``."""
+    try:
+        from backend.services.model_catalog import get_model_catalog_service
+
+        entry = get_model_catalog_service().get_model(bare)
+    except Exception:
+        return None
+    if entry is None:
+        return None
+    if not entry.supports_reasoning:
+        return _NO_THINKING
+    if not entry.reasoning_options:
+        return None
+
+    has_toggle = False
+    effort_values: list[str] = []
+    has_budget = False
+    for opt in entry.reasoning_options:
+        opt_type = str(opt.get("type") or "").lower()
+        if opt_type == "toggle":
+            has_toggle = True
+        elif opt_type == "effort" and isinstance(opt.get("values"), list):
+            for val in opt["values"]:
+                norm = "off" if str(val).lower() == "none" else str(val).lower()
+                if norm in CANONICAL_LEVELS and norm not in effort_values:
+                    effort_values.append(norm)
+        elif opt_type == "budget_tokens":
+            has_budget = True
+
+    if effort_values:
+        if has_toggle and "off" not in effort_values:
+            levels = ("off", *effort_values)
+        else:
+            levels = tuple(effort_values)
+        default_lvl = (
+            "medium"
+            if "medium" in levels
+            else ("high" if "high" in levels else levels[0])
+        )
+        if entry.provider == "anthropic":
+            mode: ThinkingMode = "adaptive_effort"
+        elif entry.provider == "google":
+            mode = "level"
+        else:
+            mode = "effort"
+        return ThinkingCapability(
+            mode=mode,
+            levels=levels,
+            default_level=default_lvl,
+            temp_when_off=0.0 if "off" in levels else None,
+            temp_when_thinking=None,
+        )
+
+    if has_budget:
+        if entry.provider == "anthropic":
+            return _ANTHROPIC_BUDGET_CAP
+        return _GEMINI_25_FLASH_CAP if has_toggle else _GEMINI_25_PRO_CAP
+
+    if has_toggle:
+        return _DEEPSEEK_TOGGLE_CAP
+    return None
+
+
 def resolve_thinking_capability(
     model_name: str,
     base_url: str | None = None,
@@ -412,6 +487,13 @@ def resolve_thinking_capability(
             "ollama" if (base_url and "11434" in base_url) or prefix in ("ollama", "ollama_chat") else "openai_compat"
         )
         return _resolve_local_heuristic(bare, runtime=runtime)
+
+    # Data-driven models.dev reasoning_options for cloud models (unless pinned
+    # to a legacy compatibility profile such as gpt-5.4).
+    if bare != "gpt-5.4":
+        catalog_cap = _capability_from_models_dev(bare)
+        if catalog_cap is not None:
+            return catalog_cap
 
     if prefix == "groq" or "gpt-oss" in bare or bare.startswith("qwen/"):
         if "gpt-oss" in bare:

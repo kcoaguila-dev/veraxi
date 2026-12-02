@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:veraxi_app/core/models/model_catalog_entry.dart';
 import 'package:veraxi_app/core/models/model_thinking_capability.dart';
 import 'package:veraxi_app/core/repositories/model_config_repository.dart';
 
@@ -14,18 +15,27 @@ final modelCapabilitiesProvider =
 });
 
 /// Resolves the capability for [modelName], preferring backend-reported
-/// capabilities (including live local runtime probes) and falling back
-/// to local heuristics.
+/// capabilities (including live local runtime probes), then the 3-layer
+/// model catalog's `thinking` metadata, and finally local heuristics.
 ModelThinkingCapability resolveModelCapability(
   String? modelName,
-  Map<String, ModelThinkingCapability> capabilities,
-) {
+  Map<String, ModelThinkingCapability> capabilities, {
+  Map<String, ProviderCatalog> catalogProviders = const {},
+}) {
   if (modelName == null || modelName.isEmpty || modelName == 'Select a model') {
     return ModelThinkingCapability.none;
   }
-  return capabilities[modelName] ??
-      capabilities['local::$modelName'] ??
-      ModelThinkingCapability.forModel(modelName);
+  final direct = capabilities[modelName] ?? capabilities['local::$modelName'];
+  if (direct != null) return direct;
+
+  for (final provider in catalogProviders.values) {
+    for (final entry in provider.models) {
+      if (entry.id == modelName && entry.thinking != null) {
+        return entry.thinking!;
+      }
+    }
+  }
+  return ModelThinkingCapability.forModel(modelName);
 }
 
 /// Persists the user's chosen thinking level **per model** under
@@ -83,9 +93,14 @@ String? resolveEffectiveThinkingLevel({
   required String? modelName,
   required Map<String, String> savedByModel,
   required Map<String, ModelThinkingCapability> capabilities,
+  Map<String, ProviderCatalog> catalogProviders = const {},
   String? fallbackLevel,
 }) {
-  final cap = resolveModelCapability(modelName, capabilities);
+  final cap = resolveModelCapability(
+    modelName,
+    capabilities,
+    catalogProviders: catalogProviders,
+  );
   if (!cap.supportsReasoning) return null;
   final saved = modelName != null ? savedByModel[modelName] : null;
   return cap.clampLevel(saved ?? fallbackLevel);

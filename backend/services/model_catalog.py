@@ -93,12 +93,15 @@ class CatalogModel:
     supports_tools: bool = False
     supports_vision: bool = False
     supports_reasoning: bool = False
+    reasoning_options: tuple[dict[str, Any], ...] = ()
     is_legacy: bool = False
     is_deprecated: bool = False
     source: Literal["catalog", "live", "local", "custom"] = "catalog"
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        data.pop("reasoning_options", None)
+        return data
 
 
 # Live API aliases that providers expose on /models even when models.dev
@@ -173,6 +176,13 @@ def _catalog_model_from_raw(
     max_out = limit.get("output")
     status = str(raw.get("status") or "").lower()
 
+    raw_ro = raw.get("reasoning_options")
+    reasoning_options: tuple[dict[str, Any], ...] = (
+        tuple(item for item in raw_ro if isinstance(item, dict))
+        if isinstance(raw_ro, list)
+        else ()
+    )
+
     return CatalogModel(
         id=model_id,
         provider=provider,
@@ -183,6 +193,7 @@ def _catalog_model_from_raw(
         supports_tools=bool(raw.get("tool_call", False)),
         supports_vision="image" in inputs or bool(raw.get("attachment", False)),
         supports_reasoning=bool(raw.get("reasoning", False)),
+        reasoning_options=reasoning_options,
         is_legacy=is_legacy_model_entry(model_id, raw),
         is_deprecated=status == "deprecated",
         source="catalog",
