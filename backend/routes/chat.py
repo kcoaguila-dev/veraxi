@@ -179,20 +179,48 @@ def _validate_acp_chat_request(chat_request: ChatRequest) -> None:
 def _friendly_provider_error(error: Exception) -> str:
     """Return actionable provider errors without exposing raw SDK payloads."""
     message = str(error).lower()
-    if "model_not_found" in message or "does not have access to model" in message:
-        return "The selected model is unavailable. Please choose another model."
-    if "ratelimit" in message or "rate limit" in message or "quota" in message:
-        if "request too large" in message or "tokens per minute" in message or "tpm" in message:
+    exc_name = type(error).__name__.lower()
+
+    if (
+        "ratelimiterror" in exc_name
+        or "ratelimit" in message
+        or "rate limit" in message
+        or "resource_exhausted" in message
+        or "resourceexhausted" in message
+        or "too many requests" in message
+        or "429" in message
+        or "quota" in message
+        or "requests per minute" in message
+    ):
+        if (
+            "request too large" in message
+            or "tokens per minute" in message
+            or "tpm" in message
+        ):
             return (
                 "This request exceeded the provider's tokens-per-minute (TPM) limit. "
                 "Please switch to a higher-limit model or start a shorter thread."
             )
         return (
-            "This provider has reached its quota or rate limit. "
-            "Please switch models or try again later."
+            "Rate limit or quota reached (429 / RPM). "
+            "Please wait a moment, check your quota, or switch models."
         )
+
     if (
-        "authentication" in message
+        "notfounderror" in exc_name
+        or "model_not_found" in message
+        or "does not have access to model" in message
+        or "is not found" in message
+        or ("404" in message and "model" in message)
+    ):
+        return (
+            "The selected model is unavailable or not enabled for this API key. "
+            "Please choose another model."
+        )
+
+    if (
+        "authenticationerror" in exc_name
+        or "authentication" in message
         or "401" in message
         or "invalid_api_key" in message
         or "invalid api key" in message
@@ -201,8 +229,44 @@ def _friendly_provider_error(error: Exception) -> str:
             "Authentication failed for the selected provider. "
             "Please check your API key or choose another model."
         )
-    if "timeout" in message or "timed out" in message:
+
+    if (
+        "permissiondeniederror" in exc_name
+        or "permission_denied" in message
+        or "permission denied" in message
+        or "403" in message
+        or "billing" in message
+    ):
+        return (
+            "Access denied or billing inactive for this provider (403). "
+            "Please check your API key permissions and billing."
+        )
+
+    if (
+        "contextwindowexceedederror" in exc_name
+        or "context_length_exceeded" in message
+        or "maximum context length" in message
+        or "exceeds the maximum" in message
+    ):
+        return (
+            "This conversation exceeds the model's context window. "
+            "Please compact the thread or start a new chat."
+        )
+
+    if (
+        "serviceunavailableerror" in exc_name
+        or "overloaded" in message
+        or "503" in message
+        or "service unavailable" in message
+    ):
+        return (
+            "The AI provider is temporarily overloaded (503). "
+            "Please try again in a moment or switch models."
+        )
+
+    if "timeout" in exc_name or "timeout" in message or "timed out" in message:
         return "The provider took too long to respond. Please try again later."
+
     if (
         "tool_use_failed" in message
         or "failed_generation" in message
