@@ -61,6 +61,8 @@ class _FakeModelConfigRepository extends ModelConfigRepository {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
@@ -100,4 +102,33 @@ void main() {
         container.read(modelCatalogProvider).modelsForProvider('google');
     expect(afterRemove.any((m) => m.id == 'gemini-experimental-day0'), isFalse);
   });
+
+  test('ModelCatalogNotifier falls back to bundled asset when API returns 404',
+      () async {
+    final container = ProviderContainer(
+      overrides: [
+        modelConfigRepositoryProvider
+            .overrideWithValue(_FailingModelConfigRepository()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(modelCatalogProvider.notifier);
+    await notifier.initialize();
+
+    final state = container.read(modelCatalogProvider);
+    expect(state.providers.keys,
+        containsAll(['openai', 'anthropic', 'google', 'groq']));
+    expect(state.modelsForProvider('google'), isNotEmpty);
+  });
+}
+
+class _FailingModelConfigRepository extends ModelConfigRepository {
+  _FailingModelConfigRepository()
+      : super(apiClient: ApiClient(baseUrl: 'http://localhost'));
+
+  @override
+  Future<ModelCatalogData> getModelCatalog({bool refresh = false}) async {
+    throw Exception('HTTP 404');
+  }
 }

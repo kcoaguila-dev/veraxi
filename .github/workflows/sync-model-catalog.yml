@@ -29,7 +29,7 @@ jobs:
       - name: Check for changes
         id: git_diff
         run: |
-          if git diff --quiet backend/data/models_dev_snapshot.json; then
+          if git diff --quiet backend/data/models_dev_snapshot.json app/assets/models_catalog_fallback.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"

@@ -24,11 +24,12 @@ import orjson
 logger = logging.getLogger(__name__)
 
 DEFAULT_SOURCE_URL = "https://models.dev/api.json"
+_REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT_PATH = (
-    Path(__file__).resolve().parent.parent
-    / "backend"
-    / "data"
-    / "models_dev_snapshot.json"
+    _REPO_ROOT / "backend" / "data" / "models_dev_snapshot.json"
+)
+DEFAULT_FLUTTER_FALLBACK_PATH = (
+    _REPO_ROOT / "app" / "assets" / "models_catalog_fallback.json"
 )
 
 # Maps models.dev provider keys -> Veraxi canonical lowercase provider keys.
@@ -121,19 +122,59 @@ def sync_snapshot(
     return compacted
 
 
+def write_flutter_fallback_catalog(
+    snapshot_path: Path = DEFAULT_OUTPUT_PATH,
+    flutter_path: Path = DEFAULT_FLUTTER_FALLBACK_PATH,
+) -> None:
+    """Export pre-filtered catalog JSON for Flutter Web/offline fallback."""
+    if str(_REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(_REPO_ROOT))
+    from backend.services.model_catalog import (
+        CANONICAL_TO_LEGACY_PROVIDER_KEY,
+        ModelCatalogService,
+    )
+
+    svc = ModelCatalogService(snapshot_path=snapshot_path)
+    catalog = svc._load_bundled_snapshot()
+    providers_payload: dict[str, Any] = {}
+    for canonical_key, legacy_name in CANONICAL_TO_LEGACY_PROVIDER_KEY.items():
+        if canonical_key == "local":
+            continue
+        entries = catalog.get(canonical_key, [])
+        providers_payload[canonical_key] = {
+            "display_name": legacy_name,
+            "models": [e.to_dict() for e in entries],
+        }
+    providers_payload["local"] = {"display_name": "Local", "models": []}
+    payload = {
+        "catalog_updated_at": svc.get_synced_at(),
+        "providers": providers_payload,
+    }
+    flutter_path.parent.mkdir(parents=True, exist_ok=True)
+    flutter_path.write_bytes(
+        orjson.dumps(payload, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS) + b"\n"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-url", default=DEFAULT_SOURCE_URL)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
+    parser.add_argument(
+        "--flutter-output", type=Path, default=DEFAULT_FLUTTER_FALLBACK_PATH
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     compacted = sync_snapshot(source_url=args.source_url, output_path=args.output)
+    write_flutter_fallback_catalog(
+        snapshot_path=args.output, flutter_path=args.flutter_output
+    )
     counts = {
         k: len(v.get("models", {}))
         for k, v in compacted.get("providers", {}).items()
     }
-    logger.info("Synced %s (%s)", args.output, counts)
+    logger.info("Synced %s and %s (%s)", args.output, args.flutter_output, counts)
     return 0
 
 
