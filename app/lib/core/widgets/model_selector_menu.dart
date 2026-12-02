@@ -144,8 +144,8 @@ class _ModelSelectorMenuState extends ConsumerState<ModelSelectorMenu> {
                   }).toList();
 
                   return Container(
-                    width: 360,
-                    constraints: const BoxConstraints(maxHeight: 540),
+                    width: 320,
+                    constraints: const BoxConstraints(maxHeight: 500),
                     decoration: BoxDecoration(
                       color: Theme.of(context)
                           .extension<AppThemeExtension>()!
@@ -328,40 +328,78 @@ class _ModelSelectorMenuState extends ConsumerState<ModelSelectorMenu> {
                           ),
                         if (!isSubscription && legacyCount > 0 && query.isEmpty)
                           Padding(
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 2),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Show legacy & snapshots ($legacyCount)',
-                                  style: TextStyle(
-                                    color: Theme.of(context)
-                                        .extension<AppThemeExtension>()!
-                                        .textTertiary,
-                                    fontSize: 12,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 4),
+                            child: GestureDetector(
+                              onTap: () => setStateDialog(
+                                  () => showLegacy = !showLegacy),
+                              behavior: HitTestBehavior.opaque,
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Show legacy ($legacyCount)',
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .extension<AppThemeExtension>()!
+                                          .textTertiary,
+                                      fontSize: 12,
+                                    ),
                                   ),
-                                ),
-                                Switch.adaptive(
-                                  value: showLegacy,
-                                  onChanged: (val) =>
-                                      setStateDialog(() => showLegacy = val),
-                                ),
-                              ],
+                                  AnimatedContainer(
+                                    duration: const Duration(milliseconds: 150),
+                                    width: 30,
+                                    height: 16,
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      color: showLegacy
+                                          ? Colors.white.withValues(alpha: 0.35)
+                                          : Theme.of(context)
+                                              .extension<AppThemeExtension>()!
+                                              .surfaceHighlight,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: Theme.of(context)
+                                            .extension<AppThemeExtension>()!
+                                            .borderColorStrong,
+                                      ),
+                                    ),
+                                    child: Align(
+                                      alignment: showLegacy
+                                          ? Alignment.centerRight
+                                          : Alignment.centerLeft,
+                                      child: Container(
+                                        width: 10,
+                                        height: 10,
+                                        decoration: BoxDecoration(
+                                          color: showLegacy
+                                              ? Colors.white
+                                              : Theme.of(context)
+                                                  .extension<
+                                                      AppThemeExtension>()!
+                                                  .textTertiary,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         if (!isSubscription)
                           Padding(
-                            padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                             child: Row(
                               children: [
                                 Expanded(
                                   child: SizedBox(
-                                    height: 34,
+                                    height: 32,
                                     child: TextField(
                                       controller: customModelController,
                                       cursorColor: Colors.white,
-                                      style: TextStyle(
+                                      style: const TextStyle(
                                           color: Colors.white, fontSize: 12),
                                       decoration: InputDecoration(
                                         hintText: 'Add custom model ID...',
@@ -371,8 +409,9 @@ class _ModelSelectorMenuState extends ConsumerState<ModelSelectorMenu> {
                                               .textTertiary,
                                           fontSize: 12,
                                         ),
-                                        contentPadding: EdgeInsets.symmetric(
-                                            horizontal: 10),
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                horizontal: 10),
                                         border: OutlineInputBorder(
                                           borderRadius:
                                               BorderRadius.circular(8),
@@ -382,12 +421,41 @@ class _ModelSelectorMenuState extends ConsumerState<ModelSelectorMenu> {
                                                       AppThemeExtension>()!
                                                   .borderColorStrong),
                                         ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          borderSide: BorderSide(
+                                              color: Theme.of(context)
+                                                  .extension<
+                                                      AppThemeExtension>()!
+                                                  .borderColorStrong),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          borderSide: const BorderSide(
+                                              color: Color(0xFF555555)),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 TextButton(
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: Colors.white70,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 6),
+                                    minimumSize: const Size(0, 32),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                        color: Theme.of(context)
+                                            .extension<AppThemeExtension>()!
+                                            .borderColorStrong,
+                                      ),
+                                    ),
+                                  ),
                                   onPressed: () async {
                                     final id =
                                         customModelController.text.trim();
@@ -397,7 +465,8 @@ class _ModelSelectorMenuState extends ConsumerState<ModelSelectorMenu> {
                                         .addCustomModel(providerKey, id);
                                     customModelController.clear();
                                   },
-                                  child: Text('+ Add'),
+                                  child: const Text('Add',
+                                      style: TextStyle(fontSize: 12)),
                                 ),
                               ],
                             ),
