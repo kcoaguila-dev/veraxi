@@ -334,7 +334,9 @@ def _resolve_anthropic_capability(bare: str) -> ThinkingCapability:
 
 
 def _resolve_gemini_capability(bare: str) -> ThinkingCapability:
-    if bare.startswith("gemini-3"):
+    if bare.startswith(
+        ("gemini-3", "gemini-4", "gemini-flash-latest", "gemini-pro-latest")
+    ):
         if "pro" in bare:
             return _GEMINI_3_PRO_CAP
         return _GEMINI_3_FLASH_CAP
