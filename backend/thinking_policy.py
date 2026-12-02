@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 ThinkingMode = Literal[
     "none", "unknown", "toggle", "effort", "adaptive_effort", "level", "budget"
 ]
-CanonicalLevel = Literal["off", "minimal", "low", "medium", "high", "max", "on"]
+CanonicalLevel = Literal["off", "minimal", "low", "medium", "high", "xhigh", "max", "on"]
 
 CANONICAL_LEVELS: tuple[str, ...] = (
     "off",
@@ -35,6 +35,7 @@ CANONICAL_LEVELS: tuple[str, ...] = (
     "low",
     "medium",
     "high",
+    "xhigh",
     "max",
     "on",
 )
@@ -194,6 +195,14 @@ _GEMINI_3_PRO_CAP = ThinkingCapability(
     temp_when_thinking=None,
 )
 
+_GEMINI_4_CAP = ThinkingCapability(
+    mode="level",
+    levels=("low", "medium", "high", "xhigh"),
+    default_level="medium",
+    temp_when_off=None,
+    temp_when_thinking=None,
+)
+
 _GEMINI_25_FLASH_CAP = ThinkingCapability(
     mode="budget",
     levels=("off", "low", "medium", "high"),
@@ -335,8 +344,10 @@ def _resolve_anthropic_capability(bare: str) -> ThinkingCapability:
 
 def _resolve_gemini_capability(bare: str) -> ThinkingCapability:
     if bare.startswith(
-        ("gemini-3", "gemini-4", "gemini-flash-latest", "gemini-pro-latest")
+        ("gemini-4", "gemini-flash-latest", "gemini-pro-latest")
     ):
+        return _GEMINI_4_CAP
+    if bare.startswith("gemini-3"):
         if "pro" in bare:
             return _GEMINI_3_PRO_CAP
         return _GEMINI_3_FLASH_CAP

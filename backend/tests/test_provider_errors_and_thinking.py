@@ -46,12 +46,43 @@ def test_friendly_provider_error_maps_not_found_overloaded_context_and_auth():
 
 
 def test_gemini_4_thinking_capabilities():
+    from backend.thinking_policy import build_litellm_thinking_params
+
     for model in ("gemini-4-neon", "gemini-4-hydrogen", "gemini-flash-latest"):
         cap = resolve_thinking_capability(model)
         assert cap.supports_reasoning is True
         assert cap.mode == "level"
-        assert "medium" in cap.levels
+        assert cap.levels == ("low", "medium", "high", "xhigh")
+
+        translated = build_litellm_thinking_params(model, "xhigh")
+        assert translated.model_kwargs == {"reasoning_effort": "xhigh"}
 
     pro_cap = resolve_thinking_capability("gemini-pro-latest")
     assert pro_cap.supports_reasoning is True
     assert pro_cap.mode == "level"
+    assert pro_cap.levels == ("low", "medium", "high", "xhigh")
+
+
+def test_extract_messages_restores_persisted_error_on_reload():
+    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+
+    from backend.routes.chat import _extract_messages_from_state
+
+    raw = [
+        HumanMessage(content="do a summary of the book"),
+        AIMessage(
+            content="",
+            tool_calls=[{"id": "call_1", "name": "mcp_query_graph", "args": {}}],
+        ),
+        ToolMessage(content="chunk", tool_call_id="call_1"),
+    ]
+    extracted = _extract_messages_from_state(
+        raw,
+        activity_history=[[{"name": "Checked your corpus", "status": "error"}]],
+        error_history=["Rate limit or quota reached (429 / RPM)."],
+    )
+    assistants = [m for m in extracted if m["role"] == "assistant"]
+    assert len(assistants) == 1
+    assert assistants[0]["is_error"] is True
+    assert assistants[0]["content"].startswith("Error: Rate limit or quota reached")
+    assert len(assistants[0]["activity"]) == 1

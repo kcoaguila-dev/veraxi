@@ -47,6 +47,7 @@ class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
 
   static String _displayLabel(String level) {
     if (level.isEmpty) return level;
+    if (level == 'xhigh') return 'Extra High';
     return level[0].toUpperCase() + level.substring(1);
   }
 
@@ -62,6 +63,8 @@ class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
         return 'Balanced';
       case 'high':
         return 'Deep analysis';
+      case 'xhigh':
+        return 'Maximum depth';
       case 'max':
         return 'Exhaustive';
       case 'on':

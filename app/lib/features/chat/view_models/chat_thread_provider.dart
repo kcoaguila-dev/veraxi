@@ -121,10 +121,12 @@ class ChatThreadViewModel extends Notifier<ChatThreadState> {
                   toolEvents: toolEvents,
                 ),
               ];
+        final content = m['content'] as String;
         return ChatMessage(
           id: m['id'] as String?,
           role: m['role'] as String,
-          content: m['content'] as String,
+          content: content,
+          isError: m['is_error'] == true || content.startsWith('Error:'),
           feedback: m['feedback'] as int? ?? 0,
           modelName: m['model_name'] as String?,
           toolEvents: toolEvents,
