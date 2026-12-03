@@ -1263,6 +1263,29 @@ def route_evaluation(state: AgentState) -> str:
     return "web_search"
 
 
+def _format_crag_web_results(results: list[dict[str, Any]]) -> str:
+    """Format top CRAG web search hits with title and URL for inline citation."""
+    web_context: list[str] = []
+    for i, res in enumerate(results[:10], 1):
+        title = str(res.get("title") or "").strip()
+        url = str(res.get("url") or "").strip()
+        content = str(res.get("content") or "").strip()
+        label = f"{title} ({url})" if title and url else (title or url)
+        header = f"[Web Result {i} — {label}]" if label else f"[Web Result {i}]"
+        web_context.append(f"{header}: {content}")
+    return "\n".join(web_context)
+
+
+def _build_crag_grounding_prompt(context_str: str) -> str:
+    """Build the CRAG fallback grounding prompt with inline citation instructions."""
+    return (
+        f"Web Search Fallback Context:\n{context_str}\n\n"
+        "Please provide your final answer based strictly on the above context, "
+        "and cite supporting claims inline as standard markdown links using the "
+        "source title and exact URL (e.g. [Reuters](https://...))."
+    )
+
+
 async def web_search_fallback(state: AgentState):
     """Fallback node that triggers SearXNG if the database context is insufficient."""
     logger.info("CRAG: Triggering Web Search Fallback via SearXNG...")
@@ -1302,21 +1325,12 @@ async def web_search_fallback(state: AgentState):
         data = await loop.run_in_executor(None, _do_search)
 
         results = data.get("results", [])
-        web_context = []
-        for i, res in enumerate(results[:10], 1):  # Top 10 hits
-            web_context.append(
-                f"[Web Result {i} ({res.get('url')})]: {res.get('content')}"
-            )
-
-        context_str = "\n".join(web_context)
+        context_str = _format_crag_web_results(results)
         if not context_str:
             context_str = "No web search results found."
 
         grounding_message = HumanMessage(
-            content=(
-                f"Web Search Fallback Context:\n{context_str}\n\n"
-                f"Please provide your final answer based strictly on the above context."
-            )
+            content=_build_crag_grounding_prompt(context_str)
         )
         return {"messages": [grounding_message], "retrieved_context": context_str}
     except Exception as e:

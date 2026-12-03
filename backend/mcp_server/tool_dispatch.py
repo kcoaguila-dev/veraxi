@@ -1615,6 +1615,10 @@ def _build_context_string(merged_results: list[Any]) -> str:
         source_info = " and ".join(raw_sources) if isinstance(raw_sources, list) else str(raw_sources)
         meta_tags = [f"from {source_info}"]
         if isinstance(res.payload, dict):
+            if res.payload.get("title"):
+                meta_tags.append(f"title: {res.payload['title']}")
+            if res.payload.get("url"):
+                meta_tags.append(f"url: {res.payload['url']}")
             doc_source = res.payload.get("source") or res.payload.get("relation_source")
             if doc_source and doc_source != "unknown":
                 meta_tags.append(f"source: {doc_source}")
