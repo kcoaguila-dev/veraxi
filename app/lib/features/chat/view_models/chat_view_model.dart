@@ -723,9 +723,10 @@ class ChatViewModel extends StateNotifier<ChatState> {
     final threadId = state.threadId;
     if (threadId == null) return;
 
+    final nowEpoch = DateTime.now().millisecondsSinceEpoch / 1000.0;
     final updatedThreads = state.pastThreads.map((thread) {
       if (thread['thread_id'] == threadId) {
-        return {...thread, 'title': title};
+        return {...thread, 'title': title, 'updated_at': nowEpoch};
       }
       return thread;
     }).toList();
@@ -736,7 +737,11 @@ class ChatViewModel extends StateNotifier<ChatState> {
       pastThreads: threadExists
           ? updatedThreads
           : [
-              {'thread_id': threadId, 'title': title},
+              {
+                'thread_id': threadId,
+                'title': title,
+                'updated_at': nowEpoch,
+              },
               ...state.pastThreads,
             ],
     );

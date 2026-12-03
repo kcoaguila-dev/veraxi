@@ -646,6 +646,16 @@ def test_build_thread_list_includes_code_meta():
     assert by_id["t2"]["selected_sources"] == {}
 
 
+def test_build_thread_list_exposes_updated_at():
+    threads = {b"t1", b"t2"}
+    titles = {b"t1": b"Recent", b"t2": b"Legacy"}
+    timestamps = {b"t1": b"1733200000.5"}
+    result = _build_thread_list(threads, titles, set(), set(), {}, timestamps)
+    assert [t["thread_id"] for t in result] == ["t1", "t2"]
+    assert result[0]["updated_at"] == 1733200000.5
+    assert result[1]["updated_at"] is None
+
+
 @pytest.mark.asyncio
 async def test_chat_code_mode_persists_code_meta_and_threads_filter(
     stateful_redis,

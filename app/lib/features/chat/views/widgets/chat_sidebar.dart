@@ -11,58 +11,17 @@ import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
 import 'package:veraxi_app/core/providers/model_selection_provider.dart';
 import 'package:veraxi_app/core/providers/project_view_model.dart';
 import 'package:veraxi_app/core/providers/workspace_mode_provider.dart';
-import 'package:veraxi_app/features/chat/views/widgets/chat_message_list_item.dart';
 import 'package:veraxi_app/features/chat/views/widgets/connect_repo_dialog.dart';
 import 'package:veraxi_app/features/chat/views/widgets/pinned_models_widget.dart';
 
 import 'package:veraxi_app/core/widgets/profile_menu_button.dart';
-
-/// A consecutive sequence of sidebar threads sharing the same title and pin state.
-class SidebarThreadGroup {
-  final String groupKey;
-  final String title;
-  final List<Map<String, dynamic>> threads;
-
-  const SidebarThreadGroup({
-    required this.groupKey,
-    required this.title,
-    required this.threads,
-  });
-}
+import 'package:veraxi_app/core/utils/thread_time.dart';
 
 /// Resolves the display title for a sidebar thread entry.
 String resolveSidebarThreadTitle(Map<String, dynamic> threadData) {
   final threadId = threadData['thread_id'] as String? ?? '';
   return threadData['title'] as String? ??
       (threadId.length > 8 ? '${threadId.substring(0, 8)}...' : threadId);
-}
-
-/// Groups consecutive sidebar threads that share the exact same resolved title
-/// and pinned status without altering thread order or injecting suffixes.
-List<SidebarThreadGroup> groupConsecutiveSidebarThreads(
-  List<Map<String, dynamic>> threads,
-) {
-  final groups = <SidebarThreadGroup>[];
-  for (final thread in threads) {
-    final title = resolveSidebarThreadTitle(thread);
-    final isPinned = thread['is_pinned'] == true;
-    if (groups.isNotEmpty &&
-        groups.last.title == title &&
-        (groups.last.threads.first['is_pinned'] == true) == isPinned) {
-      groups.last.threads.add(thread);
-    } else {
-      final threadId =
-          thread['thread_id'] as String? ?? 'group_${groups.length}';
-      groups.add(
-        SidebarThreadGroup(
-          groupKey: threadId,
-          title: title,
-          threads: [thread],
-        ),
-      );
-    }
-  }
-  return groups;
 }
 
 class ChatSidebar extends ConsumerStatefulWidget {
@@ -84,7 +43,6 @@ class ChatSidebar extends ConsumerStatefulWidget {
 class _ChatSidebarState extends ConsumerState<ChatSidebar> {
   bool _chatsExpanded = true;
   bool _codeProjectsFilterActive = false;
-  final Set<String> _expandedDuplicateGroups = {};
 
   static const String _sidebarToggleSvg = '''
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -547,47 +505,42 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
     );
   }
 
-  Widget _buildThreadGroup(
-    BuildContext context,
-    SidebarThreadGroup group,
-    ChatState state,
-    ChatViewModel viewModel,
-  ) {
-    if (group.threads.length == 1) {
-      return _buildThreadRow(context, group.threads.first, state, viewModel);
-    }
-    final hasSelectedChild = group.threads
-        .skip(1)
-        .any((t) => (t['thread_id'] as String? ?? '') == state.threadId);
-    final isExpanded =
-        _expandedDuplicateGroups.contains(group.groupKey) || hasSelectedChild;
+  Widget _buildTimeBucketHeader(BuildContext context, String label,
+      {bool topPadding = true}) {
+    final ext = Theme.of(context).extension<AppThemeExtension>()!;
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 8,
+        right: 8,
+        top: topPadding ? 12 : 2,
+        bottom: 4,
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: ext.textTertiary,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.3,
+        ),
+      ),
+    );
+  }
 
+  Widget _buildThreadTimeGroup(
+    BuildContext context,
+    ThreadTimeGroup group,
+    ChatState state,
+    ChatViewModel viewModel, {
+    required bool isFirst,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _buildThreadRow(
-          context,
-          group.threads.first,
-          state,
-          viewModel,
-          duplicateCount: group.threads.length,
-          isGroupExpanded: isExpanded,
-          groupKey: group.groupKey,
-          onToggleGroup: () => setState(() {
-            if (_expandedDuplicateGroups.contains(group.groupKey)) {
-              _expandedDuplicateGroups.remove(group.groupKey);
-            } else {
-              _expandedDuplicateGroups.add(group.groupKey);
-            }
-          }),
-        ),
-        if (isExpanded)
-          for (final childThread in group.threads.skip(1))
-            Padding(
-              padding: const EdgeInsets.only(left: 12),
-              child: _buildThreadRow(context, childThread, state, viewModel),
-            ),
+        _buildTimeBucketHeader(context, group.label, topPadding: !isFirst),
+        for (final thread in group.threads)
+          _buildThreadRow(context, thread, state, viewModel),
       ],
     );
   }
@@ -596,19 +549,16 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
     BuildContext context,
     Map<String, dynamic> threadData,
     ChatState state,
-    ChatViewModel viewModel, {
-    int? duplicateCount,
-    bool isGroupExpanded = false,
-    String? groupKey,
-    VoidCallback? onToggleGroup,
-  }) {
+    ChatViewModel viewModel,
+  ) {
     final threadId = threadData['thread_id'] as String? ?? '';
     final title = resolveSidebarThreadTitle(threadData);
     final isPinned = threadData['is_pinned'] == true;
     final isSelected = state.threadId == threadId;
+    final activityTime = parseThreadActivityTime(threadData);
     var isHovered = false;
 
-    return StatefulBuilder(
+    final row = StatefulBuilder(
       builder: (context, setRowState) {
         final ext = Theme.of(context).extension<AppThemeExtension>()!;
         return MouseRegion(
@@ -656,33 +606,6 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (duplicateCount != null && duplicateCount > 1) ...[
-                    const SizedBox(width: 4),
-                    Tooltip(
-                      message: isGroupExpanded
-                          ? 'Collapse duplicate threads'
-                          : 'Show $duplicateCount threads',
-                      child: GestureDetector(
-                        key: Key('duplicate-group-toggle-$groupKey'),
-                        onTap: onToggleGroup,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF262626),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '×$duplicateCount',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF9E9E9E),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
                   Visibility(
                     visible: !widget.isMobile && (isHovered || isSelected),
                     maintainSize: true,
@@ -724,6 +647,13 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
           ),
         );
       },
+    );
+
+    if (activityTime == null) return row;
+    return Tooltip(
+      message: formatAbsoluteThreadTime(activityTime),
+      waitDuration: const Duration(milliseconds: 500),
+      child: row,
     );
   }
 
@@ -1247,6 +1177,23 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
               style: TextStyle(color: Color(0xFF71717A), fontSize: 11.5),
             ),
           )
+        else if (threads.length > 8)
+          for (final entry
+              in groupThreadsByTime(threads).asMap().entries) ...[
+            _buildTimeBucketHeader(
+              context,
+              entry.value.label,
+              topPadding: entry.key > 0,
+            ),
+            for (final thread in entry.value.threads)
+              _buildCodeConversationRow(
+                context: context,
+                thread: thread,
+                isSelected: selectedThreadId != null &&
+                    selectedThreadId == thread['thread_id'],
+                onTap: () => _selectCodeConversation(context, thread, viewModel),
+              ),
+          ]
         else
           for (final thread in threads)
             _buildCodeConversationRow(
@@ -1254,21 +1201,26 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
               thread: thread,
               isSelected: selectedThreadId != null &&
                   selectedThreadId == thread['thread_id'],
-              onTap: () {
-                final threadId = thread['thread_id'] as String?;
-                if (threadId == null || threadId.isEmpty) return;
-                ref.read(selectedIndexedRepoProvider.notifier).state = null;
-                ref.read(codeSubViewProvider.notifier).state =
-                    CodeSubView.codeChat;
-                viewModel.selectThread(threadId);
-                _goSafe(context, '/chat');
-                if (widget.isMobile) {
-                  Navigator.of(context).pop();
-                }
-              },
+              onTap: () => _selectCodeConversation(context, thread, viewModel),
             ),
       ],
     );
+  }
+
+  void _selectCodeConversation(
+    BuildContext context,
+    Map<String, dynamic> thread,
+    ChatViewModel viewModel,
+  ) {
+    final threadId = thread['thread_id'] as String?;
+    if (threadId == null || threadId.isEmpty) return;
+    ref.read(selectedIndexedRepoProvider.notifier).state = null;
+    ref.read(codeSubViewProvider.notifier).state = CodeSubView.codeChat;
+    viewModel.selectThread(threadId);
+    _goSafe(context, '/chat');
+    if (widget.isMobile) {
+      Navigator.of(context).pop();
+    }
   }
 
   Widget _buildCodeConversationRow({
@@ -1279,8 +1231,9 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
   }) {
     final title = (thread['title'] as String?)?.trim();
     final label = (title == null || title.isEmpty) ? 'New conversation' : title;
-    final age = _formatThreadAge(thread['updated_at'] ?? thread['created_at']);
-    return InkWell(
+    final age = compactThreadAge(thread);
+    final activityTime = parseThreadActivityTime(thread);
+    final row = InkWell(
       borderRadius: BorderRadius.circular(6),
       onTap: onTap,
       child: Container(
@@ -1320,17 +1273,12 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
         ),
       ),
     );
-  }
-
-  String _formatThreadAge(dynamic rawTimestamp) {
-    if (rawTimestamp is! String || rawTimestamp.isEmpty) return '';
-    final parsed = DateTime.tryParse(rawTimestamp);
-    if (parsed == null) return '';
-    final diff = DateTime.now().difference(parsed.toLocal());
-    if (diff.inMinutes < 1) return 'now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-    if (diff.inHours < 24) return '${diff.inHours}h';
-    return '${diff.inDays}d';
+    if (activityTime == null) return row;
+    return Tooltip(
+      message: formatAbsoluteThreadTime(activityTime),
+      waitDuration: const Duration(milliseconds: 500),
+      child: row,
+    );
   }
 
   Widget _buildIngestionQueueSidebarSection(List<IngestionQueueItem> queue) {
@@ -1754,17 +1702,16 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                                       }
 
                                       final groups =
-                                          groupConsecutiveSidebarThreads(
-                                        timelineChats,
-                                      );
+                                          groupThreadsByTime(timelineChats);
                                       return ListView.builder(
                                         itemCount: groups.length,
                                         itemBuilder: (context, index) =>
-                                            _buildThreadGroup(
+                                            _buildThreadTimeGroup(
                                           context,
                                           groups[index],
                                           state,
                                           viewModel,
+                                          isFirst: index == 0,
                                         ),
                                       );
                                     },
@@ -1803,39 +1750,6 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
       ),
     );
   }
-}
-
-/// Parses a Code thread's activity time from the thread list entry.
-/// The list payload has carried several key spellings over time
-/// (`updated_at`, `timestamp`, `created_at`), as ISO strings or epoch
-/// numbers; anything unrecognised yields null and the row simply
-/// shows no time label rather than a fabricated one.
-DateTime? parseCodeThreadTime(Map<String, dynamic> thread) {
-  for (final key in ['updated_at', 'timestamp', 'created_at', '_timestamp']) {
-    final raw = thread[key];
-    if (raw is num && raw > 0) {
-      final ms = raw > 1e12 ? raw.toInt() : (raw * 1000).toInt();
-      return DateTime.fromMillisecondsSinceEpoch(ms);
-    }
-    if (raw is String && raw.isNotEmpty) {
-      final epoch = num.tryParse(raw);
-      if (epoch != null && epoch > 0) {
-        final ms = epoch > 1e12 ? epoch.toInt() : (epoch * 1000).toInt();
-        return DateTime.fromMillisecondsSinceEpoch(ms);
-      }
-      final parsed = DateTime.tryParse(raw);
-      if (parsed != null) return parsed;
-    }
-  }
-  return null;
-}
-
-/// Compact relative label (`2m`, `1h`, `1d`) for a Code thread row,
-/// reusing [formatRelativeTimestamp] without its ` ago` suffix.
-String codeThreadTimeLabel(Map<String, dynamic> thread) {
-  final time = parseCodeThreadTime(thread);
-  if (time == null) return '';
-  return formatRelativeTimestamp(time).replaceAll(' ago', '');
 }
 
 /// Collapsible repo group in the Code Mode rail (§3.2): a folder row
@@ -1883,8 +1797,9 @@ class _RepoGroupRowState extends State<_RepoGroupRow> {
   Widget _buildThreadRow(Map<String, dynamic> thread) {
     final threadId = thread['thread_id'] as String? ?? '';
     final isSelected = widget.selectedThreadId == threadId;
-    final timeLabel = codeThreadTimeLabel(thread);
-    return InkWell(
+    final timeLabel = compactThreadAge(thread);
+    final activityTime = parseThreadActivityTime(thread);
+    final row = InkWell(
       borderRadius: BorderRadius.circular(6),
       onTap: () => widget.onSelectThread(threadId),
       child: Container(
@@ -1921,6 +1836,12 @@ class _RepoGroupRowState extends State<_RepoGroupRow> {
           ],
         ),
       ),
+    );
+    if (activityTime == null) return row;
+    return Tooltip(
+      message: formatAbsoluteThreadTime(activityTime),
+      waitDuration: const Duration(milliseconds: 500),
+      child: row,
     );
   }
 

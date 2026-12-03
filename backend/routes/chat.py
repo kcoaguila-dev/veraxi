@@ -1129,12 +1129,10 @@ def _build_thread_list(
                 "repo_key": meta["repo_key"],
                 "branch": meta["branch"],
                 "selected_sources": meta["selected_sources"],
-                "_timestamp": ts,
+                "updated_at": ts if ts > 0 else None,
             }
         )
-    thread_list.sort(key=lambda x: x["_timestamp"], reverse=True)
-    for t in thread_list:
-        del t["_timestamp"]
+    thread_list.sort(key=lambda x: x["updated_at"] or 0.0, reverse=True)
     return thread_list
 
 

@@ -6,10 +6,10 @@
           below ChatInput when messages is empty ('Trace multi-hop connections
           in Knowledge Graph', 'Analyze symbol blast radius with Code X-Ray',
           'Search live web & corpus with inline citations').
-       2. Sidebar consecutive duplicate collapsing (ChatSidebar in
-          chat_sidebar.dart): consecutive threads sharing the same resolved
-          title collapse into a primary row with an expandable ×N count pill
-          (Key('duplicate-group-toggle-<groupKey>')), and pinned threads
+       2. Sidebar time-grouped history (ChatSidebar in chat_sidebar.dart):
+          threads are grouped under Pinned / Today / Yesterday / Previous 7 days /
+          Previous 30 days / Month Year / Older headers (see also
+          sidebar_time_grouped_history.svg), and pinned threads
           (is_pinned == true) display a subtle 12px push_pin indicator. -->
   <defs>
     <style>
