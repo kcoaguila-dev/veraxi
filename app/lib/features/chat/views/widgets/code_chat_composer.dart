@@ -632,7 +632,6 @@ class _CodeChatComposerState extends ConsumerState<CodeChatComposer> {
           ThinkingLevelSelector(
             selectedModel: modelSelection.selectedModel,
             openUpward: true,
-            backgroundColor: ext.cardBackground,
             onChanged: (level) {
               final title = level[0].toUpperCase() + level.substring(1);
               if (CodeThinkingLevelNotifier.levels.contains(title)) {
