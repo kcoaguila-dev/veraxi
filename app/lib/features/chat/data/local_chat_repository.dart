@@ -59,6 +59,9 @@ class LocalChatRepository implements IChatRepository {
               'repo_key': t.repoKey,
               'branch': t.branch,
               'selected_sources': _decodeSelectedSources(t.selectedSources),
+              'updated_at': t.timestamp?.millisecondsSinceEpoch != null
+                  ? t.timestamp!.millisecondsSinceEpoch / 1000.0
+                  : null,
             })
         .toList();
   }

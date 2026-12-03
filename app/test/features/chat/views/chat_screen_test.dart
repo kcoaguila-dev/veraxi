@@ -26,9 +26,11 @@ void main() {
 
   Future<MockChatViewModel> pumpChatScreen(
     WidgetTester tester,
-    ChatState initialState,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 800);
+    ChatState initialState, {
+    ChatState? codeState,
+    Size size = const Size(1200, 800),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
@@ -36,7 +38,8 @@ void main() {
     });
 
     final viewModel = MockChatViewModel(initialState);
-    final codeViewModel = MockChatViewModel(ChatState(messages: []));
+    final codeViewModel =
+        MockChatViewModel(codeState ?? ChatState(messages: []));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -174,30 +177,74 @@ void main() {
   });
 
   testWidgets(
-      'ChatSidebar collapses consecutive duplicate titles and expands on tap',
+      'ChatSidebar groups threads by time bucket without duplicate-count badges',
       (WidgetTester tester) async {
+    final now = DateTime.now();
+    final todayEpoch = now.millisecondsSinceEpoch / 1000.0;
+    final yesterdayEpoch =
+        now.subtract(const Duration(days: 1)).millisecondsSinceEpoch / 1000.0;
+
     await pumpChatScreen(
       tester,
       ChatState(
         pastThreads: [
-          {'thread_id': 't1', 'title': 'Greeting Exchange'},
-          {'thread_id': 't2', 'title': 'Greeting Exchange'},
-          {'thread_id': 't3', 'title': 'Greeting Exchange'},
-          {'thread_id': 't4', 'title': 'Other Thread'},
+          {
+            'thread_id': 't1',
+            'title': 'Greeting Exchange',
+            'updated_at': todayEpoch,
+          },
+          {
+            'thread_id': 't2',
+            'title': 'Greeting Exchange',
+            'updated_at': todayEpoch - 60,
+          },
+          {
+            'thread_id': 't3',
+            'title': 'Yesterday Thread',
+            'updated_at': yesterdayEpoch,
+          },
         ],
         messages: [],
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Greeting Exchange'), findsOneWidget);
-    expect(find.text('×3'), findsOneWidget);
-    expect(find.text('Other Thread'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.text('Greeting Exchange'), findsNWidgets(2));
+    expect(find.text('Yesterday Thread'), findsOneWidget);
+    expect(find.text('×2'), findsNothing);
+  });
 
-    await tester.tap(find.byKey(const Key('duplicate-group-toggle-t1')));
+  testWidgets('Code mode sidebar renders compact relative age for threads',
+      (WidgetTester tester) async {
+    final twoDaysAgoEpoch = DateTime.now()
+            .subtract(const Duration(days: 2))
+            .millisecondsSinceEpoch /
+        1000.0;
+
+    await pumpChatScreen(
+      tester,
+      ChatState(pastThreads: [], messages: []),
+      codeState: ChatState(
+        pastThreads: [
+          {
+            'thread_id': 'c1',
+            'title': 'Short Greeting',
+            'workspace_mode': 'code',
+            'updated_at': twoDaysAgoEpoch,
+          },
+        ],
+        messages: [],
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('Greeting Exchange'), findsNWidgets(3));
+    await tester.tap(find.text('Code'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Short Greeting'), findsOneWidget);
+    expect(find.text('2d'), findsOneWidget);
   });
 }
 
