@@ -19,6 +19,7 @@ import 'package:veraxi_app/features/chat/views/widgets/acp_runtime_pill.dart';
 import 'package:veraxi_app/features/chat/views/widgets/chat_input.dart';
 import 'package:veraxi_app/features/chat/views/widgets/code_sources_popover.dart';
 import 'package:veraxi_app/features/chat/views/widgets/composer_context_bar.dart';
+import 'package:veraxi_app/features/chat/views/widgets/mid_thread_model_switch_notice.dart';
 
 /// The active autocomplete trigger in the Code composer draft: the
 /// sigil (`@`, `$`, `/`), the partial token after it, and the offset
@@ -612,8 +613,18 @@ class _CodeChatComposerState extends ConsumerState<CodeChatComposer> {
           selectedModel: modelSelection.selectedModel,
           pinnedModels: modelSelection.pinnedModels.toList(),
           openUpward: true,
-          onModelSelected: (model) =>
-              ref.read(modelSelectionProvider.notifier).selectModel(model),
+          onModelSelected: (model) {
+            final previousModel = modelSelection.selectedModel;
+            ref.read(modelSelectionProvider.notifier).selectModel(model);
+            maybeWarnMidThreadModelSwitch(
+              context: context,
+              mounted: mounted,
+              previousModel: previousModel,
+              nextModel: model,
+              usageSummary: widget.usageSummary,
+              onCompact: widget.onCompactPressed,
+            );
+          },
           onModelPinned: (model) =>
               ref.read(modelSelectionProvider.notifier).pinModel(model),
           onModelUnpinned: (model) =>

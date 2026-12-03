@@ -14,6 +14,7 @@ import 'package:veraxi_app/features/chat/view_models/code_chat_view_model.dart';
 import 'package:veraxi_app/features/chat/view_models/token_usage.dart';
 import 'package:veraxi_app/features/chat/views/widgets/token_usage_ring.dart';
 import 'package:veraxi_app/features/chat/views/widgets/compaction_sheet.dart';
+import 'package:veraxi_app/features/chat/views/widgets/mid_thread_model_switch_notice.dart';
 import 'package:veraxi_app/features/chat/views/widgets/acp_permission_banner.dart';
 import 'package:veraxi_app/features/chat/views/widgets/chat_input.dart';
 import 'package:veraxi_app/features/chat/views/widgets/code_sources_popover.dart';
@@ -316,33 +317,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _maybeWarnMidThreadModelSwitch(String previousModel, String nextModel) {
-    if (!mounted ||
-        previousModel == nextModel ||
-        previousModel == 'Select a model' ||
-        nextModel == 'Select a model') {
-      return;
-    }
-    final summary =
-        summarizeTokenUsage(ref.read(chatViewModelProvider).messages);
-    if (summary == null) return;
-    final isLargeThread = (summary.contextTokens ?? 0) >= 20000 ||
-        (summary.contextFraction ?? 0) >= 0.5;
-    if (!isLargeThread) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text(
-          'Switched model mid-thread — prompt cache will cold-start on the next turn.',
-        ),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 7),
-        action: SnackBarAction(
-          label: 'Compact',
-          onPressed: () {
-            if (!mounted) return;
-            _openCompaction(context, ref.read(chatViewModelProvider.notifier));
-          },
-        ),
-      ),
+    maybeWarnMidThreadModelSwitch(
+      context: context,
+      mounted: mounted,
+      previousModel: previousModel,
+      nextModel: nextModel,
+      usageSummary:
+          summarizeTokenUsage(ref.read(chatViewModelProvider).messages),
+      onCompact: () {
+        if (!mounted) return;
+        _openCompaction(context, ref.read(chatViewModelProvider.notifier));
+      },
     );
   }
 

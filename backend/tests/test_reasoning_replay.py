@@ -324,3 +324,53 @@ async def test_after_tool_synthesis_recovers_from_tool_choice_none_bad_request(
 
     assert result["messages"][0].content == "Recovered answer."
     assert plain_llm.ainvoke.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_serializer_strips_cross_provider_thinking_blocks():
+    sent = await _captured_messages(
+        [
+            HumanMessage(content="Hello"),
+            AIMessage(
+                content=[
+                    {"type": "thinking", "thinking": "anthropic trace", "signature": "sig"},
+                    {"type": "redacted_thinking", "data": "abc"},
+                    {"type": "text", "text": "Visible answer"},
+                ],
+                additional_kwargs={
+                    "reasoning_content": "deepseek trace",
+                    "thinking_blocks": [{"type": "thinking", "thinking": "x"}],
+                    "reasoning": "openrouter trace",
+                    "provider_specific_fields": {"thought_signature": "gem"},
+                },
+            ),
+        ]
+    )
+    assert len(sent) == 2
+    for key in (
+        "reasoning_content",
+        "thinking_blocks",
+        "reasoning",
+        "provider_specific_fields",
+    ):
+        assert key not in sent[1]
+    assert sent[1]["content"] == [{"type": "text", "text": "Visible answer"}]
+
+
+@pytest.mark.asyncio
+async def test_sanitize_messages_strips_all_thinking_only_content():
+    from backend.mcp_server.orchestrator import _sanitize_messages_for_provider
+
+    sanitized = _sanitize_messages_for_provider(
+        [
+            AIMessage(
+                content=[{"type": "reasoning", "text": "only reasoning"}],
+                additional_kwargs={
+                    "thinking_blocks": [{"type": "thinking", "thinking": "x"}],
+                    "provider_specific_fields": {"thought_signature": "gem"},
+                },
+            )
+        ]
+    )
+    assert sanitized[0].content == ""
+    assert sanitized[0].additional_kwargs == {}
