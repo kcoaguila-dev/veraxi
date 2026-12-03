@@ -42,13 +42,38 @@ logger = logging.getLogger(__name__)
 _request_model: ContextVar[str | None] = ContextVar("_request_model", default=None)
 
 
+_PROVIDER_REASONING_KEYS = (
+    "reasoning_content",
+    "thinking_blocks",
+    "reasoning",
+    "provider_specific_fields",
+)
+_THINKING_CONTENT_TYPES = frozenset({"thinking", "redacted_thinking", "reasoning"})
+
+
+def _strip_thinking_content_blocks(content: Any) -> Any:
+    """Drop provider-specific thinking/reasoning blocks from multipart content."""
+    if not isinstance(content, list):
+        return content
+    filtered = [
+        part
+        for part in content
+        if not (isinstance(part, dict) and part.get("type") in _THINKING_CONTENT_TYPES)
+    ]
+    if not filtered and content:
+        return ""
+    return filtered
+
+
 def _sanitize_messages_for_provider(
     messages: Sequence[BaseMessage],
 ) -> list[BaseMessage]:
     sanitized = []
     for message in messages:
         message_copy = copy.deepcopy(message)
-        message_copy.additional_kwargs.pop("reasoning_content", None)
+        for key in _PROVIDER_REASONING_KEYS:
+            message_copy.additional_kwargs.pop(key, None)
+        message_copy.content = _strip_thinking_content_blocks(message_copy.content)
         sanitized.append(message_copy)
     return sanitized
 
@@ -412,7 +437,12 @@ class _ReasoningStrippedChatLiteLLM(ChatLiteLLM):
     ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         message_dicts, params = super()._create_message_dicts(messages, stop)
         for msg_dict in message_dicts:
-            msg_dict.pop("reasoning_content", None)
+            for key in _PROVIDER_REASONING_KEYS:
+                msg_dict.pop(key, None)
+            if "content" in msg_dict:
+                msg_dict["content"] = _strip_thinking_content_blocks(
+                    msg_dict["content"]
+                )
         return message_dicts, params
 
 
