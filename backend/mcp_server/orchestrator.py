@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Sequence
 from contextvars import ContextVar
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated, Any, TypedDict
 
 import litellm
@@ -1268,7 +1268,7 @@ def route_evaluation(state: AgentState) -> str:
 
 def _current_date_system_message() -> SystemMessage:
     """Inject today's UTC date so the model does not treat old hits as recent."""
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
     return SystemMessage(
         content=(
             f"Current date: {today} (UTC). When the user asks for recent or "

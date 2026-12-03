@@ -8,7 +8,7 @@ to improve engine retrieval veracity and avoid search-engine bot/spam rate limit
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import logging
 import re
 
@@ -102,5 +102,5 @@ def inject_temporal_context(query: str, *, now: datetime | None = None) -> str:
         return ""
     if _EXPLICIT_YEAR_RE.search(trimmed) or not _RECENCY_HINT_RE.search(trimmed):
         return trimmed
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(UTC)
     return f"{trimmed} {current.year}"

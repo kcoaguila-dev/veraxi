@@ -43,9 +43,9 @@ def test_optimize_search_query():
 
 
 def test_inject_temporal_context_adds_year_for_recency_queries():
-    from datetime import datetime, timezone
+    from datetime import UTC, datetime
 
-    now = datetime(2026, 12, 3, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 3, tzinfo=UTC)
     assert inject_temporal_context("any recnet nvidia news?", now=now) == (
         "any recnet nvidia news? 2026"
     )
