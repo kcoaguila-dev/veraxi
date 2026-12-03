@@ -177,12 +177,13 @@ void main() {
   });
 
   testWidgets(
-      'ChatSidebar groups threads by time bucket without duplicate-count badges',
+      'ChatSidebar renders compact relative age on each row without group headers',
       (WidgetTester tester) async {
     final now = DateTime.now();
-    final todayEpoch = now.millisecondsSinceEpoch / 1000.0;
-    final yesterdayEpoch =
-        now.subtract(const Duration(days: 1)).millisecondsSinceEpoch / 1000.0;
+    final threeHoursAgoEpoch =
+        now.subtract(const Duration(hours: 3)).millisecondsSinceEpoch / 1000.0;
+    final twoDaysAgoEpoch =
+        now.subtract(const Duration(days: 2)).millisecondsSinceEpoch / 1000.0;
 
     await pumpChatScreen(
       tester,
@@ -191,17 +192,12 @@ void main() {
           {
             'thread_id': 't1',
             'title': 'Greeting Exchange',
-            'updated_at': todayEpoch,
+            'updated_at': threeHoursAgoEpoch,
           },
           {
             'thread_id': 't2',
             'title': 'Greeting Exchange',
-            'updated_at': todayEpoch - 60,
-          },
-          {
-            'thread_id': 't3',
-            'title': 'Yesterday Thread',
-            'updated_at': yesterdayEpoch,
+            'updated_at': twoDaysAgoEpoch,
           },
         ],
         messages: [],
@@ -209,10 +205,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Today'), findsOneWidget);
-    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.text('Today'), findsNothing);
+    expect(find.text('Older'), findsNothing);
     expect(find.text('Greeting Exchange'), findsNWidgets(2));
-    expect(find.text('Yesterday Thread'), findsOneWidget);
+    expect(find.text('3h'), findsOneWidget);
+    expect(find.text('2d'), findsOneWidget);
     expect(find.text('×2'), findsNothing);
   });
 
