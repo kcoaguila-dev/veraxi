@@ -147,7 +147,8 @@ void main() {
         expect(find.text('Web Search'), findsNothing);
       });
 
-      testWidgets('phone (<600px) opens modal bottom sheet with in-sheet drill-down',
+      testWidgets(
+          'phone (<600px) opens modal bottom sheet with in-sheet drill-down',
           (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
