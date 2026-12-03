@@ -6,11 +6,11 @@
           below ChatInput when messages is empty ('Trace multi-hop connections
           in Knowledge Graph', 'Analyze symbol blast radius with Code X-Ray',
           'Search live web & corpus with inline citations').
-       2. Sidebar time-grouped history (ChatSidebar in chat_sidebar.dart):
-          threads are grouped under Pinned / Today / Yesterday / Previous 7 days /
-          Previous 30 days / Month Year / Older headers (see also
-          sidebar_time_grouped_history.svg), and pinned threads
-          (is_pinned == true) display a subtle 12px push_pin indicator. -->
+       2. Sidebar relative activity ages (ChatSidebar in chat_sidebar.dart):
+          each thread row displays a right-aligned compact age (now, 15m, 3h,
+          2d, 3mo, 1y) matching Code mode (see sidebar_time_grouped_history.svg),
+          and pinned threads (is_pinned == true) display a 12px push_pin
+          indicator. -->
   <defs>
     <style>
       @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap');

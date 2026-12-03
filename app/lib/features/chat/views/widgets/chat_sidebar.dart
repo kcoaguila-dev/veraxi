@@ -505,46 +505,6 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
     );
   }
 
-  Widget _buildTimeBucketHeader(BuildContext context, String label,
-      {bool topPadding = true}) {
-    final ext = Theme.of(context).extension<AppThemeExtension>()!;
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 8,
-        right: 8,
-        top: topPadding ? 12 : 2,
-        bottom: 4,
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: ext.textTertiary,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.3,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildThreadTimeGroup(
-    BuildContext context,
-    ThreadTimeGroup group,
-    ChatState state,
-    ChatViewModel viewModel, {
-    required bool isFirst,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _buildTimeBucketHeader(context, group.label, topPadding: !isFirst),
-        for (final thread in group.threads)
-          _buildThreadRow(context, thread, state, viewModel),
-      ],
-    );
-  }
-
   Widget _buildThreadRow(
     BuildContext context,
     Map<String, dynamic> threadData,
@@ -556,11 +516,13 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
     final isPinned = threadData['is_pinned'] == true;
     final isSelected = state.threadId == threadId;
     final activityTime = parseThreadActivityTime(threadData);
+    final age = activityTime != null ? compactAge(activityTime) : '';
     var isHovered = false;
 
     final row = StatefulBuilder(
       builder: (context, setRowState) {
         final ext = Theme.of(context).extension<AppThemeExtension>()!;
+        final showMenuButton = !widget.isMobile && (isHovered || isSelected);
         return MouseRegion(
           onEnter: (_) => setRowState(() => isHovered = true),
           onExit: (_) => setRowState(() => isHovered = false),
@@ -606,12 +568,8 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Visibility(
-                    visible: !widget.isMobile && (isHovered || isSelected),
-                    maintainSize: true,
-                    maintainAnimation: true,
-                    maintainState: true,
-                    child: Theme(
+                  if (showMenuButton)
+                    Theme(
                       data: Theme.of(context).copyWith(
                         hoverColor: Colors.transparent,
                         splashColor: Colors.transparent,
@@ -639,8 +597,23 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                           ),
                         ),
                       ),
+                    )
+                  else if (age.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      height: 24,
+                      child: Center(
+                        child: Text(
+                          age,
+                          style: const TextStyle(
+                            color: Color(0xFF71717A),
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                  ] else
+                    const SizedBox(width: 24, height: 24),
                 ],
               ),
             ),
@@ -1177,23 +1150,6 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
               style: TextStyle(color: Color(0xFF71717A), fontSize: 11.5),
             ),
           )
-        else if (threads.length > 8)
-          for (final entry in groupThreadsByTime(threads).asMap().entries) ...[
-            _buildTimeBucketHeader(
-              context,
-              entry.value.label,
-              topPadding: entry.key > 0,
-            ),
-            for (final thread in entry.value.threads)
-              _buildCodeConversationRow(
-                context: context,
-                thread: thread,
-                isSelected: selectedThreadId != null &&
-                    selectedThreadId == thread['thread_id'],
-                onTap: () =>
-                    _selectCodeConversation(context, thread, viewModel),
-              ),
-          ]
         else
           for (final thread in threads)
             _buildCodeConversationRow(
@@ -1701,17 +1657,20 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                                         );
                                       }
 
-                                      final groups =
-                                          groupThreadsByTime(timelineChats);
+                                      final orderedChats = [
+                                        ...timelineChats.where(
+                                            (t) => t['is_pinned'] == true),
+                                        ...timelineChats.where(
+                                            (t) => t['is_pinned'] != true),
+                                      ];
                                       return ListView.builder(
-                                        itemCount: groups.length,
+                                        itemCount: orderedChats.length,
                                         itemBuilder: (context, index) =>
-                                            _buildThreadTimeGroup(
+                                            _buildThreadRow(
                                           context,
-                                          groups[index],
+                                          orderedChats[index],
                                           state,
                                           viewModel,
-                                          isFirst: index == 0,
                                         ),
                                       );
                                     },
