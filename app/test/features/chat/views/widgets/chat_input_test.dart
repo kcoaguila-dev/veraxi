@@ -126,6 +126,7 @@ void main() {
       testWidgets(
           'Web & Browser flyout toggles checkmark without showing a composer pill',
           (tester) async {
+        SharedPreferences.setMockInitialValues({});
         await tester.pumpWidget(wrap(ChatInput(
           isLoading: false,
           onSend: (_, {attachments}) {},
@@ -145,11 +146,24 @@ void main() {
 
         expect(find.byIcon(Icons.check), findsWidgets);
         expect(find.text('Web Search'), findsNothing);
+
+        // Simulate page refresh with a fresh ChatInput instance.
+        await tester.pumpWidget(wrap(ChatInput(
+          key: UniqueKey(),
+          isLoading: false,
+          onSend: (_, {attachments}) {},
+        )));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.add));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.check), findsOneWidget);
       });
 
       testWidgets(
           'phone (<600px) opens modal bottom sheet with in-sheet drill-down',
           (tester) async {
+        SharedPreferences.setMockInitialValues({});
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() {
