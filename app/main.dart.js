@@ -50856,7 +50856,7 @@ s=A.b(a.split("\n"),t.s)
 for(r=!1,q=0;q<s.length;++q){p=B.d.C1(s[q])
 if(B.d.a5(p,"```")||B.d.a5(p,"~~~")){r=!r
 continue}if(r)continue
-o=B.d.a5(p,"|")?" ":"\n"
+o=B.d.a5(p,"|")?"\u2028":"\n"
 n=s[q]
 m=$.d6u()
 s[q]=A.bw(n,m,o)}return B.c.aZ(s,"\n")},
