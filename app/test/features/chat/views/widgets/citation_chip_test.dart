@@ -682,4 +682,54 @@ void main() {
       expect(find.text('View in Sources →'), findsNothing);
     });
   });
+
+  group('Fullwidth 【Result N】 citation regression', () {
+    testWidgets(
+        'renders 【Result 1 (from vector); Result 2 (from vector)】** as CitationChip and resolves sources by index',
+        (tester) async {
+      final msg = ChatMessage(
+        role: 'assistant',
+        content:
+            'CEO Jensen Huang appeared at GTC 【Result 1 (from vector); Result 2 (from vector)】**.',
+        toolEvents: [
+          ToolEvent(
+            id: 't-fw',
+            name: 'web_search',
+            isComplete: true,
+            result: [
+              {
+                'title': 'Nvidia GTC Coverage - Reuters',
+                'url': 'https://www.reuters.com/technology/nvidia-gtc',
+                'content': 'Jensen Huang spoke at GTC in Washington.',
+              },
+              {
+                'title': 'Tech Briefing - Bloomberg',
+                'url': 'https://www.bloomberg.com/news/nvidia-gtc',
+                'content': 'Nvidia highlighted industrial AI updates.',
+              },
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(_wrapMarkdown(msg.content, msg));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CitationChip), findsOneWidget);
+      expect(find.textContaining('**'), findsNothing);
+
+      final gesture = await _hoverOver(tester, find.byType(CitationChip));
+      expect(find.text('1/2'), findsOneWidget);
+      expect(find.text('2 sources'), findsOneWidget);
+      expect(find.text('reuters'), findsOneWidget);
+
+      await gesture.moveTo(tester.getCenter(find.byIcon(Icons.chevron_right)));
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2/2'), findsOneWidget);
+      expect(find.text('bloomberg'), findsOneWidget);
+    });
+  });
 }

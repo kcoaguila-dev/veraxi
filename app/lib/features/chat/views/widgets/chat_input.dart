@@ -12,6 +12,7 @@ import 'web_search_dialog.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
+import 'package:veraxi_app/core/widgets/connector_icon.dart';
 import 'package:veraxi_app/features/chat/view_models/auto_compact.dart';
 import 'package:veraxi_app/features/chat/view_models/integration_chips_view_model.dart';
 import 'package:veraxi_app/features/chat/view_models/sandbox_toggle_view_model.dart';
@@ -1266,7 +1267,11 @@ class _ChatInputState extends State<ChatInput> {
             }
 
             return _buildAddContextItem(
-              icon: Icons.grid_view_rounded,
+              icon: Icons.extension_outlined,
+              leading: buildConnectorIcon(
+                item.displayName,
+                color: selected ? const Color(0xFF60A5FA) : ext.iconColor,
+              ),
               label: item.displayName,
               checked: selected,
               closeOnActivate: false,
@@ -1590,8 +1595,14 @@ class _ChatInputState extends State<ChatInput> {
         if (integrationState != null)
           ...integrationState.integrations.map((item) {
             final selected = integrationState.isSelected(item);
+            final ext = Theme.of(context).extension<AppThemeExtension>()!;
             return _buildMobileSheetRow(
-              icon: Icons.grid_view_rounded,
+              icon: Icons.extension_outlined,
+              leading: buildConnectorIcon(
+                item.displayName,
+                color: selected ? const Color(0xFF60A5FA) : ext.iconColor,
+                size: 18,
+              ),
               label: item.displayName,
               checked: selected,
               onTap: () {
@@ -1654,6 +1665,7 @@ class _ChatInputState extends State<ChatInput> {
     required IconData icon,
     required String label,
     required VoidCallback? onTap,
+    Widget? leading,
     bool checked = false,
     bool hasSubmenu = false,
     String? trailingText,
@@ -1668,7 +1680,9 @@ class _ChatInputState extends State<ChatInput> {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           child: Row(
             children: [
-              Icon(icon, color: checked ? activeBlue : ext.iconColor, size: 18),
+              leading ??
+                  Icon(icon,
+                      color: checked ? activeBlue : ext.iconColor, size: 18),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
@@ -1702,6 +1716,7 @@ class _ChatInputState extends State<ChatInput> {
     required IconData icon,
     required String label,
     required VoidCallback? onPressed,
+    Widget? leading,
     String? keycap,
     String? trailingHint,
     bool trailingAccent = false,
@@ -1717,11 +1732,12 @@ class _ChatInputState extends State<ChatInput> {
         width: 210,
         child: Row(
           children: [
-            Icon(
-              icon,
-              color: checked ? activeBlue : ext.iconColor,
-              size: 16,
-            ),
+            leading ??
+                Icon(
+                  icon,
+                  color: checked ? activeBlue : ext.iconColor,
+                  size: 16,
+                ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
