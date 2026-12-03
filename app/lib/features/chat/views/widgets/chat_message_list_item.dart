@@ -1285,7 +1285,7 @@ String sanitizeMarkdownLineBreaks(String markdown) {
       continue;
     }
     if (inFence) continue;
-    final replacement = trimmed.startsWith('|') ? ' ' : '\n';
+    final replacement = trimmed.startsWith('|') ? '\u2028' : '\n';
     lines[i] = lines[i].replaceAll(_htmlBrTagRegex, replacement);
   }
   return lines.join('\n');
