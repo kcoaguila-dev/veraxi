@@ -12,7 +12,6 @@ import 'web_search_dialog.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
-import 'package:veraxi_app/core/widgets/veraxi_switch.dart';
 import 'package:veraxi_app/features/chat/view_models/auto_compact.dart';
 import 'package:veraxi_app/features/chat/view_models/integration_chips_view_model.dart';
 import 'package:veraxi_app/features/chat/view_models/sandbox_toggle_view_model.dart';
@@ -959,9 +958,6 @@ class _ChatInputState extends State<ChatInput> {
                                 Icons.grid_view_outlined,
                                 () => _toggleActive('file_search', true),
                                 badge: 'Vector + Graph'),
-                          if (_webSearchActive)
-                            _buildActiveToolChip('Web Search', Icons.language,
-                                () => _toggleActive('web_search', true)),
                           if (_skillsActive)
                             _buildActiveToolChip(
                                 'Skills',
@@ -980,7 +976,6 @@ class _ChatInputState extends State<ChatInput> {
                                 'Study Mode',
                                 Icons.school_outlined,
                                 () => _toggleActive('study_mode', true)),
-                          const SandboxActiveChip(),
                         ],
                       ),
                     ),
@@ -1068,6 +1063,7 @@ class _ChatInputState extends State<ChatInput> {
 
   Widget _buildAddContextMenu() {
     final ext = Theme.of(context).extension<AppThemeExtension>()!;
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     final menuStyle = MenuStyle(
       backgroundColor: WidgetStatePropertyAll(ext.sidebarBackground),
       elevation: const WidgetStatePropertyAll(10),
@@ -1088,6 +1084,10 @@ class _ChatInputState extends State<ChatInput> {
             onTap: widget.isLoading
                 ? null
                 : () {
+                    if (isMobile) {
+                      _showMobileAddContextSheet();
+                      return;
+                    }
                     if (controller.isOpen) {
                       controller.close();
                     } else {
@@ -1108,25 +1108,24 @@ class _ChatInputState extends State<ChatInput> {
         );
       },
       menuChildren: [
-        _buildAddContextHeader('ADD CONTEXT'),
         _buildAddContextItem(
           icon: Icons.attach_file,
-          label: 'Files',
-          trailingHint: 'Auto',
+          label: 'Add files or photos',
+          trailingHint: '⌘U',
           onPressed: _pickFiles,
         ),
-        const Divider(height: 8),
-        _buildSkillsSubmenu(menuStyle),
-        _buildSandboxAddContextItem(),
-        _buildWebAddContextItem(),
         _buildAddContextItem(
           icon: Icons.description_outlined,
-          label: 'Paste Text',
+          label: 'Paste text',
           trailingHint: 'Snippet',
           onPressed: _showPasteTextDialog,
         ),
         const Divider(height: 8),
+        _buildSkillsSubmenu(menuStyle),
         _buildConnectorsSubmenu(menuStyle),
+        const Divider(height: 8),
+        _buildWebAddContextSubmenu(menuStyle),
+        _buildSandboxAddContextItem(),
       ],
     );
   }
@@ -1142,7 +1141,6 @@ class _ChatInputState extends State<ChatInput> {
   }
 
   Widget _buildSandboxAddContextItem() {
-    final ext = Theme.of(context).extension<AppThemeExtension>()!;
     final sandboxState = _readSandboxState();
     final isActive = sandboxState?.enabled ?? false;
     void toggleSandbox() {
@@ -1154,37 +1152,12 @@ class _ChatInputState extends State<ChatInput> {
       } catch (_) {}
     }
 
-    return MenuItemButton(
+    return _buildAddContextItem(
+      icon: Icons.code_rounded,
+      label: 'Sandbox',
+      checked: isActive,
       closeOnActivate: false,
       onPressed: sandboxState == null ? null : toggleSandbox,
-      child: SizedBox(
-        width: 210,
-        child: Row(
-          children: [
-            Icon(
-              Icons.code_rounded,
-              color: isActive ? const Color(0xFF60A5FA) : ext.iconColor,
-              size: 16,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Sandbox',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            VeraxiSwitch(
-              value: isActive,
-              onChanged: sandboxState == null ? null : (_) => toggleSandbox(),
-              semanticLabel: 'Sandbox',
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1252,20 +1225,12 @@ class _ChatInputState extends State<ChatInput> {
                 ),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: ext.cardBackground,
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(color: ext.borderColorStrong),
-              ),
-              child: Text(
-                r'$',
-                style: TextStyle(
-                  color: ext.textTertiary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
+            Text(
+              r'$',
+              style: TextStyle(
+                color: ext.textTertiary,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -1300,38 +1265,12 @@ class _ChatInputState extends State<ChatInput> {
               setState(() {});
             }
 
-            return MenuItemButton(
+            return _buildAddContextItem(
+              icon: Icons.grid_view_rounded,
+              label: item.displayName,
+              checked: selected,
               closeOnActivate: false,
               onPressed: toggleConnector,
-              child: SizedBox(
-                width: 210,
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.extension_outlined,
-                      color: selected ? const Color(0xFF60A5FA) : ext.iconColor,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        item.displayName,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    VeraxiSwitch(
-                      value: selected,
-                      onChanged: (_) => toggleConnector(),
-                      semanticLabel: item.displayName,
-                    ),
-                  ],
-                ),
-              ),
             );
           }),
         if (integrationState != null) const Divider(height: 8),
@@ -1341,7 +1280,7 @@ class _ChatInputState extends State<ChatInput> {
             width: 210,
             child: Row(
               children: [
-                Icon(Icons.tune, color: ext.iconColor, size: 16),
+                Icon(Icons.more_horiz, color: ext.iconColor, size: 16),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -1364,7 +1303,7 @@ class _ChatInputState extends State<ChatInput> {
         width: 186,
         child: Row(
           children: [
-            Icon(Icons.extension_outlined, color: ext.iconColor, size: 16),
+            Icon(Icons.grid_view_rounded, color: ext.iconColor, size: 16),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -1382,18 +1321,40 @@ class _ChatInputState extends State<ChatInput> {
     );
   }
 
-  Widget _buildWebAddContextItem() {
+  Future<void> _openWebSearchSettings() async {
+    await showDialog(
+      context: context,
+      builder: (_) => const WebSearchDialog(),
+    );
+    _loadToolSettings();
+  }
+
+  Widget _buildWebAddContextSubmenu(MenuStyle menuStyle) {
     final ext = Theme.of(context).extension<AppThemeExtension>()!;
-    return MenuItemButton(
-      closeOnActivate: false,
-      onPressed: () => _toggleActive('web_search', _webSearchActive),
+    const activeBlue = Color(0xFF60A5FA);
+    return SubmenuButton(
+      menuStyle: menuStyle,
+      menuChildren: [
+        _buildAddContextItem(
+          icon: Icons.language,
+          label: 'Enable Web & Browser',
+          checked: _webSearchActive,
+          closeOnActivate: false,
+          onPressed: () => _toggleActive('web_search', _webSearchActive),
+        ),
+        _buildAddContextItem(
+          icon: Icons.tune,
+          label: 'Search settings...',
+          onPressed: _openWebSearchSettings,
+        ),
+      ],
       child: SizedBox(
-        width: 210,
+        width: 186,
         child: Row(
           children: [
             Icon(
               Icons.language,
-              color: _webSearchActive ? const Color(0xFF60A5FA) : ext.iconColor,
+              color: _webSearchActive ? activeBlue : ext.iconColor,
               size: 16,
             ),
             const SizedBox(width: 10),
@@ -1407,32 +1368,99 @@ class _ChatInputState extends State<ChatInput> {
                 ),
               ),
             ),
-            if (_webSearchActive) ...[
-              const Text(
-                'On',
-                style: TextStyle(
-                  color: Color(0xFF60A5FA),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
+            if (_webSearchActive)
+              const Icon(Icons.check, color: activeBlue, size: 15),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showMobileAddContextSheet() {
+    final ext = Theme.of(context).extension<AppThemeExtension>()!;
+    var page = _MobileSheetPage.main;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: ext.sidebarBackground,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            void navigate(_MobileSheetPage next) =>
+                setSheetState(() => page = next);
+            void closeSheet() => Navigator.of(sheetCtx).pop();
+
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10, bottom: 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: BoxDecoration(
+                        color: ext.borderColorStrong,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      child: switch (page) {
+                        _MobileSheetPage.main => _buildMobileMainPage(
+                            sheetCtx,
+                            setSheetState,
+                            navigate,
+                            closeSheet,
+                          ),
+                        _MobileSheetPage.skills => _buildMobileSkillsPage(
+                            navigate,
+                            closeSheet,
+                          ),
+                        _MobileSheetPage.connectors =>
+                          _buildMobileConnectorsPage(
+                            setSheetState,
+                            navigate,
+                            closeSheet,
+                          ),
+                        _MobileSheetPage.web => _buildMobileWebPage(
+                            setSheetState,
+                            navigate,
+                            closeSheet,
+                          ),
+                      },
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 6),
-            ],
-            GestureDetector(
-              onTap: () async {
-                await showDialog(
-                  context: context,
-                  builder: (_) => const WebSearchDialog(),
-                );
-                _loadToolSettings();
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(4.0),
-                child: Icon(
-                  Icons.settings_outlined,
-                  color: ext.textTertiary,
-                  size: 15,
-                ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildMobileSheetHeader(String title, VoidCallback onBack) {
+    final ext = Theme.of(context).extension<AppThemeExtension>()!;
+    return InkWell(
+      onTap: onBack,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Icon(Icons.arrow_back, size: 18, color: ext.iconColor),
+            const SizedBox(width: 10),
+            Text(
+              title,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -1441,16 +1469,230 @@ class _ChatInputState extends State<ChatInput> {
     );
   }
 
-  Widget _buildAddContextHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
-      child: Text(
-        title,
-        style: TextStyle(
-          color: Theme.of(context).extension<AppThemeExtension>()!.textTertiary,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.7,
+  Widget _buildMobileMainPage(
+    BuildContext sheetCtx,
+    StateSetter setSheetState,
+    ValueChanged<_MobileSheetPage> navigate,
+    VoidCallback closeSheet,
+  ) {
+    final sandboxState = _readSandboxState();
+    final sandboxActive = sandboxState?.enabled ?? false;
+    return Column(
+      key: const ValueKey('mobile_main'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildMobileSheetRow(
+          icon: Icons.attach_file,
+          label: 'Add files or photos',
+          onTap: () {
+            closeSheet();
+            _pickFiles();
+          },
+        ),
+        _buildMobileSheetRow(
+          icon: Icons.description_outlined,
+          label: 'Paste text',
+          trailingText: 'Snippet',
+          onTap: () {
+            closeSheet();
+            _showPasteTextDialog();
+          },
+        ),
+        const Divider(height: 12),
+        _buildMobileSheetRow(
+          icon: Icons.bolt_outlined,
+          label: 'Skills',
+          hasSubmenu: true,
+          onTap: () => navigate(_MobileSheetPage.skills),
+        ),
+        _buildMobileSheetRow(
+          icon: Icons.grid_view_rounded,
+          label: 'Connectors',
+          hasSubmenu: true,
+          onTap: () => navigate(_MobileSheetPage.connectors),
+        ),
+        _buildMobileSheetRow(
+          icon: Icons.language,
+          label: 'Web & Browser',
+          checked: _webSearchActive,
+          hasSubmenu: true,
+          onTap: () => navigate(_MobileSheetPage.web),
+        ),
+        const Divider(height: 12),
+        _buildMobileSheetRow(
+          icon: Icons.code_rounded,
+          label: 'Sandbox',
+          checked: sandboxActive,
+          onTap: sandboxState == null
+              ? null
+              : () {
+                  try {
+                    ProviderScope.containerOf(context)
+                        .read(sandboxToggleViewModelProvider.notifier)
+                        .toggle();
+                    setState(() {});
+                    setSheetState(() {});
+                  } catch (_) {}
+                },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileSkillsPage(
+    ValueChanged<_MobileSheetPage> navigate,
+    VoidCallback closeSheet,
+  ) {
+    return Column(
+      key: const ValueKey('mobile_skills'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildMobileSheetHeader(
+            'Skills', () => navigate(_MobileSheetPage.main)),
+        const Divider(height: 8),
+        if (_configuredSkills.isEmpty)
+          _buildMobileSheetRow(
+            icon: Icons.bolt_outlined,
+            label: 'Insert \$ skill trigger',
+            onTap: () {
+              closeSheet();
+              _insertTriggerSigil(r'$');
+            },
+          )
+        else
+          ..._configuredSkills.map(
+            (skill) => _buildMobileSheetRow(
+              icon: Icons.bolt_outlined,
+              label: skill.name,
+              onTap: () {
+                closeSheet();
+                _insertTriggerSigil('\$${skill.name} ');
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildMobileConnectorsPage(
+    StateSetter setSheetState,
+    ValueChanged<_MobileSheetPage> navigate,
+    VoidCallback closeSheet,
+  ) {
+    final integrationState = _readIntegrationState();
+    return Column(
+      key: const ValueKey('mobile_connectors'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildMobileSheetHeader(
+            'Connectors', () => navigate(_MobileSheetPage.main)),
+        const Divider(height: 8),
+        if (integrationState != null)
+          ...integrationState.integrations.map((item) {
+            final selected = integrationState.isSelected(item);
+            return _buildMobileSheetRow(
+              icon: Icons.grid_view_rounded,
+              label: item.displayName,
+              checked: selected,
+              onTap: () {
+                ProviderScope.containerOf(context)
+                    .read(integrationChipsViewModelProvider.notifier)
+                    .toggle(item);
+                setState(() {});
+                setSheetState(() {});
+              },
+            );
+          }),
+        _buildMobileSheetRow(
+          icon: Icons.more_horiz,
+          label: integrationState == null
+              ? 'Set up connectors'
+              : 'Manage connectors',
+          onTap: () {
+            closeSheet();
+            context.go('/admin');
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileWebPage(
+    StateSetter setSheetState,
+    ValueChanged<_MobileSheetPage> navigate,
+    VoidCallback closeSheet,
+  ) {
+    return Column(
+      key: const ValueKey('mobile_web'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildMobileSheetHeader(
+            'Web & Browser', () => navigate(_MobileSheetPage.main)),
+        const Divider(height: 8),
+        _buildMobileSheetRow(
+          icon: Icons.language,
+          label: 'Enable Web & Browser',
+          checked: _webSearchActive,
+          onTap: () {
+            _toggleActive('web_search', _webSearchActive);
+            setSheetState(() {});
+          },
+        ),
+        _buildMobileSheetRow(
+          icon: Icons.tune,
+          label: 'Search settings...',
+          onTap: () {
+            closeSheet();
+            _openWebSearchSettings();
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileSheetRow({
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+    bool checked = false,
+    bool hasSubmenu = false,
+    String? trailingText,
+  }) {
+    final ext = Theme.of(context).extension<AppThemeExtension>()!;
+    const activeBlue = Color(0xFF60A5FA);
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, color: checked ? activeBlue : ext.iconColor, size: 18),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              if (checked) ...[
+                const Icon(Icons.check, color: activeBlue, size: 18),
+                if (hasSubmenu) const SizedBox(width: 6),
+              ],
+              if (hasSubmenu)
+                Icon(Icons.chevron_right, color: ext.textTertiary, size: 18)
+              else if (!checked && trailingText != null)
+                Text(
+                  trailingText,
+                  style: TextStyle(color: ext.textTertiary, fontSize: 13),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -1459,19 +1701,27 @@ class _ChatInputState extends State<ChatInput> {
   Widget _buildAddContextItem({
     required IconData icon,
     required String label,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
     String? keycap,
     String? trailingHint,
     bool trailingAccent = false,
+    bool checked = false,
+    bool closeOnActivate = true,
   }) {
     final ext = Theme.of(context).extension<AppThemeExtension>()!;
+    const activeBlue = Color(0xFF60A5FA);
     return MenuItemButton(
+      closeOnActivate: closeOnActivate,
       onPressed: onPressed,
       child: SizedBox(
         width: 210,
         child: Row(
           children: [
-            Icon(icon, color: ext.iconColor, size: 16),
+            Icon(
+              icon,
+              color: checked ? activeBlue : ext.iconColor,
+              size: 16,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -1483,7 +1733,9 @@ class _ChatInputState extends State<ChatInput> {
                 ),
               ),
             ),
-            if (keycap != null)
+            if (checked)
+              const Icon(Icons.check, color: activeBlue, size: 16)
+            else if (keycap != null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
@@ -1923,3 +2175,5 @@ class _PasteTextDialogState extends State<_PasteTextDialog> {
     );
   }
 }
+
+enum _MobileSheetPage { main, skills, connectors, web }
