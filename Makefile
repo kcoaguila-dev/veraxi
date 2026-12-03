@@ -73,6 +73,8 @@ run:
 	@echo "--- Starting full Veraxi stack locally ---"
 	docker compose down
 	docker compose up -d --build
+	docker image prune -f
+	docker builder prune -f --keep-storage=5GB
 	@echo "--- Launching Flutter Desktop App ---"
 	cd app && flutter run -d linux
 
