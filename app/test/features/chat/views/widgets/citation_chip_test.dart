@@ -751,7 +751,7 @@ void main() {
       const input =
           '| Theme | Key Points |\n| --- | --- |\n| News | • Point A <br> • Point B |\n\nLine 1<br/>Line 2\n```\n<br>\n```';
       final output = sanitizeMarkdownLineBreaks(input);
-      expect(output, contains('| News | • Point A • Point B |'));
+      expect(output, contains('| News | • Point A\u2028• Point B |'));
       expect(output, contains('Line 1\nLine 2'));
       expect(output, contains('```\n<br>\n```'));
     });
