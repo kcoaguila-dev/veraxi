@@ -48449,7 +48449,7 @@ if(p==null)return B.ly
 return A.a6(o,o,B.q,o,o,new A.a4(p,o,o,o,o,o,B.bQ),o,12,o,B.Gn,o,o,o,12)},
 cDo:function cDo(a){this.a=a},
 cDp:function cDp(){},
-cXT(a,b,c,d){return new A.azk(d,b,!0,a,null)},
+cXT(a,b,c){return new A.azk(c,a,!0,null)},
 cZA(a){if(a.length===0)return a
 if(a==="xhigh")return"Extra High"
 return a[0].toUpperCase()+B.d.aT(a,1)},
@@ -48462,12 +48462,11 @@ case"xhigh":return"Maximum depth"
 case"max":return"Exhaustive"
 case"on":return"Step-by-step"
 default:return""}},
-azk:function azk(a,b,c,d,e){var _=this
+azk:function azk(a,b,c,d){var _=this
 _.d=a
 _.e=b
 _.f=c
-_.r=d
-_.a=e},
+_.a=d},
 aH_:function aH_(a){var _=this
 _.w=a
 _.x=null
@@ -180057,12 +180056,12 @@ r=A.d2h(o.a.d,m,s)
 q=n.al($.bfq(),t.GU)
 p=A.cOi(m,s,null,o.a.d,q)
 return A.ZP(B.am,A.VX(!r.d||p==null?B.cGm:o.aWv(a,r,p),B.it,A.Xo(),B.af,B.af,A.Zx()),B.fa,B.it)},
-aWv(a,b,c){var s,r,q,p=null,o=A.z(a),n=this.a,m=n.r
+aWv(a,b,c){var s,r,q,p=null,o=A.z(a),n=this.a
 n=n.d
 s=A.M(7)
 r=A.M(7)
 q=o.ax.k3
-return new A.Sw(this.w,A.fl(A.bu(!1,s,!0,A.RJ(p,A.a1(A.b([A.x("Thinking: "+A.cZA(c),p,p,p,p,p,A.S(p,p,q.av(0.9),p,p,p,p,p,p,p,p,12,p,p,B.M,p,p,!0,p,p,p,p,p,p,p,p),p,p),B.Xw,A.aC(B.d6,q.av(0.6),p,p,14)],t.p),B.t,p,B.h,B.P,0,p),p,B.af,new A.a4(m,p,p,r,p,p,B.x),B.d4,p,B.al6,p),p,!0,p,p,p,p,new A.bK("thinking-"+n+"-"+c,t.O),p,p,p,p,new A.cyb(this,b,c),p,p,p,p,p,p,p),"Thinking level",p),p)},
+return new A.Sw(this.w,A.fl(A.bu(!1,s,!0,A.RJ(p,A.a1(A.b([A.x("Thinking: "+A.cZA(c),p,p,p,p,p,A.S(p,p,q.av(0.9),p,p,p,p,p,p,p,p,12,p,p,B.M,p,p,!0,p,p,p,p,p,p,p,p),p,p),B.Xw,A.aC(B.d6,q.av(0.6),p,p,14)],t.p),B.t,p,B.h,B.P,0,p),p,B.af,new A.a4(B.L,p,p,r,p,p,B.x),B.d4,p,B.al6,p),p,!0,p,p,p,p,new A.bK("thinking-"+n+"-"+c,t.O),p,p,p,p,new A.cyb(this,b,c),p,p,p,p,p,p,p),"Thinking level",p),p)},
 blX(a,b){var s,r,q,p,o,n,m=this
 if(m.x!=null){m.T2()
 return}s=m.c
@@ -187108,7 +187107,7 @@ n.push(new A.dr(new A.aF(0,m,0,1/0),A.x(l.y,k,1,B.X,k,k,A.S(k,k,j.ax.k3.av(0.9),
 n.push(B.uy)
 n.push(A.aC(B.d6,i.y,k,k,14))
 q=A.b([A.cV9(new A.ac(B.hI,A.a1(n,B.t,k,B.h,B.P,0,k),k),new A.c4x(l),new A.c4y(l),new A.c4z(l),!0,p,q)],o)
-if(!b)B.c.u(q,A.b([B.aI,A.cXT(i.e,k,!0,l.y)],o))
+if(!b)B.c.u(q,A.b([B.aI,A.cXT(k,!0,l.y)],o))
 return A.a1(q,B.t,k,B.h,B.P,0,k)},
 aV1(a,b,c,d,e){var s,r,q=null,p=A.a94(),o=a.ok.e
 o=o==null?q:o.e7(B.l,B.K)
@@ -191654,34 +191653,34 @@ aUQ(a){var s=null,r=t.qW,q=A.P(new A.aE(B.Lu,new A.c8B(a.b.toLowerCase()),r),r.i
 r=q.length
 if(r===0)return B.aF
 return this.a5l(A.SJ(s,new A.c8C(this,q),r,s,s,s,s,!0))},
-aVt(a){var s,r,q,p,o,n,m,l,k,j,i,h,g,f=this,e=null,d=f.gah().al($.Ut(),t.zo),c=f.c
-c.toString
+aVt(a){var s,r,q,p,o,n,m,l,k,j,i,h,g=this,f=null,e=g.gah().al($.Ut(),t.zo),d=g.c
+d.toString
 s=t.v
 r=t.e
-c=r.a(A.z(c).c.h(0,A.R(s)))
-c.toString
-q=d.a
+d=r.a(A.z(d).c.h(0,A.R(s)))
+d.toString
+q=e.a
 p=A.auH(q)
 if(p!=="unknown")o=p
 else if(B.d.cM(q,".gguf"))o="local"
 else{if(B.d.a6(q.toLowerCase(),"mistral")||B.d.a6(q.toLowerCase(),"mixtral"))n="mistral"
-else n=B.d.n(q,"/")?B.c.gP(q.split("/")):e
+else n=B.d.n(q,"/")?B.c.gP(q.split("/")):f
 o=n}n=t.p
 m=A.b([],n)
 l=!a
 if(l)m.push(B.a35)
-k=d.c
+k=e.c
 k=A.P(k,A.A(k).c)
-j=o!=null?A.cNC(o):A.aC(B.kX,c.y,e,e,14)
-i=a?96:130
-h=f.c
-h.toString
-g=A.z(h)
-s=r.a(g.c.h(0,A.R(s)))
+d=o!=null?A.cNC(o):A.aC(B.kX,d.y,f,f,14)
+j=a?96:130
+i=g.c
+i.toString
+h=A.z(i)
+s=r.a(h.c.h(0,A.R(s)))
 s.toString
-m.push(A.cV9(new A.ac(B.hI,A.a1(A.b([j,B.iQ,new A.dr(new A.aF(0,i,0,1/0),A.x(q,e,1,B.X,e,e,A.S(e,e,g.ax.k3.av(0.9),e,e,e,e,e,e,e,e,12,e,e,B.M,e,e,!0,e,e,e,e,e,e,e,e),e,e),e),B.uy,A.aC(B.d6,s.y,e,e,14)],n),B.t,e,B.h,B.P,0,e),e),new A.c8I(f),new A.c8J(f),new A.c8K(f),!0,k,q))
-if(l)B.c.u(m,A.b([B.aI,A.cXT(c.e,new A.c8L(f),!0,q)],n))
-return A.a1(m,B.t,e,B.h,B.P,0,e)},
+m.push(A.cV9(new A.ac(B.hI,A.a1(A.b([d,B.iQ,new A.dr(new A.aF(0,j,0,1/0),A.x(q,f,1,B.X,f,f,A.S(f,f,h.ax.k3.av(0.9),f,f,f,f,f,f,f,f,12,f,f,B.M,f,f,!0,f,f,f,f,f,f,f,f),f,f),f),B.uy,A.aC(B.d6,s.y,f,f,14)],n),B.t,f,B.h,B.P,0,f),f),new A.c8I(g),new A.c8J(g),new A.c8K(g),!0,k,q))
+if(l)B.c.u(m,A.b([B.aI,A.cXT(new A.c8L(g),!0,q)],n))
+return A.a1(m,B.t,f,B.h,B.P,0,f)},
 aVW(a){var s,r,q,p,o,n,m,l=null,k=this.c
 k.toString
 s=A.z(k)
