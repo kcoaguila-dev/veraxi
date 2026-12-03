@@ -96,11 +96,11 @@ void main() {
       await tester.pump();
 
       expect(called, isFalse);
-      expect(find.text('ADD CONTEXT'), findsNothing);
+      expect(find.text('Add files or photos'), findsNothing);
     });
 
     group('Add Context (+) Menu', () {
-      testWidgets('opens unified Add Context menu with expected items',
+      testWidgets('opens 3-group composer menu with expected items',
           (tester) async {
         await tester.pumpWidget(wrap(ChatInput(
           isLoading: false,
@@ -110,19 +110,80 @@ void main() {
         await tester.tap(find.byIcon(Icons.add));
         await tester.pumpAndSettle();
 
-        expect(find.text('ADD CONTEXT'), findsOneWidget);
-        expect(find.text('Files'), findsOneWidget);
+        expect(find.text('ADD CONTEXT'), findsNothing);
+        expect(find.text('Add files or photos'), findsOneWidget);
+        expect(find.text('⌘U'), findsOneWidget);
+        expect(find.text('Paste text'), findsOneWidget);
         expect(find.text('Skills'), findsOneWidget);
-        expect(find.text('Sandbox'), findsOneWidget);
-        expect(find.text('Web & Browser'), findsOneWidget);
-        expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
-        expect(find.text('Paste Text'), findsOneWidget);
         expect(find.text('Connectors'), findsOneWidget);
+        expect(find.text('Web & Browser'), findsOneWidget);
+        expect(find.text('Sandbox'), findsOneWidget);
+        expect(find.byIcon(Icons.settings_outlined), findsNothing);
         expect(find.text('Mentions'), findsNothing);
         expect(find.text('Commands'), findsNothing);
       });
 
-      testWidgets('Paste Text attaches a conditional snippet chip',
+      testWidgets(
+          'Web & Browser flyout toggles checkmark without showing a composer pill',
+          (tester) async {
+        await tester.pumpWidget(wrap(ChatInput(
+          isLoading: false,
+          onSend: (_, {attachments}) {},
+        )));
+
+        await tester.tap(find.byIcon(Icons.add));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Web & Browser'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Enable Web & Browser'), findsOneWidget);
+        expect(find.text('Search settings...'), findsOneWidget);
+        expect(find.byIcon(Icons.check), findsNothing);
+
+        await tester.tap(find.text('Enable Web & Browser'));
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(Icons.check), findsWidgets);
+        expect(find.text('Web Search'), findsNothing);
+      });
+
+      testWidgets(
+          'phone (<600px) opens modal bottom sheet with in-sheet drill-down',
+          (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(wrap(ChatInput(
+          isLoading: false,
+          onSend: (_, {attachments}) {},
+        )));
+
+        await tester.tap(find.byIcon(Icons.add));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Add files or photos'), findsOneWidget);
+        expect(find.text('⌘U'), findsNothing);
+        expect(find.text('Web & Browser'), findsOneWidget);
+        expect(find.text('Sandbox'), findsOneWidget);
+
+        await tester.tap(find.text('Web & Browser'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Enable Web & Browser'), findsOneWidget);
+        expect(find.text('Search settings...'), findsOneWidget);
+
+        await tester.tap(find.text('Enable Web & Browser'));
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(Icons.check), findsOneWidget);
+        expect(find.text('Web Search'), findsNothing);
+      });
+
+      testWidgets('Paste text attaches a conditional snippet chip',
           (tester) async {
         await tester.pumpWidget(wrap(ChatInput(
           isLoading: false,
@@ -134,7 +195,7 @@ void main() {
 
         await tester.tap(find.byIcon(Icons.add));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Paste Text'));
+        await tester.tap(find.text('Paste text'));
         await tester.pumpAndSettle();
 
         await tester.enterText(
