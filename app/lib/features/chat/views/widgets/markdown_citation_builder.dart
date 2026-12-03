@@ -126,7 +126,8 @@ class CitationSyntax extends md.InlineSyntax {
     final safeEnd = matchStart.clamp(0, source.length);
     var prefix = source.substring(0, safeEnd);
     prefix = prefix.replaceAll(_singleCitationRegex, ' ');
-    prefix = prefix.replaceAll(RegExp(r'[*_`#>]'), '');
+    prefix = prefix.replaceAll(RegExp(r'[*_`#>|]'), ' ');
+    prefix = prefix.replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), ' ');
     prefix = prefix.replaceAll(RegExp(r'[ \t]+'), ' ').trim();
     if (prefix.isEmpty) return '';
 

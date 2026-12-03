@@ -367,7 +367,21 @@ List<String> _splitSourceSentences(String text) {
   return filtered.isNotEmpty ? filtered : raw;
 }
 
+final RegExp _datelineOnlyRegex = RegExp(
+  r'^(?:(?:updated|published)\s+)?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2},?\s+\d{4}(?:\s+(?:at\s+)?\d{1,2}:\d{2}(?:\s*[ap]m)?(?:\s+[a-z]{2,5})?)?\.?$',
+  caseSensitive: false,
+);
+final RegExp _isoTimestampOnlyRegex = RegExp(
+  r'^\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?\.?$',
+  caseSensitive: false,
+);
+
 bool _isBoilerplateLine(String line) {
+  final trimmed = line.trim();
+  if (_datelineOnlyRegex.hasMatch(trimmed) ||
+      _isoTimestampOnlyRegex.hasMatch(trimmed)) {
+    return true;
+  }
   final pipeCount = '|'.allMatches(line).length;
   if (pipeCount >= 2 && _alphaThreeRegex.allMatches(line).length < 6) {
     return true;

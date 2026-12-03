@@ -281,9 +281,11 @@ class ChatMessageListItem extends ConsumerWidget {
                                   // (a still-streaming unclosed fence, an
                                   // indented block) keeps the legacy
                                   // inline rendering via the builder.
-                                  data: artifacts.isEmpty
-                                      ? msg.content
-                                      : stripCodeArtifacts(msg.content),
+                                  data: sanitizeMarkdownLineBreaks(
+                                    artifacts.isEmpty
+                                        ? msg.content
+                                        : stripCodeArtifacts(msg.content),
+                                  ),
                                   extensionSet: md.ExtensionSet(
                                     md.ExtensionSet.gitHubFlavored
                                         .blockSyntaxes,
@@ -1264,4 +1266,27 @@ class _FollowUpChipsRowState extends State<_FollowUpChipsRow> {
       ),
     );
   }
+}
+
+final RegExp _htmlBrTagRegex = RegExp(r'\s*<br\s*/?>\s*', caseSensitive: false);
+
+/// Replaces raw HTML `<br>` tags emitted by LLMs so `flutter_markdown_plus`
+/// does not render them literally. Inside markdown table rows (`| ... |`),
+/// `<br>` becomes a single space to keep the row intact; outside fenced code
+/// blocks and tables, it becomes a newline.
+String sanitizeMarkdownLineBreaks(String markdown) {
+  if (!markdown.contains('<br') && !markdown.contains('<BR')) return markdown;
+  final lines = markdown.split('\n');
+  var inFence = false;
+  for (var i = 0; i < lines.length; i++) {
+    final trimmed = lines[i].trimLeft();
+    if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    final replacement = trimmed.startsWith('|') ? ' ' : '\n';
+    lines[i] = lines[i].replaceAll(_htmlBrTagRegex, replacement);
+  }
+  return lines.join('\n');
 }

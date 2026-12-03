@@ -6,6 +6,7 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 import 'package:veraxi_app/core/theme.dart';
 import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
+import 'package:veraxi_app/features/chat/views/widgets/chat_message_list_item.dart';
 import 'package:veraxi_app/features/chat/views/widgets/citation_chip.dart';
 import 'package:veraxi_app/features/chat/views/widgets/markdown_citation_builder.dart';
 import 'package:veraxi_app/features/chat/views/widgets/sources_button.dart';
@@ -730,6 +731,29 @@ void main() {
 
       expect(find.text('2/2'), findsOneWidget);
       expect(find.text('bloomberg'), findsOneWidget);
+    });
+  });
+
+  group('Dateline filtering & <br> sanitization', () {
+    test('skips pure dateline sentence when selecting verbatim excerpt', () {
+      final excerpt = extractRelevantSourceExcerpt(
+        claim: 'Jensen Huang testified on Dec 1, 2026.',
+        fullText:
+            'December 1, 2026 at 2:12 PM UTC. Nvidia CEO Jensen Huang met with lawmakers on Dec 1, 2026 before testifying.',
+        fallbackSnippet: '',
+      );
+
+      expect(excerpt, isNot(contains('2:12 PM UTC')));
+      expect(excerpt, contains('Nvidia CEO Jensen Huang met with lawmakers'));
+    });
+
+    test('sanitizeMarkdownLineBreaks cleans <br> in tables and prose only', () {
+      const input =
+          '| Theme | Key Points |\n| --- | --- |\n| News | • Point A <br> • Point B |\n\nLine 1<br/>Line 2\n```\n<br>\n```';
+      final output = sanitizeMarkdownLineBreaks(input);
+      expect(output, contains('| News | • Point A • Point B |'));
+      expect(output, contains('Line 1\nLine 2'));
+      expect(output, contains('```\n<br>\n```'));
     });
   });
 }
