@@ -1481,7 +1481,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ThinkingLevelSelector(
             selectedModel: _selectedModel,
             openUpward: true,
-            backgroundColor: ext.cardBackground,
           ),
         ],
       ],
