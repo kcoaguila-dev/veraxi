@@ -346,39 +346,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  void _maybeWarnMidThreadModelSwitch(
-      String previousModel, String nextModel) {
-    if (!mounted ||
-        previousModel == nextModel ||
-        previousModel == 'Select a model' ||
-        nextModel == 'Select a model') {
-      return;
-    }
-    final summary =
-        summarizeTokenUsage(ref.read(chatViewModelProvider).messages);
-    if (summary == null) return;
-    final isLargeThread = (summary.contextTokens ?? 0) >= 20000 ||
-        (summary.contextFraction ?? 0) >= 0.5;
-    if (!isLargeThread) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text(
-          'Switched model mid-thread — prompt cache will cold-start on the next turn.',
-        ),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 7),
-        action: SnackBarAction(
-          label: 'Compact',
-          onPressed: () {
-            if (!mounted) return;
-            _openCompaction(
-                context, ref.read(chatViewModelProvider.notifier));
-          },
-        ),
-      ),
-    );
-  }
-
   void _syncScrolledUp(ScrollMetrics metrics) {
     if (_pendingHistoryScrollRestore) return;
     final isUp = _isMetricsScrolledUp(metrics);
