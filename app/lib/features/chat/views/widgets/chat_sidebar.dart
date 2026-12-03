@@ -1178,8 +1178,7 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
             ),
           )
         else if (threads.length > 8)
-          for (final entry
-              in groupThreadsByTime(threads).asMap().entries) ...[
+          for (final entry in groupThreadsByTime(threads).asMap().entries) ...[
             _buildTimeBucketHeader(
               context,
               entry.value.label,
@@ -1191,7 +1190,8 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                 thread: thread,
                 isSelected: selectedThreadId != null &&
                     selectedThreadId == thread['thread_id'],
-                onTap: () => _selectCodeConversation(context, thread, viewModel),
+                onTap: () =>
+                    _selectCodeConversation(context, thread, viewModel),
               ),
           ]
         else

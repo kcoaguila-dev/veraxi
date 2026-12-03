@@ -218,9 +218,10 @@ void main() {
 
   testWidgets('Code mode sidebar renders compact relative age for threads',
       (WidgetTester tester) async {
-    final twoDaysAgoEpoch =
-        DateTime.now().subtract(const Duration(days: 2)).millisecondsSinceEpoch /
-            1000.0;
+    final twoDaysAgoEpoch = DateTime.now()
+            .subtract(const Duration(days: 2))
+            .millisecondsSinceEpoch /
+        1000.0;
 
     await pumpChatScreen(
       tester,
