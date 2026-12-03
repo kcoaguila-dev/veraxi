@@ -1345,7 +1345,7 @@ class _ChatInputState extends State<ChatInput> {
           label: 'Enable Web & Browser',
           checked: _webSearchActive,
           closeOnActivate: false,
-          onPressed: () => _toggleActive('web_search', _webSearchActive),
+          onPressed: () => _togglePin('web_search', _webSearchPinned),
         ),
         _buildAddContextItem(
           icon: Icons.tune,
@@ -1644,9 +1644,9 @@ class _ChatInputState extends State<ChatInput> {
           icon: Icons.language,
           label: 'Enable Web & Browser',
           checked: _webSearchActive,
-          onTap: () {
-            _toggleActive('web_search', _webSearchActive);
-            setSheetState(() {});
+          onTap: () async {
+            await _togglePin('web_search', _webSearchPinned);
+            if (mounted) setSheetState(() {});
           },
         ),
         _buildMobileSheetRow(
