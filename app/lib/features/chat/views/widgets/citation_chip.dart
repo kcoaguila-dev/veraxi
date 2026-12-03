@@ -125,6 +125,15 @@ String fileCitationLaunchUrl(String url) {
   return url.substring(0, hashIndex);
 }
 
+final RegExp _resultIndexRegex =
+    RegExp(r'^(?:result|source)\s+#?(\d+)\b', caseSensitive: false);
+
+int? _extractResultIndex(String value) {
+  final match = _resultIndexRegex.firstMatch(value.trim());
+  if (match == null) return null;
+  return int.tryParse(match.group(1)!);
+}
+
 bool _urlsMatch(String a, String b) {
   final la = a.toLowerCase().trim();
   final lb = b.toLowerCase().trim();
@@ -654,9 +663,6 @@ class _CitationChipState extends State<CitationChip> {
     if (_pageRefSuffixRegex.hasMatch(rawText)) {
       return [CitationEntry(text: rawText)];
     }
-    if (_matchSourceItem(rawText, '', items) != null) {
-      return [CitationEntry(text: rawText)];
-    }
 
     final parts = rawText
         .split(RegExp(r'\s*[,;]\s*'))
@@ -778,7 +784,7 @@ class _CitationChipState extends State<CitationChip> {
     final search = rawText.trim();
     if (search.isEmpty) return null;
 
-    final numIndex = int.tryParse(search);
+    final numIndex = int.tryParse(search) ?? _extractResultIndex(search);
     if (numIndex != null && numIndex > 0 && numIndex <= items.length) {
       return items[numIndex - 1];
     }

@@ -77,13 +77,18 @@ class CitationSyntax extends md.InlineSyntax {
   static const String _urlPattern =
       r'(?:https?|file):\/\/(?:[^\s\(\)]|\([^\s\(\)]*\))+';
   static const String _singleCitationPattern =
-      r'\[([^\]\n]+)\](?:\s*\(\s*(?:-\s*)?(' + _urlPattern + r')\s*\))?';
+      r'(?:\[([^\]\n]+)\](?:\s*\(\s*(?:-\s*)?(' +
+          _urlPattern +
+          r')\s*\))?|【([^】\n]+)】(?:\*\*)?)';
   static final RegExp _singleCitationRegex = RegExp(_singleCitationPattern);
-  static const String _groupPattern = r'\[[^\]\n]+\](?:\s*\(\s*(?:-\s*)?' +
-      _urlPattern +
-      r'\s*\))?(?:\s*[,;]?\s*\[[^\]\n]+\](?:\s*\(\s*(?:-\s*)?' +
-      _urlPattern +
-      r'\s*\))?)*(?:[ \t]*[.,;:])?';
+  static const String _singleAtomPattern =
+      r'(?:\[[^\]\n]+\](?:\s*\(\s*(?:-\s*)?' +
+          _urlPattern +
+          r'\s*\))?|【[^】\n]+】(?:\*\*)?)';
+  static const String _groupPattern = _singleAtomPattern +
+      r'(?:\s*[,;]?\s*' +
+      _singleAtomPattern +
+      r')*(?:[ \t]*[.,;:])?';
 
   CitationSyntax() : super(_groupPattern);
 
@@ -94,7 +99,7 @@ class CitationSyntax extends md.InlineSyntax {
 
     final entries = <Map<String, String>>[];
     for (final item in _singleCitationRegex.allMatches(raw)) {
-      final text = (item.group(1) ?? '').trim();
+      final text = (item.group(1) ?? item.group(3) ?? '').trim();
       final url = (item.group(2) ?? '').trim();
       if (text.isNotEmpty) {
         entries.add({'text': text, 'url': url});
