@@ -68,3 +68,9 @@ def test_crag_web_context_surfaces_title_url_and_citation_instruction():
     assert "Bloomberg - Nvidia Update" in context_str
     assert "https://www.bloomberg.com/news/nvidia" in context_str
     assert "](https://" in prompt
+
+
+def test_current_date_system_message_injects_utc_date():
+    msg = orchestrator._current_date_system_message()
+    assert "Current date:" in msg.content
+    assert "UTC" in msg.content

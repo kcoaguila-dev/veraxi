@@ -8,6 +8,7 @@ to improve engine retrieval veracity and avoid search-engine bot/spam rate limit
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 import logging
 import re
 
@@ -85,3 +86,21 @@ def optimize_search_query(query: str) -> str:
 
     logger.debug("Optimized query: '%s' -> '%s'", sanitized, optimized)
     return optimized
+
+
+_RECENCY_HINT_RE = re.compile(
+    r"\b(?:recent|recnet|latest|today|current|currently|news|updates?|breaking|now|this\s+(?:week|month|year))\b",
+    re.IGNORECASE,
+)
+_EXPLICIT_YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
+
+
+def inject_temporal_context(query: str, *, now: datetime | None = None) -> str:
+    """Append the current year to recency/news queries lacking an explicit year."""
+    trimmed = (query or "").strip()
+    if not trimmed:
+        return ""
+    if _EXPLICIT_YEAR_RE.search(trimmed) or not _RECENCY_HINT_RE.search(trimmed):
+        return trimmed
+    current = now or datetime.now(UTC)
+    return f"{trimmed} {current.year}"
