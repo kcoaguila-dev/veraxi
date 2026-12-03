@@ -7,6 +7,7 @@ import time
 from unittest.mock import MagicMock, patch
 
 from backend.mcp_server.tools.query_optimizer import (
+    inject_temporal_context,
     optimize_search_query,
     sanitize_query,
 )
@@ -39,6 +40,22 @@ def test_optimize_search_query():
     )
     # Concise queries remain intact
     assert optimize_search_query("Nvidia RTX 5090") == "Nvidia RTX 5090"
+
+
+def test_inject_temporal_context_adds_year_for_recency_queries():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 3, tzinfo=timezone.utc)
+    assert inject_temporal_context("any recnet nvidia news?", now=now) == (
+        "any recnet nvidia news? 2026"
+    )
+    assert inject_temporal_context("latest nvidia updates", now=now) == (
+        "latest nvidia updates 2026"
+    )
+    # Does not duplicate an explicit year
+    assert inject_temporal_context("nvidia news 2025", now=now) == "nvidia news 2025"
+    # Does not alter non-temporal queries
+    assert inject_temporal_context("Nvidia RTX 5090", now=now) == "Nvidia RTX 5090"
 
 
 def test_scrape_cache_ttl():

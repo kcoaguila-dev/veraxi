@@ -9,7 +9,10 @@ from backend.config import get_config
 from backend.ingestion.entity_resolution import normalize_name
 from backend.mcp_server.tools.ingest_document import mcp_ingest_document
 from backend.mcp_server.tools.query_graph import query_graph
-from backend.mcp_server.tools.query_optimizer import optimize_search_query
+from backend.mcp_server.tools.query_optimizer import (
+    inject_temporal_context,
+    optimize_search_query,
+)
 from backend.mcp_server.tools.scrapers.robots_gate import RobotsGate
 from backend.mcp_server.tools.search_providers import get_search_provider
 from backend.mcp_server.tools.search_vectors import search_vectors
@@ -47,7 +50,7 @@ def mcp_ephemeral_web_rag(
     # 2. Search the web (if urls not provided)
     if not urls:
         optimized_q = optimize_search_query(query)
-        search_q = optimized_q if optimized_q else query
+        search_q = inject_temporal_context(optimized_q if optimized_q else query)
         provider = get_search_provider(web_settings)
         raw_results = provider.search(
             search_q, language="en", max_results=max_results, web_settings=web_settings

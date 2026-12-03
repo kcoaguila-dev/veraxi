@@ -9,6 +9,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Sequence
 from contextvars import ContextVar
+from datetime import datetime, timezone
 from typing import Annotated, Any, TypedDict
 
 import litellm
@@ -1041,6 +1042,8 @@ async def call_model(state: AgentState):
             )
         )
 
+    extra_system_messages.append(_current_date_system_message())
+
     from backend.prompts import CHAT_SYSTEM_PROMPT, CODE_SYSTEM_PROMPT
 
     custom_system_prompt = tool_settings.get("custom_system_prompt")
@@ -1263,6 +1266,19 @@ def route_evaluation(state: AgentState) -> str:
     return "web_search"
 
 
+def _current_date_system_message() -> SystemMessage:
+    """Inject today's UTC date so the model does not treat old hits as recent."""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return SystemMessage(
+        content=(
+            f"Current date: {today} (UTC). When the user asks for recent or "
+            "latest news/events, prioritize sources from this timeframe and do "
+            "not present older (e.g. 2024) knowledge-graph or training-cutoff "
+            "facts as recent news."
+        )
+    )
+
+
 def _format_crag_web_results(results: list[dict[str, Any]]) -> str:
     """Format top CRAG web search hits with title and URL for inline citation."""
     web_context: list[str] = []
@@ -1314,9 +1330,18 @@ async def web_search_fallback(state: AgentState):
         # Perform asynchronous web search in thread
         loop = asyncio.get_running_loop()
 
+        from backend.mcp_server.tools.query_optimizer import (
+            inject_temporal_context,
+            optimize_search_query,
+        )
+
+        search_q = inject_temporal_context(
+            optimize_search_query(user_query) or user_query
+        )
+
         def _do_search():
             req = urllib.request.Request(
-                f"{search_url}?q={urllib.parse.quote(user_query)}&format=json&language=all",
+                f"{search_url}?q={urllib.parse.quote(search_q)}&format=json&language=all",
                 headers={"User-Agent": "VeraxiAgent/1.0"},
             )
             with urllib.request.urlopen(req) as response:

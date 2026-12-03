@@ -20,7 +20,10 @@ import logging
 
 import sentry_sdk
 
-from backend.mcp_server.tools.query_optimizer import optimize_search_query
+from backend.mcp_server.tools.query_optimizer import (
+    inject_temporal_context,
+    optimize_search_query,
+)
 from backend.mcp_server.tools.scrapers import build_scraper
 from backend.mcp_server.tools.scrapers.cache import ScrapeCache
 from backend.mcp_server.tools.search_providers import get_search_provider
@@ -58,7 +61,7 @@ def mcp_web_search(
     web_settings = tool_settings.get("web_search") or {}
 
     optimized_q = optimize_search_query(query)
-    search_q = optimized_q if optimized_q else query
+    search_q = inject_temporal_context(optimized_q if optimized_q else query)
 
     provider = get_search_provider(web_settings)
     search_results = provider.search(search_q, language, max_results, web_settings)
