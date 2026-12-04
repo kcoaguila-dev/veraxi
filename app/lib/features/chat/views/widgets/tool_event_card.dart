@@ -1,16 +1,163 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
+
+/// Lightweight descriptor for a web page fetched during a search tool call.
+class SearchedPage {
+  const SearchedPage({
+    required this.url,
+    required this.origin,
+    required this.domain,
+    required this.title,
+  });
+
+  final String url;
+  final String origin;
+  final String domain;
+  final String title;
+}
+
+/// Extracts deduplicated web pages (url, domain, title) from a tool result.
+List<SearchedPage> extractSearchedPages(dynamic result) {
+  if (result == null) return const [];
+  final items = _decodeResultItems(result);
+  if (items == null) return const [];
+
+  final seen = <String>{};
+  final pages = <SearchedPage>[];
+  for (final item in items) {
+    if (item is! Map) continue;
+    final meta = item['metadata'] is Map ? item['metadata'] as Map : null;
+    final rawUrl = (item['url'] ??
+            item['source_url'] ??
+            meta?['url'] ??
+            meta?['source_url'])
+        ?.toString()
+        .trim();
+    if (rawUrl == null ||
+        rawUrl.isEmpty ||
+        (!rawUrl.startsWith('http://') && !rawUrl.startsWith('https://'))) {
+      continue;
+    }
+    if (!seen.add(rawUrl)) continue;
+
+    final uri = Uri.tryParse(rawUrl);
+    final origin = (uri != null && uri.hasScheme && uri.host.isNotEmpty)
+        ? '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}'
+        : '';
+    var domain = uri?.host ?? '';
+    if (domain.startsWith('www.')) domain = domain.substring(4);
+    if (domain.isEmpty) domain = rawUrl;
+
+    final rawTitle = (item['title'] ?? meta?['title'])?.toString().trim();
+    final title = (rawTitle != null && rawTitle.isNotEmpty) ? rawTitle : domain;
+    pages.add(
+      SearchedPage(url: rawUrl, origin: origin, domain: domain, title: title),
+    );
+  }
+  return pages;
+}
+
+List<dynamic>? _decodeResultItems(dynamic result) {
+  dynamic decoded = result;
+  if (result is String) {
+    final trimmed = result.trimLeft();
+    if (!trimmed.startsWith('[') && !trimmed.startsWith('{')) return null;
+    try {
+      decoded = jsonDecode(trimmed);
+    } catch (_) {
+      return null;
+    }
+  }
+  if (decoded is List) return decoded;
+  if (decoded is Map && decoded['chunks'] is List) {
+    return decoded['chunks'] as List;
+  }
+  return null;
+}
+
+/// Deterministic 16px circular favicon badge with colored monogram fallback.
+class DomainMonogramBadge extends StatelessWidget {
+  const DomainMonogramBadge({
+    super.key,
+    required this.domain,
+    this.origin,
+    this.size = 16,
+    this.borderColor,
+  });
+
+  final String domain;
+  final String? origin;
+  final double size;
+  final Color? borderColor;
+
+  static const _palette = [
+    Color(0xFF2563EB),
+    Color(0xFF0D9488),
+    Color(0xFFD97706),
+    Color(0xFF7C3AED),
+    Color(0xFFDB2777),
+    Color(0xFF059669),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final letter = domain.isNotEmpty ? domain[0].toUpperCase() : '?';
+    final colorIndex =
+        domain.codeUnits.fold<int>(0, (a, b) => a + b) % _palette.length;
+    final monogram = Text(
+      letter,
+      style: TextStyle(
+        fontSize: size * 0.56,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+        height: 1,
+      ),
+    );
+    final faviconUrl =
+        (origin != null && origin!.isNotEmpty) ? '$origin/favicon.ico' : null;
+
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: _palette[colorIndex],
+        shape: BoxShape.circle,
+        border: borderColor != null
+            ? Border.all(color: borderColor!, width: 1.2)
+            : null,
+      ),
+      child: faviconUrl == null
+          ? monogram
+          : ClipOval(
+              child: Image.network(
+                faviconUrl,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Center(child: monogram),
+              ),
+            ),
+    );
+  }
+}
 
 /// Displays a single agent tool invocation inline in the chat stream.
 ///
 /// Shows a spinner while running, a success/error icon on completion,
 /// and expands to reveal the full output when tapped.
 class ToolEventCard extends StatefulWidget {
-  const ToolEventCard({super.key, required this.event});
+  const ToolEventCard({
+    super.key,
+    required this.event,
+    this.embedded = false,
+  });
 
   final ToolEvent event;
+  final bool embedded;
 
   @override
   State<ToolEventCard> createState() => _ToolEventCardState();
@@ -56,21 +203,31 @@ class _ToolEventCardState extends State<ToolEventCard>
     final meta = _summarizeResultMeta(result);
     final subtitle = _buildMetadataSubtitle(event, meta);
 
-    // Determine icon / colour from result content
     final isError = result is String && result.startsWith('Error:');
+    final isWebSearch = _isWebSearchTool(event.name);
+    final searchedPages = isWebSearch && isComplete
+        ? extractSearchedPages(result)
+        : const <SearchedPage>[];
     final Color accentColor = isError
         ? Colors.redAccent
         : isComplete
             ? Colors.greenAccent.shade400
             : Colors.blueAccent;
+    final Color borderColor = isError
+        ? Colors.redAccent.withValues(alpha: 0.35)
+        : Colors.white.withValues(alpha: isComplete ? 0.08 : 0.14);
 
     final Widget statusIcon = isComplete
         ? Icon(
-            isError
-                ? Icons.error_outline_rounded
-                : Icons.check_circle_outline_rounded,
+            isWebSearch && !isError
+                ? Icons.public_rounded
+                : isError
+                    ? Icons.error_outline_rounded
+                    : Icons.check_circle_outline_rounded,
             size: 14,
-            color: accentColor,
+            color: isWebSearch && !isError
+                ? Colors.white.withValues(alpha: 0.55)
+                : accentColor,
           )
         : SizedBox(
             width: 12,
@@ -87,14 +244,16 @@ class _ToolEventCardState extends State<ToolEventCard>
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeInOut,
         child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: accentColor.withValues(alpha: 0.25),
-              width: 1,
-            ),
-          ),
+          decoration: widget.embedded
+              ? null
+              : BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.03),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: borderColor,
+                    width: 1,
+                  ),
+                ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -104,8 +263,10 @@ class _ToolEventCardState extends State<ToolEventCard>
                     const BorderRadius.vertical(top: Radius.circular(8)),
                 onTap: isComplete && result != null ? _toggle : null,
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: widget.embedded ? 4 : 10,
+                    vertical: widget.embedded ? 5 : 7,
+                  ),
                   child: Row(
                     children: [
                       statusIcon,
@@ -138,7 +299,7 @@ class _ToolEventCardState extends State<ToolEventCard>
                           ],
                         ),
                       ),
-                      if (isComplete) ...[
+                      if (isComplete && !isWebSearch) ...[
                         for (final leg in meta.legs)
                           if (leg == 'Vector' || leg == 'Graph')
                             Padding(
@@ -150,38 +311,17 @@ class _ToolEventCardState extends State<ToolEventCard>
                         Tooltip(
                           message:
                               'Worked for ${event.durationMs! < 1000 ? "${event.durationMs}ms" : "${(event.durationMs! / 1000.0).toStringAsFixed(1)}s"}',
-                          child: Container(
-                            margin: const EdgeInsets.only(right: 6),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.12),
-                                width: 0.5,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: Text(
+                              event.durationMs! < 1000
+                                  ? '${event.durationMs}ms'
+                                  : '${(event.durationMs! / 1000.0).toStringAsFixed(1)}s',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white.withValues(alpha: 0.42),
                               ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.timer_outlined,
-                                  size: 10,
-                                  color: Colors.white.withValues(alpha: 0.5),
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  event.durationMs! < 1000
-                                      ? '${event.durationMs}ms'
-                                      : '${(event.durationMs! / 1000.0).toStringAsFixed(1)}s',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.white.withValues(alpha: 0.65),
-                                  ),
-                                ),
-                              ],
                             ),
                           ),
                         ),
@@ -199,6 +339,10 @@ class _ToolEventCardState extends State<ToolEventCard>
                   ),
                 ),
               ),
+
+              // ── Direct searched pages list (for web search) ───────────────
+              if (searchedPages.isNotEmpty)
+                _SearchedPagesList(pages: searchedPages),
 
               // ── Expanded result ───────────────────────────────────────────
               if (_expanded && result != null)
@@ -266,22 +410,10 @@ class _ToolEventCardState extends State<ToolEventCard>
     return null;
   }
 
-  static List<dynamic>? _decodeResultItems(dynamic result) {
-    dynamic decoded = result;
-    if (result is String) {
-      final trimmed = result.trimLeft();
-      if (!trimmed.startsWith('[') && !trimmed.startsWith('{')) return null;
-      try {
-        decoded = jsonDecode(trimmed);
-      } catch (_) {
-        return null;
-      }
-    }
-    if (decoded is List) return decoded;
-    if (decoded is Map && decoded['chunks'] is List) {
-      return decoded['chunks'] as List;
-    }
-    return null;
+  static bool _isWebSearchTool(String toolName) {
+    final normalized =
+        toolName.startsWith('mcp_') ? toolName.substring(4) : toolName;
+    return normalized == 'web_search' || normalized == 'ephemeral_web_rag';
   }
 
   static void _collectLeg(String raw, List<String> legs) {
@@ -317,11 +449,14 @@ class _ToolEventCardState extends State<ToolEventCard>
     ({int? count, List<String> legs}) meta,
   ) {
     final queryArg = _extractQueryArg(event.args);
+    final isWeb = _isWebSearchTool(event.name);
+    final unit = isWeb ? 'page' : 'result';
     final parts = <String>[
       if (queryArg != null) '"$queryArg"',
       if (event.isComplete && meta.count != null)
-        '${meta.count} ${meta.count == 1 ? 'result' : 'results'}',
-      if (event.isComplete && meta.legs.isNotEmpty) meta.legs.join(' + '),
+        '${meta.count} ${meta.count == 1 ? unit : '${unit}s'}',
+      if (event.isComplete && !isWeb && meta.legs.isNotEmpty)
+        meta.legs.join(' + '),
     ];
     if (parts.isNotEmpty) return parts.join(' · ');
     if (event.isComplete &&
@@ -602,6 +737,117 @@ class _DossierView extends StatelessWidget {
           );
         }),
       ],
+    );
+  }
+}
+
+class _SearchedPagesList extends StatefulWidget {
+  const _SearchedPagesList({required this.pages});
+
+  final List<SearchedPage> pages;
+
+  @override
+  State<_SearchedPagesList> createState() => _SearchedPagesListState();
+}
+
+class _SearchedPagesListState extends State<_SearchedPagesList> {
+  static const int _initialLimit = 4;
+  bool _showAll = false;
+
+  Future<void> _openUrl(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = _showAll
+        ? widget.pages
+        : widget.pages.take(_initialLimit).toList(growable: false);
+    final hiddenCount = widget.pages.length - visible.length;
+
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: Colors.white.withValues(alpha: 0.06),
+            width: 1,
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final page in visible)
+            InkWell(
+              onTap: () => _openUrl(page.url),
+              borderRadius: BorderRadius.circular(6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: Row(
+                  children: [
+                    DomainMonogramBadge(
+                      domain: page.domain,
+                      origin: page.origin,
+                      size: 15,
+                    ),
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 110),
+                      child: Text(
+                        page.domain,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.white.withValues(alpha: 0.48),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        page.title,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.open_in_new_rounded,
+                      size: 11,
+                      color: Colors.white.withValues(alpha: 0.35),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (hiddenCount > 0)
+            InkWell(
+              onTap: () => setState(() => _showAll = true),
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 8, 2),
+                child: Text(
+                  '+ $hiddenCount more ${hiddenCount == 1 ? 'page' : 'pages'}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.blueAccent.shade100,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

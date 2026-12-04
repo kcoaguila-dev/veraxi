@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:veraxi_app/features/chat/view_models/audio_player_service.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:veraxi_app/core/models/model_provider_mapper.dart';
@@ -196,55 +195,43 @@ class ChatMessageListItem extends ConsumerWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // 1. Step & Active Tool Indicator (Claude / AnythingLLM Parity)
+                              // 1. Single quiet streaming indicator (suppressed once
+                              // ChatActivityDisclosure is active to avoid duplicate loaders).
                               if (msg.isStreaming &&
+                                  msg.activity.isEmpty &&
+                                  (msg.reasoning?.isEmpty ?? true) &&
                                   (msg.content.isEmpty ||
                                       msg.activeTool != null))
                                 Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: ext.primaryGradientStart
-                                          .withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                        color: ext.primaryGradientStart
-                                            .withValues(alpha: 0.25),
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        SizedBox(
-                                          width: 12,
-                                          height: 12,
-                                          child: CircularProgressIndicator(
-                                              strokeWidth: 1.5,
-                                              color: ext.primaryGradientStart),
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SizedBox(
+                                        width: 12,
+                                        height: 12,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 1.5,
+                                          color: ext.primaryGradientStart
+                                              .withValues(alpha: 0.85),
                                         ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          msg.activeTool ??
-                                              'Thinking & formulating plan...',
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          msg.activeTool ?? 'Thinking...',
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
-                                                  color:
-                                                      ext.primaryGradientStart,
-                                                  fontWeight: FontWeight.w600,
-                                                  fontSize: 12),
+                                            color: Colors.white
+                                                .withValues(alpha: 0.65),
+                                            fontWeight: FontWeight.w500,
+                                            fontSize: 12,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                      ],
-                                    ),
-                                  )
-                                      .animate(
-                                          onPlay: (controller) =>
-                                              controller.repeat())
-                                      .shimmer(
-                                          duration: 1.seconds,
-                                          color: Colors.white30),
+                                      ),
+                                    ],
+                                  ),
                                 ),
 
                               if (msg.activity.isNotEmpty ||

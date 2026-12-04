@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <defs>
+    <style>
+      .bg { fill: #141416; }
+      .surface { fill: #1C1C20; stroke: rgba(255,255,255,0.08); stroke-width: 1; }
+      .row-hover { fill: rgba(255,255,255,0.04); }
+      .label-muted { fill: rgba(255,255,255,0.55); font-family: Inter, -apple-system, sans-serif; font-size: 12px; }
+      .label-strong { fill: rgba(255,255,255,0.88); font-family: Inter, -apple-system, sans-serif; font-size: 12px; font-weight: 600; }
+      .body-sm { fill: rgba(255,255,255,0.68); font-family: Inter, -apple-system, sans-serif; font-size: 12px; }
+      .domain { fill: rgba(255,255,255,0.50); font-family: Inter, -apple-system, sans-serif; font-size: 11px; }
+      .title-link { fill: rgba(255,255,255,0.88); font-family: Inter, -apple-system, sans-serif; font-size: 12px; font-weight: 500; }
+      .section-cap { fill: rgba(255,255,255,0.40); font-family: Inter, -apple-system, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
+      .rail { stroke: rgba(255,255,255,0.10); stroke-width: 1; }
+      .chip { fill: rgba(255,255,255,0.06); stroke: rgba(255,255,255,0.10); stroke-width: 0.75; }
+    </style>
+  </defs>
+
+  <rect width="880" height="620" class="bg" rx="12"/>
+
+  <!-- 1. STREAMING STATE -->
+  <text x="36" y="42" class="section-cap">1. STREAMING STATE (SINGLE QUIET INDICATOR — NO DUPLICATE PILL)</text>
+  <rect x="36" y="56" width="808" height="44" rx="8" class="surface"/>
+  <circle cx="58" cy="78" r="6" fill="none" stroke="#60A5FA" stroke-width="1.6" stroke-dasharray="22 12"/>
+  <text x="74" y="82" class="body-sm">Searching the web for "latest stock market news December 2026"...</text>
+
+  <!-- 2. COLLAPSED STATE -->
+  <text x="36" y="132" class="section-cap">2. COLLAPSED STATE (BORDERLESS DISCLOSURE + STACKED FAVICONS)</text>
+  <rect x="36" y="146" width="808" height="40" rx="8" class="surface"/>
+  <path d="M52 162 L57 166 L52 170" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="68" y="170" class="label-muted">Thought for 0.2s · Searched the web</text>
+  <!-- Stacked favicons + page count -->
+  <circle cx="290" cy="166" r="8" fill="#2563EB" stroke="#1C1C20" stroke-width="1.5"/>
+  <text x="287" y="170" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="9" font-weight="700">W</text>
+  <circle cx="301" cy="166" r="8" fill="#EA580C" stroke="#1C1C20" stroke-width="1.5"/>
+  <text x="298" y="170" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="9" font-weight="700">R</text>
+  <circle cx="312" cy="166" r="8" fill="#0D9488" stroke="#1C1C20" stroke-width="1.5"/>
+  <text x="309" y="170" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="9" font-weight="700">B</text>
+  <text x="328" y="170" class="domain">10 pages</text>
+
+  <!-- 3. EXPANDED STATE -->
+  <text x="36" y="218" class="section-cap">3. EXPANDED STATE (QUIET VERTICAL RAIL + DIRECT SEARCHED PAGES LIST)</text>
+  <rect x="36" y="232" width="808" height="356" rx="10" class="surface"/>
+
+  <!-- Header -->
+  <path d="M51 251 L55 256 L59 251" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="68" y="257" class="label-strong">Thought for 0.2s · Searched the web</text>
+
+  <!-- Vertical timeline rail -->
+  <line x1="56" y1="274" x2="56" y2="554" class="rail"/>
+
+  <!-- Node 1: Thought process -->
+  <circle cx="56" cy="284" r="4" fill="#A78BFA"/>
+  <text x="72" y="288" class="label-strong">Thought process · 0.2s</text>
+  <text x="72" y="308" class="body-sm">The user is asking for recent stock market news. I should run a live web search for</text>
+  <text x="72" y="325" class="body-sm">December 2026 market moves and cite the primary financial outlets directly.</text>
+
+  <!-- Node 2: Retrieved evidence -->
+  <circle cx="56" cy="356" r="4" fill="#34D399"/>
+  <text x="72" y="360" class="label-strong">Retrieved evidence</text>
+  <text x="192" y="360" class="domain">Checked Web</text>
+
+  <!-- Search query line (no heavy green-bordered nested box) -->
+  <rect x="72" y="374" width="744" height="32" rx="6" class="row-hover"/>
+  <circle cx="88" cy="390" r="6" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.3"/>
+  <line x1="92" y1="394" x2="96" y2="398" stroke="rgba(255,255,255,0.55)" stroke-width="1.3" stroke-linecap="round"/>
+  <text x="104" y="394" class="body-sm">"latest stock market news December 2026"</text>
+  <rect x="734" y="381" width="68" height="18" rx="4" class="chip"/>
+  <text x="743" y="394" class="domain">10 pages</text>
+
+  <!-- Direct Searched Pages List -->
+  <rect x="72" y="414" width="744" height="30" rx="6" fill="rgba(255,255,255,0.02)"/>
+  <circle cx="90" cy="429" r="7" fill="#2563EB"/>
+  <text x="87" y="432" fill="#FFF" font-family="Inter, sans-serif" font-size="8" font-weight="700">W</text>
+  <text x="106" y="433" class="domain">wsj.com</text>
+  <text x="168" y="433" class="title-link">U.S. Stocks Edge Higher as Tech Shares Rebound in Early December</text>
+  <text x="794" y="433" class="domain">↗</text>
+
+  <rect x="72" y="448" width="744" height="30" rx="6" fill="rgba(255,255,255,0.02)"/>
+  <circle cx="90" cy="463" r="7" fill="#EA580C"/>
+  <text x="87" y="466" fill="#FFF" font-family="Inter, sans-serif" font-size="8" font-weight="700">R</text>
+  <text x="106" y="467" class="domain">reuters.com</text>
+  <text x="180" y="467" class="title-link">Nasdaq Leads Gains While Investors Weigh Inflation Outlook</text>
+  <text x="794" y="467" class="domain">↗</text>
+
+  <rect x="72" y="482" width="744" height="30" rx="6" fill="rgba(255,255,255,0.02)"/>
+  <circle cx="90" cy="497" r="7" fill="#0D9488"/>
+  <text x="87" y="500" fill="#FFF" font-family="Inter, sans-serif" font-size="8" font-weight="700">B</text>
+  <text x="106" y="501" class="domain">bloomberg.com</text>
+  <text x="196" y="501" class="title-link">Treasury Yields Steady Ahead of Key Economic Data</text>
+  <text x="794" y="501" class="domain">↗</text>
+
+  <rect x="72" y="516" width="744" height="30" rx="6" fill="rgba(255,255,255,0.02)"/>
+  <circle cx="90" cy="531" r="7" fill="#7C3AED"/>
+  <text x="87" y="534" fill="#FFF" font-family="Inter, sans-serif" font-size="8" font-weight="700">C</text>
+  <text x="106" y="535" class="domain">cnbc.com</text>
+  <text x="172" y="535" class="title-link">Market Movers: Semiconductor and AI Infrastructure Rally Continues</text>
+  <text x="794" y="535" class="domain">↗</text>
+
+  <text x="76" y="566" fill="#60A5FA" font-family="Inter, sans-serif" font-size="11" font-weight="500">+ 6 more pages searched</text>
+</svg>
