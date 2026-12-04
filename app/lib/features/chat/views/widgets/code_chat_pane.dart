@@ -15,6 +15,7 @@ import 'package:veraxi_app/features/chat/view_models/token_usage.dart';
 import 'package:veraxi_app/features/chat/views/widgets/chat_message_list_item.dart';
 import 'package:veraxi_app/features/chat/views/widgets/acp_permission_banner.dart';
 import 'package:veraxi_app/features/chat/views/widgets/code_chat_composer.dart';
+import 'package:veraxi_app/features/chat/views/widgets/conversation_column.dart';
 import 'package:veraxi_app/features/chat/views/widgets/selection_edge_auto_scroll.dart';
 import 'package:veraxi_app/features/chat/views/widgets/compaction_sheet.dart';
 import 'package:veraxi_app/features/chat/views/widgets/composer_context_bar.dart';
@@ -229,39 +230,36 @@ class _CodeChatPaneState extends ConsumerState<CodeChatPane> {
                       ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 800),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const AcpPermissionBanner(),
-                    CodeChatComposer(
-                      headerSlot: isEmpty && !state.isLoadingHistory
-                          ? ComposerContextBar(
-                              indexingStatusSlot: _buildIndexingStatusSlot(),
-                            )
-                          : null,
-                      isLoading: state.isLoading,
-                      onSend: _handleSend,
-                      onStop: viewModel.stopGeneration,
-                      errorText: state.error,
-                      onDismissError: () => viewModel.clearError(),
-                      usageSummary: viewModel.tokenUsageStyle ==
-                              TokenUsageIndicatorStyle.ring
-                          ? summarizeTokenUsage(state.messages)
-                          : null,
-                      tokenUsageStyle: viewModel.tokenUsageStyle,
-                      onTokenUsageStyleChanged: viewModel.setTokenUsageStyle,
-                      autoCompactMode: viewModel.autoCompactMode,
-                      onAutoCompactModeChanged: viewModel.setAutoCompactMode,
-                      onCompactPressed: () => _handleSlashCommand('/compact'),
-                      onSlashCommand: _handleSlashCommand,
-                    ),
-                  ],
-                ),
+            padding: const EdgeInsets.only(top: 4, bottom: 14),
+            child: ConversationColumn(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AcpPermissionBanner(),
+                  CodeChatComposer(
+                    headerSlot: isEmpty && !state.isLoadingHistory
+                        ? ComposerContextBar(
+                            indexingStatusSlot: _buildIndexingStatusSlot(),
+                          )
+                        : null,
+                    isLoading: state.isLoading,
+                    onSend: _handleSend,
+                    onStop: viewModel.stopGeneration,
+                    errorText: state.error,
+                    onDismissError: () => viewModel.clearError(),
+                    usageSummary: viewModel.tokenUsageStyle ==
+                            TokenUsageIndicatorStyle.ring
+                        ? summarizeTokenUsage(state.messages)
+                        : null,
+                    tokenUsageStyle: viewModel.tokenUsageStyle,
+                    onTokenUsageStyleChanged: viewModel.setTokenUsageStyle,
+                    autoCompactMode: viewModel.autoCompactMode,
+                    onAutoCompactModeChanged: viewModel.setAutoCompactMode,
+                    onCompactPressed: () => _handleSlashCommand('/compact'),
+                    onSlashCommand: _handleSlashCommand,
+                  ),
+                ],
               ),
             ),
           ),
