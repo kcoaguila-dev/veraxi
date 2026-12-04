@@ -18,6 +18,7 @@ import 'package:veraxi_app/features/chat/views/widgets/mid_thread_model_switch_n
 import 'package:veraxi_app/features/chat/views/widgets/acp_permission_banner.dart';
 import 'package:veraxi_app/features/chat/views/widgets/chat_input.dart';
 import 'package:veraxi_app/features/chat/views/widgets/code_sources_popover.dart';
+import 'package:veraxi_app/features/chat/views/widgets/conversation_column.dart';
 import 'package:veraxi_app/features/chat/views/widgets/chat_empty_state.dart';
 import 'package:veraxi_app/features/chat/views/widgets/chat_sidebar.dart';
 import 'package:veraxi_app/features/chat/views/widgets/chat_message_list_item.dart';
@@ -961,17 +962,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                   bottom: 40,
                                                   left: 0,
                                                   right: 0,
-                                                  child: Center(
-                                                    child: ConstrainedBox(
-                                                      constraints:
-                                                          const BoxConstraints(
-                                                              maxWidth: 800),
-                                                      child: Padding(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                                horizontal: 16),
-                                                        child: Column(
+                                                  child: ConversationColumn(
+                                                    child: Column(
                                                           mainAxisSize:
                                                               MainAxisSize.min,
                                                           crossAxisAlignment:
@@ -1087,9 +1079,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                           ],
                                                         ),
                                                       ),
-                                                    ),
                                                   ),
-                                                ),
 
                                               // Footer Legal Text
                                               if (MediaQuery.of(context)
@@ -1510,9 +1500,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       {bool sandboxEnabled = false}) {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 800),
+        child: ConversationColumn(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
