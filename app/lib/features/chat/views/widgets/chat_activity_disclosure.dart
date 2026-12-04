@@ -30,6 +30,7 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
     final isRunning = widget.activity
         .any((step) => step.status == ActivityStepStatus.running);
     final hasReasoning = widget.reasoning?.isNotEmpty ?? false;
+    final searchedPages = _collectSearchedPages();
     final summary = _summary(
       hasError: hasError,
       isRunning: isRunning,
@@ -45,8 +46,14 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
         child: Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: _expanded ? Colors.white.withValues(alpha: 0.025) : null,
-            borderRadius: BorderRadius.circular(8),
+            color: _expanded ? Colors.white.withValues(alpha: 0.02) : null,
+            borderRadius: BorderRadius.circular(10),
+            border: _expanded
+                ? Border.all(
+                    color: Colors.white.withValues(alpha: 0.07),
+                    width: 1,
+                  )
+                : null,
           ),
           child: Column(
             children: [
@@ -54,7 +61,10 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
                 onTap: () => setState(() => _expanded = !_expanded),
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: _expanded ? 10 : 2,
+                    vertical: _expanded ? 8 : 5,
+                  ),
                   child: Row(
                     children: [
                       Icon(
@@ -65,15 +75,23 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
                         color: Colors.white54,
                       ),
                       const SizedBox(width: 4),
-                      Expanded(
+                      Flexible(
                         child: Text(
                           summary,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white60,
+                            fontWeight:
+                                _expanded ? FontWeight.w500 : FontWeight.w400,
+                            color: Colors.white.withValues(
+                                alpha: _expanded ? 0.85 : 0.60),
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (searchedPages.isNotEmpty) ...[
+                        const SizedBox(width: 10),
+                        _StackedPageBadges(pages: searchedPages),
+                      ],
                     ],
                   ),
                 ),
@@ -88,7 +106,7 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
                           reasoning: widget.reasoning!,
                           durationSeconds: widget.reasoningDurationSeconds,
                         ),
-                      for (final step in widget.activity)
+                      for (final step in _visibleExpandedSteps(hasReasoning))
                         _ActivityStepView(step: step),
                     ],
                   ),
@@ -124,6 +142,33 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
     if (name == 'Planning & Discovery') return 'Analyzed question';
     if (name == 'Answer Synthesis') return 'Drafted grounded answer';
     return name;
+  }
+
+  List<ActivityStep> _visibleExpandedSteps(bool hasReasoning) {
+    final hasSubstantiveContext = hasReasoning ||
+        widget.activity.any((s) => s.name != 'Answer Synthesis');
+    if (!hasSubstantiveContext) return widget.activity;
+    return widget.activity
+        .where(
+          (s) =>
+              !(s.name == 'Answer Synthesis' &&
+                  s.status == ActivityStepStatus.complete &&
+                  s.toolEvents.isEmpty),
+        )
+        .toList(growable: false);
+  }
+
+  List<SearchedPage> _collectSearchedPages() {
+    final seen = <String>{};
+    final pages = <SearchedPage>[];
+    for (final step in widget.activity) {
+      for (final event in step.toolEvents) {
+        for (final page in extractSearchedPages(event.result)) {
+          if (seen.add(page.url)) pages.add(page);
+        }
+      }
+    }
+    return pages;
   }
 
   List<String> _collectUniqueToolLabels() {
@@ -216,11 +261,10 @@ class _ReasoningView extends StatelessWidget {
                 const SizedBox(height: 5),
                 Text(
                   reasoning,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontFamily: 'monospace',
-                    color: Colors.white54,
-                    height: 1.4,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.white.withValues(alpha: 0.65),
+                    height: 1.45,
                   ),
                 ),
               ],
@@ -384,7 +428,7 @@ class _ActivityStepView extends StatelessWidget {
                     children: [
                       const SizedBox(height: 6),
                       for (final event in step.toolEvents)
-                        ToolEventCard(event: event),
+                        ToolEventCard(event: event, embedded: true),
                     ],
                   ),
               ],
@@ -392,6 +436,50 @@ class _ActivityStepView extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _StackedPageBadges extends StatelessWidget {
+  const _StackedPageBadges({required this.pages});
+
+  final List<SearchedPage> pages;
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = pages.take(3).toList(growable: false);
+    final stackWidth = 15.0 + (preview.length - 1) * 10.0;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: stackWidth,
+          height: 15,
+          child: Stack(
+            children: [
+              for (var i = 0; i < preview.length; i++)
+                Positioned(
+                  left: i * 10.0,
+                  child: DomainMonogramBadge(
+                    domain: preview[i].domain,
+                    origin: preview[i].origin,
+                    size: 15,
+                    borderColor: const Color(0xFF18181B),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          '${pages.length} ${pages.length == 1 ? 'page' : 'pages'}',
+          style: TextStyle(
+            fontSize: 11,
+            color: Colors.white.withValues(alpha: 0.48),
+          ),
+        ),
+      ],
     );
   }
 }

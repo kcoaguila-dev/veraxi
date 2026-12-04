@@ -174,8 +174,8 @@ void main() {
 
     expect(find.text('Retrieved evidence'), findsOneWidget);
     expect(find.text('Checked Hybrid Vector, Knowledge Graph'), findsOneWidget);
-    expect(find.text('Drafted grounded answer'), findsOneWidget);
-    expect(find.text('Grounded in retrieved sources'), findsOneWidget);
+    expect(find.text('Drafted grounded answer'), findsNothing);
+    expect(find.text('Grounded in retrieved sources'), findsNothing);
     expect(find.text('Planning & Discovery'), findsNothing);
     expect(find.text('Answer Synthesis'), findsNothing);
 
@@ -188,5 +188,80 @@ void main() {
     expect(find.text('"NVIDIA" · 1 result'), findsOneWidget);
     expect(find.text('Vector'), findsOneWidget);
     expect(find.text('Graph'), findsOneWidget);
+  });
+
+  testWidgets(
+      'web search activity displays searched pages with domains and hides Vector badge',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChatActivityDisclosure(
+            reasoningDurationSeconds: 0.4,
+            activity: [
+              ActivityStep(
+                number: 1,
+                name: 'Planning & Discovery',
+                status: ActivityStepStatus.complete,
+                toolEvents: [
+                  ToolEvent(
+                    id: 'w1',
+                    name: 'web_search',
+                    args: {'query': 'latest stock market news'},
+                    isComplete: true,
+                    durationMs: 1200,
+                    result: [
+                      {
+                        'title': 'Stocks Edge Higher in Early Trading',
+                        'url': 'https://www.wsj.com/markets/stocks-edge-higher',
+                        'provenance': {'legs': ['vector']},
+                      },
+                      {
+                        'title': 'Nasdaq Leads Gains',
+                        'url': 'https://www.reuters.com/markets/nasdaq-leads',
+                      },
+                      {
+                        'title': 'Treasury Yields Steady',
+                        'url': 'https://www.bloomberg.com/news/yields',
+                      },
+                      {
+                        'title': 'Semiconductor Rally Continues',
+                        'url': 'https://www.cnbc.com/semiconductors',
+                      },
+                      {
+                        'title': 'Market Wrap',
+                        'url': 'https://www.ft.com/market-wrap',
+                      },
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Thought for 0.4s · Searched the web'), findsOneWidget);
+    expect(find.text('5 pages'), findsOneWidget);
+
+    await tester.tap(find.text('Thought for 0.4s · Searched the web'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Web Search'), findsOneWidget);
+    expect(find.text('"latest stock market news" · 5 pages'), findsOneWidget);
+    expect(find.text('Vector'), findsNothing);
+
+    expect(find.text('wsj.com'), findsOneWidget);
+    expect(find.text('Stocks Edge Higher in Early Trading'), findsOneWidget);
+    expect(find.text('reuters.com'), findsOneWidget);
+    expect(find.text('ft.com'), findsNothing);
+    expect(find.text('+ 1 more page'), findsOneWidget);
+
+    await tester.tap(find.text('+ 1 more page'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ft.com'), findsOneWidget);
+    expect(find.text('Market Wrap'), findsOneWidget);
   });
 }
