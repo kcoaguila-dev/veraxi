@@ -233,36 +233,36 @@ class _CodeChatPaneState extends ConsumerState<CodeChatPane> {
             padding: const EdgeInsets.only(top: 4, bottom: 14),
             child: ConversationColumn(
               child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const AcpPermissionBanner(),
-                    CodeChatComposer(
-                      headerSlot: isEmpty && !state.isLoadingHistory
-                          ? ComposerContextBar(
-                              indexingStatusSlot: _buildIndexingStatusSlot(),
-                            )
-                          : null,
-                      isLoading: state.isLoading,
-                      onSend: _handleSend,
-                      onStop: viewModel.stopGeneration,
-                      errorText: state.error,
-                      onDismissError: () => viewModel.clearError(),
-                      usageSummary: viewModel.tokenUsageStyle ==
-                              TokenUsageIndicatorStyle.ring
-                          ? summarizeTokenUsage(state.messages)
-                          : null,
-                      tokenUsageStyle: viewModel.tokenUsageStyle,
-                      onTokenUsageStyleChanged: viewModel.setTokenUsageStyle,
-                      autoCompactMode: viewModel.autoCompactMode,
-                      onAutoCompactModeChanged: viewModel.setAutoCompactMode,
-                      onCompactPressed: () => _handleSlashCommand('/compact'),
-                      onSlashCommand: _handleSlashCommand,
-                    ),
-                  ],
-                ),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AcpPermissionBanner(),
+                  CodeChatComposer(
+                    headerSlot: isEmpty && !state.isLoadingHistory
+                        ? ComposerContextBar(
+                            indexingStatusSlot: _buildIndexingStatusSlot(),
+                          )
+                        : null,
+                    isLoading: state.isLoading,
+                    onSend: _handleSend,
+                    onStop: viewModel.stopGeneration,
+                    errorText: state.error,
+                    onDismissError: () => viewModel.clearError(),
+                    usageSummary: viewModel.tokenUsageStyle ==
+                            TokenUsageIndicatorStyle.ring
+                        ? summarizeTokenUsage(state.messages)
+                        : null,
+                    tokenUsageStyle: viewModel.tokenUsageStyle,
+                    onTokenUsageStyleChanged: viewModel.setTokenUsageStyle,
+                    autoCompactMode: viewModel.autoCompactMode,
+                    onAutoCompactModeChanged: viewModel.setAutoCompactMode,
+                    onCompactPressed: () => _handleSlashCommand('/compact'),
+                    onSlashCommand: _handleSlashCommand,
+                  ),
+                ],
               ),
             ),
+          ),
         ],
       ),
     );

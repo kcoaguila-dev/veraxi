@@ -15,7 +15,8 @@ void main() {
           const MaterialApp(
             home: Scaffold(
               body: ConversationColumn(
-                child: SizedBox(key: childKey, width: double.infinity, height: 48),
+                child:
+                    SizedBox(key: childKey, width: double.infinity, height: 48),
               ),
             ),
           ),
@@ -40,7 +41,8 @@ void main() {
           const MaterialApp(
             home: Scaffold(
               body: ConversationColumn(
-                child: SizedBox(key: childKey, width: double.infinity, height: 48),
+                child:
+                    SizedBox(key: childKey, width: double.infinity, height: 48),
               ),
             ),
           ),

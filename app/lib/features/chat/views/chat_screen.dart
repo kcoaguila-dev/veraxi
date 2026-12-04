@@ -964,122 +964,120 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                   right: 0,
                                                   child: ConversationColumn(
                                                     child: Column(
-                                                          mainAxisSize:
-                                                              MainAxisSize.min,
-                                                          crossAxisAlignment:
-                                                              CrossAxisAlignment
-                                                                  .stretch,
-                                                          children: [
-                                                            if (sandboxEnabled) ...[
-                                                              const SandboxDrawer(),
-                                                              const SizedBox(
-                                                                  height: 8),
-                                                            ],
-                                                            if (viewModel
-                                                                        .tokenUsageStyle ==
-                                                                    TokenUsageIndicatorStyle
-                                                                        .bar &&
-                                                                usageSummary !=
-                                                                    null) ...[
-                                                              TokenUsageBar(
-                                                                usage:
-                                                                    usageSummary,
-                                                                indicatorStyle:
-                                                                    viewModel
-                                                                        .tokenUsageStyle,
-                                                                onIndicatorStyleChanged:
-                                                                    viewModel
-                                                                        .setTokenUsageStyle,
-                                                                autoCompactMode:
-                                                                    viewModel
-                                                                        .autoCompactMode,
-                                                                onAutoCompactModeChanged:
-                                                                    viewModel
-                                                                        .setAutoCompactMode,
-                                                                onCompactPressed: () =>
-                                                                    _openCompaction(
-                                                                        context,
-                                                                        viewModel),
-                                                              ),
-                                                              const SizedBox(
-                                                                  height: 8),
-                                                            ],
-                                                            const AcpPermissionBanner(),
-                                                            LayoutBuilder(
-                                                              builder: (context,
-                                                                  constraints) {
-                                                                final isCompact =
-                                                                    constraints
-                                                                            .maxWidth <
-                                                                        430;
-                                                                return ChatInput(
-                                                                  usageSummary: viewModel
-                                                                              .tokenUsageStyle ==
-                                                                          TokenUsageIndicatorStyle
-                                                                              .ring
-                                                                      ? usageSummary
-                                                                      : null,
-                                                                  tokenUsageStyle:
-                                                                      viewModel
-                                                                          .tokenUsageStyle,
-                                                                  onTokenUsageStyleChanged:
-                                                                      viewModel
-                                                                          .setTokenUsageStyle,
-                                                                  autoCompactMode:
-                                                                      viewModel
-                                                                          .autoCompactMode,
-                                                                  onAutoCompactModeChanged:
-                                                                      viewModel
-                                                                          .setAutoCompactMode,
-                                                                  onCompactPressed: () =>
-                                                                      _openCompaction(
-                                                                          context,
-                                                                          viewModel),
-                                                                  model: _selectedModel ==
-                                                                          'Select a model'
-                                                                      ? null
-                                                                      : _selectedModel,
-                                                                  projectName: state
-                                                                      .activeProjectName,
-                                                                  isLoading: state
-                                                                          .isLoading ||
-                                                                      _autoCompactBusy,
-                                                                  onStop: viewModel
-                                                                      .stopGeneration,
-                                                                  showToolsMenu:
-                                                                      false,
-                                                                  leadingFooterSlot:
-                                                                      _buildComposerFooterControls(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .stretch,
+                                                      children: [
+                                                        if (sandboxEnabled) ...[
+                                                          const SandboxDrawer(),
+                                                          const SizedBox(
+                                                              height: 8),
+                                                        ],
+                                                        if (viewModel
+                                                                    .tokenUsageStyle ==
+                                                                TokenUsageIndicatorStyle
+                                                                    .bar &&
+                                                            usageSummary !=
+                                                                null) ...[
+                                                          TokenUsageBar(
+                                                            usage: usageSummary,
+                                                            indicatorStyle:
+                                                                viewModel
+                                                                    .tokenUsageStyle,
+                                                            onIndicatorStyleChanged:
+                                                                viewModel
+                                                                    .setTokenUsageStyle,
+                                                            autoCompactMode:
+                                                                viewModel
+                                                                    .autoCompactMode,
+                                                            onAutoCompactModeChanged:
+                                                                viewModel
+                                                                    .setAutoCompactMode,
+                                                            onCompactPressed: () =>
+                                                                _openCompaction(
                                                                     context,
-                                                                    compact:
-                                                                        isCompact,
-                                                                  ),
-                                                                  trailingSlot:
-                                                                      CodeSourcesPill(
-                                                                    compact:
-                                                                        isCompact,
-                                                                  ),
-                                                                  onSend: (text,
-                                                                          {attachments}) =>
-                                                                      _sendChatMessage(
-                                                                    viewModel,
-                                                                    text,
-                                                                    attachments:
-                                                                        attachments,
-                                                                  ),
-                                                                  errorText:
-                                                                      state
-                                                                          .error,
-                                                                  onDismissError:
-                                                                      () => viewModel
-                                                                          .clearError(),
-                                                                );
-                                                              },
-                                                            ),
-                                                          ],
+                                                                    viewModel),
+                                                          ),
+                                                          const SizedBox(
+                                                              height: 8),
+                                                        ],
+                                                        const AcpPermissionBanner(),
+                                                        LayoutBuilder(
+                                                          builder: (context,
+                                                              constraints) {
+                                                            final isCompact =
+                                                                constraints
+                                                                        .maxWidth <
+                                                                    430;
+                                                            return ChatInput(
+                                                              usageSummary: viewModel
+                                                                          .tokenUsageStyle ==
+                                                                      TokenUsageIndicatorStyle
+                                                                          .ring
+                                                                  ? usageSummary
+                                                                  : null,
+                                                              tokenUsageStyle:
+                                                                  viewModel
+                                                                      .tokenUsageStyle,
+                                                              onTokenUsageStyleChanged:
+                                                                  viewModel
+                                                                      .setTokenUsageStyle,
+                                                              autoCompactMode:
+                                                                  viewModel
+                                                                      .autoCompactMode,
+                                                              onAutoCompactModeChanged:
+                                                                  viewModel
+                                                                      .setAutoCompactMode,
+                                                              onCompactPressed: () =>
+                                                                  _openCompaction(
+                                                                      context,
+                                                                      viewModel),
+                                                              model: _selectedModel ==
+                                                                      'Select a model'
+                                                                  ? null
+                                                                  : _selectedModel,
+                                                              projectName: state
+                                                                  .activeProjectName,
+                                                              isLoading: state
+                                                                      .isLoading ||
+                                                                  _autoCompactBusy,
+                                                              onStop: viewModel
+                                                                  .stopGeneration,
+                                                              showToolsMenu:
+                                                                  false,
+                                                              leadingFooterSlot:
+                                                                  _buildComposerFooterControls(
+                                                                context,
+                                                                compact:
+                                                                    isCompact,
+                                                              ),
+                                                              trailingSlot:
+                                                                  CodeSourcesPill(
+                                                                compact:
+                                                                    isCompact,
+                                                              ),
+                                                              onSend: (text,
+                                                                      {attachments}) =>
+                                                                  _sendChatMessage(
+                                                                viewModel,
+                                                                text,
+                                                                attachments:
+                                                                    attachments,
+                                                              ),
+                                                              errorText:
+                                                                  state.error,
+                                                              onDismissError:
+                                                                  () => viewModel
+                                                                      .clearError(),
+                                                            );
+                                                          },
                                                         ),
-                                                      ),
+                                                      ],
+                                                    ),
                                                   ),
+                                                ),
 
                                               // Footer Legal Text
                                               if (MediaQuery.of(context)
