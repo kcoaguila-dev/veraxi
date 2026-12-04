@@ -124,6 +124,7 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
                           reasoning: widget.reasoning!,
                           durationSeconds: widget.reasoningDurationSeconds,
                           showTailLine: visibleSteps.isNotEmpty,
+                          initiallyExpanded: visibleSteps.isEmpty,
                         ),
                       for (var i = 0; i < visibleSteps.length; i++)
                         _ActivityStepView(
@@ -244,49 +245,97 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
   }
 }
 
-class _ReasoningView extends StatelessWidget {
+class _ReasoningView extends StatefulWidget {
   const _ReasoningView({
     required this.reasoning,
     this.durationSeconds,
     this.showTailLine = false,
+    this.initiallyExpanded = false,
   });
 
   final String reasoning;
   final double? durationSeconds;
   final bool showTailLine;
+  final bool initiallyExpanded;
+
+  @override
+  State<_ReasoningView> createState() => _ReasoningViewState();
+}
+
+class _ReasoningViewState extends State<_ReasoningView> {
+  late bool _expanded = widget.initiallyExpanded;
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
+    final label = widget.durationSeconds != null
+        ? 'Thought process · ${widget.durationSeconds!.toStringAsFixed(1)}s'
+        : 'Thought process';
+
     return _TimelineRailRow(
       dotColor: const Color(0xFFA78BFA),
       showHeadLine: false,
-      showTailLine: showTailLine,
+      showTailLine: widget.showTailLine,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              durationSeconds != null
-                  ? 'Thought process · '
-                      '${durationSeconds!.toStringAsFixed(1)}s'
-                  : 'Thought process',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Colors.white70,
+        padding: EdgeInsets.only(bottom: widget.showTailLine ? 10 : 2),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeInOut,
+          alignment: Alignment.topLeft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                onEnter: (_) => setState(() => _hovered = true),
+                onExit: (_) => setState(() => _hovered = false),
+                child: InkWell(
+                  onTap: () => setState(() => _expanded = !_expanded),
+                  hoverColor: Colors.transparent,
+                  splashColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  focusColor: Colors.transparent,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white.withValues(
+                            alpha: _hovered || _expanded ? 0.88 : 0.65,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        _expanded
+                            ? Icons.keyboard_arrow_down_rounded
+                            : Icons.keyboard_arrow_right_rounded,
+                        size: 15,
+                        color: Colors.white.withValues(
+                          alpha: _hovered || _expanded ? 0.78 : 0.45,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              reasoning,
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.white.withValues(alpha: 0.65),
-                height: 1.45,
-              ),
-            ),
-          ],
+              if (_expanded)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    widget.reasoning,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.65),
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

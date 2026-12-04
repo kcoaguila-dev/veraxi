@@ -32,8 +32,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Thought process · 1.2s'), findsOneWidget);
-    expect(find.text('Inspecting the available context.'), findsOneWidget);
+    expect(find.text('Inspecting the available context.'), findsNothing);
     expect(find.text('Search context'), findsNWidgets(2));
+
+    await tester.tap(find.text('Thought process · 1.2s'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Inspecting the available context.'), findsOneWidget);
   });
 
   testWidgets(
