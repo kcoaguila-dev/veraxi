@@ -23,15 +23,26 @@ class SearchedPage {
 List<SearchedPage> extractSearchedPages(dynamic result) {
   if (result == null) return const [];
   final items = _decodeResultItems(result);
-  if (items == null) return const [];
+  if (items != null) {
+    return _pagesFromItems(items);
+  }
+  if (result is String) {
+    return _pagesFromUnquotedString(result);
+  }
+  return const [];
+}
 
+List<SearchedPage> _pagesFromItems(List<dynamic> items) {
   final seen = <String>{};
   final pages = <SearchedPage>[];
   for (final item in items) {
     if (item is! Map) continue;
+    final payload = item['payload'] is Map ? item['payload'] as Map : null;
     final meta = item['metadata'] is Map ? item['metadata'] as Map : null;
     final rawUrl = (item['url'] ??
             item['source_url'] ??
+            payload?['url'] ??
+            payload?['source_url'] ??
             meta?['url'] ??
             meta?['source_url'])
         ?.toString()
@@ -43,21 +54,51 @@ List<SearchedPage> extractSearchedPages(dynamic result) {
     }
     if (!seen.add(rawUrl)) continue;
 
-    final uri = Uri.tryParse(rawUrl);
-    final origin = (uri != null && uri.hasScheme && uri.host.isNotEmpty)
-        ? '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}'
-        : '';
-    var domain = uri?.host ?? '';
-    if (domain.startsWith('www.')) domain = domain.substring(4);
-    if (domain.isEmpty) domain = rawUrl;
-
-    final rawTitle = (item['title'] ?? meta?['title'])?.toString().trim();
-    final title = (rawTitle != null && rawTitle.isNotEmpty) ? rawTitle : domain;
-    pages.add(
-      SearchedPage(url: rawUrl, origin: origin, domain: domain, title: title),
-    );
+    final rawTitle = (item['title'] ?? payload?['title'] ?? meta?['title'])
+        ?.toString()
+        .trim();
+    pages.add(_buildSearchedPage(rawUrl, rawTitle));
   }
   return pages;
+}
+
+/// Fallback for Dart `Map.toString()` / Python repr strings stored in history.
+List<SearchedPage> _pagesFromUnquotedString(String raw) {
+  final seen = <String>{};
+  final pages = <SearchedPage>[];
+  final urlRegex = RegExp(r'url:\s*(https?://[^\s,}\]]+)');
+  final titleRegex = RegExp(r'title:\s*([^,}]+)');
+
+  for (final match in urlRegex.allMatches(raw)) {
+    final rawUrl = match.group(1)?.trim();
+    if (rawUrl == null || !seen.add(rawUrl)) continue;
+    final windowStart = match.start;
+    final windowEnd =
+        (match.end + 300 <= raw.length) ? match.end + 300 : raw.length;
+    final slice = raw.substring(windowStart, windowEnd);
+    final titleMatch = titleRegex.firstMatch(slice);
+    final rawTitle = titleMatch?.group(1)?.trim();
+    pages.add(_buildSearchedPage(rawUrl, rawTitle));
+  }
+  return pages;
+}
+
+SearchedPage _buildSearchedPage(String rawUrl, String? rawTitle) {
+  final uri = Uri.tryParse(rawUrl);
+  final origin = (uri != null && uri.hasScheme && uri.host.isNotEmpty)
+      ? '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}'
+      : '';
+  var domain = uri?.host ?? '';
+  if (domain.startsWith('www.')) domain = domain.substring(4);
+  if (domain.isEmpty) domain = rawUrl;
+
+  final title = (rawTitle != null && rawTitle.isNotEmpty) ? rawTitle : domain;
+  return SearchedPage(
+    url: rawUrl,
+    origin: origin,
+    domain: domain,
+    title: title,
+  );
 }
 
 List<dynamic>? _decodeResultItems(dynamic result) {
@@ -238,6 +279,16 @@ class _ToolEventCardState extends State<ToolEventCard>
             ),
           );
 
+    if (isWebSearch && widget.embedded && !isError) {
+      return _buildEmbeddedWebSearch(
+        event: event,
+        isComplete: isComplete,
+        queryArg: _extractQueryArg(event.args),
+        pageCount: searchedPages.isNotEmpty ? searchedPages.length : meta.count,
+        searchedPages: searchedPages,
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: AnimatedSize(
@@ -350,6 +401,90 @@ class _ToolEventCardState extends State<ToolEventCard>
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmbeddedWebSearch({
+    required ToolEvent event,
+    required bool isComplete,
+    required String? queryArg,
+    required int? pageCount,
+    required List<SearchedPage> searchedPages,
+  }) {
+    final queryLabel = queryArg != null ? '"$queryArg"' : 'Web Search';
+    final countLabel = pageCount != null
+        ? '$pageCount ${pageCount == 1 ? 'page' : 'pages'}'
+        : null;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              children: [
+                if (isComplete)
+                  Icon(
+                    Icons.search_rounded,
+                    size: 14,
+                    color: Colors.white.withValues(alpha: 0.55),
+                  )
+                else
+                  const SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.5,
+                      valueColor: AlwaysStoppedAnimation(Colors.blueAccent),
+                    ),
+                  ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    queryLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.72),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (isComplete && countLabel != null) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.10),
+                        width: 0.75,
+                      ),
+                    ),
+                    child: Text(
+                      countLabel,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: Colors.white.withValues(alpha: 0.52),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (searchedPages.isNotEmpty)
+            _SearchedPagesList(pages: searchedPages, compact: true),
+        ],
       ),
     );
   }
@@ -742,9 +877,13 @@ class _DossierView extends StatelessWidget {
 }
 
 class _SearchedPagesList extends StatefulWidget {
-  const _SearchedPagesList({required this.pages});
+  const _SearchedPagesList({
+    required this.pages,
+    this.compact = false,
+  });
 
   final List<SearchedPage> pages;
+  final bool compact;
 
   @override
   State<_SearchedPagesList> createState() => _SearchedPagesListState();
@@ -769,64 +908,76 @@ class _SearchedPagesListState extends State<_SearchedPagesList> {
     final hiddenCount = widget.pages.length - visible.length;
 
     return Container(
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: Colors.white.withValues(alpha: 0.06),
-            width: 1,
-          ),
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+      decoration: widget.compact
+          ? null
+          : BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.06),
+                  width: 1,
+                ),
+              ),
+            ),
+      padding: widget.compact
+          ? const EdgeInsets.only(top: 6)
+          : const EdgeInsets.fromLTRB(10, 6, 10, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final page in visible)
-            InkWell(
-              onTap: () => _openUrl(page.url),
-              borderRadius: BorderRadius.circular(6),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: Row(
-                  children: [
-                    DomainMonogramBadge(
-                      domain: page.domain,
-                      origin: page.origin,
-                      size: 15,
-                    ),
-                    const SizedBox(width: 8),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 110),
-                      child: Text(
-                        page.domain,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.white.withValues(alpha: 0.48),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: InkWell(
+                onTap: () => _openUrl(page.url),
+                borderRadius: BorderRadius.circular(6),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.02),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    children: [
+                      DomainMonogramBadge(
+                        domain: page.domain,
+                        origin: page.origin,
+                        size: 15,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        page.title,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white.withValues(alpha: 0.85),
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 110),
+                        child: Text(
+                          page.domain,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.white.withValues(alpha: 0.48),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Icon(
-                      Icons.open_in_new_rounded,
-                      size: 11,
-                      color: Colors.white.withValues(alpha: 0.35),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          page.title,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.north_east_rounded,
+                        size: 12,
+                        color: Colors.white.withValues(alpha: 0.42),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

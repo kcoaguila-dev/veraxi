@@ -250,8 +250,8 @@ void main() {
     await tester.tap(find.text('Thought for 0.4s · Searched the web'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Web Search'), findsOneWidget);
-    expect(find.text('"latest stock market news" · 5 pages'), findsOneWidget);
+    expect(find.text('"latest stock market news"'), findsOneWidget);
+    expect(find.text('5 pages'), findsNWidgets(2));
     expect(find.text('Vector'), findsNothing);
 
     expect(find.text('wsj.com'), findsOneWidget);
@@ -265,5 +265,51 @@ void main() {
 
     expect(find.text('ft.com'), findsOneWidget);
     expect(find.text('Market Wrap'), findsOneWidget);
+  });
+
+  testWidgets('extracts searched pages from nested payload and string repr',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChatActivityDisclosure(
+            reasoningDurationSeconds: 0.1,
+            activity: [
+              ActivityStep(
+                number: 1,
+                name: 'Planning & Discovery',
+                status: ActivityStepStatus.complete,
+                toolEvents: [
+                  ToolEvent(
+                    id: 'w2',
+                    name: 'web_search',
+                    args: {'query': 'Jensen recent news 2026'},
+                    isComplete: true,
+                    result: [
+                      {
+                        'id': '6af774b8',
+                        'payload': {
+                          'url':
+                              'https://www.nytimes.com/2026/12/01/us/politics/congress-jensen-huang.html',
+                          'title': "Nvidia's Jensen Huang Tells Congress",
+                        },
+                        'sources': ['vector'],
+                      },
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('1 page'), findsOneWidget);
+    await tester.tap(find.text('Thought for 0.1s · Searched the web'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('nytimes.com'), findsOneWidget);
+    expect(find.text("Nvidia's Jensen Huang Tells Congress"), findsOneWidget);
   });
 }
