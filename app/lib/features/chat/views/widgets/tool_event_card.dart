@@ -157,8 +157,12 @@ class DomainMonogramBadge extends StatelessWidget {
         height: 1,
       ),
     );
-    final faviconUrl =
-        (origin != null && origin!.isNotEmpty) ? '$origin/favicon.ico' : null;
+    final host = (origin != null && origin!.isNotEmpty)
+        ? (Uri.tryParse(origin!)?.host ?? domain)
+        : domain;
+    final faviconUrl = host.contains('.')
+        ? 'https://icon.horse/icon/${Uri.encodeComponent(host)}'
+        : null;
 
     return Container(
       width: size,

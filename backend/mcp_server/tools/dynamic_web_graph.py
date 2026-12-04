@@ -93,7 +93,9 @@ def mcp_dynamic_web_graph(
     IMPORTANT: When citing sources, use inline markdown links containing the
     source title EXACTLY as it appears in the 'sources' list and the exact URL
     from the 'sources' list (e.g. `[Yahoo Finance](https://finance.yahoo.com/...)`).
-    NEVER use bare numeric citations like `[1]`.
+    Always repeat the full markdown link on every claim or table row—NEVER
+    write shorthand like "Same source", "Same article", or "Ibid.", and NEVER
+    use bare numeric citations like `[1]`.
 
     Args:
         query: The search string.
