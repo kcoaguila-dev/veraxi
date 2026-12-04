@@ -60,7 +60,7 @@ def _parse_openapi_models(raw_spec: dict[str, Any]) -> dict[str, Any]:
     """Extract Fish Audio /v1/tts model header enum from an OpenAPI JSON payload."""
     paths = raw_spec.get("paths")
     if not isinstance(paths, dict):
-        raise ValueError("OpenAPI spec missing 'paths'")
+        raise TypeError("OpenAPI spec missing 'paths'")
 
     parameters = paths.get("/v1/tts", {}).get("post", {}).get("parameters", [])
     model_param = next(

@@ -114,8 +114,7 @@ class TTSRepository {
   }
 
   Future<Map<String, dynamic>> getFishModels({bool refresh = false}) async {
-    final path =
-        refresh ? '/tts/fish/models?refresh=true' : '/tts/fish/models';
+    final path = refresh ? '/tts/fish/models?refresh=true' : '/tts/fish/models';
     final data = await apiClient.get(path);
     return Map<String, dynamic>.from(data);
   }

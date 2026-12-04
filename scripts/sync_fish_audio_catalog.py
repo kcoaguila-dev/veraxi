@@ -40,12 +40,12 @@ def extract_fish_models_from_openapi(raw_spec: dict[str, Any]) -> dict[str, Any]
     """Extract Fish Audio TTS model catalog from an OpenAPI JSON document."""
     paths = raw_spec.get("paths")
     if not isinstance(paths, dict):
-        raise ValueError("OpenAPI spec missing 'paths' object")
+        raise TypeError("OpenAPI spec missing 'paths' object")
 
     tts_post = paths.get("/v1/tts", {}).get("post", {})
     parameters = tts_post.get("parameters", [])
     if not isinstance(parameters, list):
-        raise ValueError("OpenAPI /v1/tts POST missing 'parameters' list")
+        raise TypeError("OpenAPI /v1/tts POST missing 'parameters' list")
 
     model_param: dict[str, Any] | None = None
     for param in parameters:
@@ -117,7 +117,7 @@ def sync_fish_snapshot(
     response.raise_for_status()
     raw_spec = response.json()
     if not isinstance(raw_spec, dict):
-        raise ValueError("Unexpected Fish Audio OpenAPI payload shape")
+        raise TypeError("Unexpected Fish Audio OpenAPI payload shape")
 
     catalog = extract_fish_models_from_openapi(raw_spec)
     output_path.parent.mkdir(parents=True, exist_ok=True)
