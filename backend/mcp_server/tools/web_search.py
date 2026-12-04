@@ -46,7 +46,7 @@ def mcp_web_search(
     Performs a web search using the configured SearXNG instance, then optionally
     enriches results with full page content via the configured scraper strategy.
 
-    IMPORTANT: When citing sources, you MUST use inline markdown links containing the source title EXACTLY as it appears in the results and the exact URL from the results (e.g. `[Yahoo Finance](https://finance.yahoo.com/...)`, `[Reuters](https://www.reuters.com/...)`). NEVER use bare numeric citations like `[1]`. ONLY cite URLs explicitly provided in the results.
+    IMPORTANT: When citing sources, you MUST use inline markdown links containing the source title EXACTLY as it appears in the results and the exact URL from the results (e.g. `[Yahoo Finance](https://finance.yahoo.com/...)`, `[Reuters](https://www.reuters.com/...)`). Always repeat the full markdown link on every claim or table row—NEVER write shorthand like "Same source", "Same article", or "Ibid.", and NEVER use bare numeric citations like `[1]`. ONLY cite URLs explicitly provided in the results.
 
     Args:
         query: The search string.

@@ -58,58 +58,64 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
                 : null,
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                onEnter: (_) => setState(() => _headerHovered = true),
-                onExit: (_) => setState(() => _headerHovered = false),
-                child: InkWell(
-                  onTap: () => setState(() => _expanded = !_expanded),
-                  hoverColor: Colors.transparent,
-                  splashColor: Colors.transparent,
-                  highlightColor: Colors.transparent,
-                  focusColor: Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: _expanded ? 10 : 2,
-                      vertical: _expanded ? 8 : 5,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _expanded
-                              ? Icons.keyboard_arrow_down_rounded
-                              : Icons.keyboard_arrow_right_rounded,
-                          size: 17,
-                          color: Colors.white.withValues(
-                            alpha: _headerHovered || _expanded ? 0.85 : 0.54,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            summary,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight:
-                                  _expanded ? FontWeight.w500 : FontWeight.w400,
-                              color: Colors.white.withValues(
-                                alpha: _headerHovered
-                                    ? 0.92
-                                    : _expanded
-                                        ? 0.85
-                                        : 0.60,
-                              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  onEnter: (_) => setState(() => _headerHovered = true),
+                  onExit: (_) => setState(() => _headerHovered = false),
+                  child: InkWell(
+                    onTap: () => setState(() => _expanded = !_expanded),
+                    hoverColor: Colors.transparent,
+                    splashColor: Colors.transparent,
+                    highlightColor: Colors.transparent,
+                    focusColor: Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: _expanded ? 10 : 2,
+                        vertical: _expanded ? 8 : 5,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _expanded
+                                ? Icons.keyboard_arrow_down_rounded
+                                : Icons.keyboard_arrow_right_rounded,
+                            size: 17,
+                            color: Colors.white.withValues(
+                              alpha: _headerHovered || _expanded ? 0.85 : 0.54,
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        if (searchedPages.isNotEmpty) ...[
-                          const SizedBox(width: 10),
-                          _StackedPageBadges(pages: searchedPages),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              summary,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: _expanded
+                                    ? FontWeight.w500
+                                    : FontWeight.w400,
+                                color: Colors.white.withValues(
+                                  alpha: _headerHovered
+                                      ? 0.92
+                                      : _expanded
+                                          ? 0.85
+                                          : 0.60,
+                                ),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (searchedPages.isNotEmpty) ...[
+                            const SizedBox(width: 10),
+                            _StackedPageBadges(pages: searchedPages),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
