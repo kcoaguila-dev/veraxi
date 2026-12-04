@@ -630,8 +630,9 @@ class ChatMessageListItem extends ConsumerWidget {
                                                     .read(activeSourcesProvider
                                                         .notifier)
                                                     .state =
-                                                SourcesButton.extractSources(
-                                                    msg);
+                                                SourcesButton
+                                                    .extractSourcesForSidebar(
+                                                        msg);
                                             Scaffold.of(context)
                                                 .openEndDrawer();
                                           },

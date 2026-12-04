@@ -348,6 +348,39 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.text('Full internal chunk content for preview.'), findsWidgets);
   });
+
+  testWidgets(
+      'SourcesSidebar splits Citations and More when mixed cited flags exist',
+      (WidgetTester tester) async {
+    final testSources = [
+      {
+        'title': 'Cited Article',
+        'url': 'https://reuters.com/cited',
+        'snippet': 'Cited snippet.',
+        'cited': true,
+      },
+      {
+        'title': 'Uncited Background Page',
+        'url': 'https://bbc.com/uncited',
+        'snippet': 'Background snippet.',
+        'cited': false,
+      },
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SourcesSidebar(sources: testSources),
+        ),
+      ),
+    );
+
+    expect(find.text('Citations (1)'), findsOneWidget);
+    expect(find.text('More (1)'), findsOneWidget);
+    expect(find.text('Cited Article'), findsOneWidget);
+    expect(find.text('Uncited Background Page'), findsOneWidget);
+  });
 }
 
 class _FakeCodeFileRepository extends CodeFileRepository {

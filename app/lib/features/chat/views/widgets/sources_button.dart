@@ -109,7 +109,7 @@ class SourcesButton extends StatelessWidget {
     );
   }
 
-  static List<Map<String, dynamic>> extractSources(ChatMessage message) {
+  static List<Map<String, dynamic>> _collectRawSources(ChatMessage message) {
     final List<Map<String, dynamic>> sources = [];
     final Set<String> seenUrls = {};
 
@@ -132,7 +132,11 @@ class SourcesButton extends StatelessWidget {
         }
       }
     }
+    return sources;
+  }
 
+  static List<Map<String, dynamic>> extractSources(ChatMessage message) {
+    final sources = _collectRawSources(message);
     _filterUnreferencedSources(sources, message.content);
 
     for (var s in sources) {
@@ -140,6 +144,24 @@ class SourcesButton extends StatelessWidget {
     }
 
     return sources;
+  }
+
+  /// Returns all retrieved sources ordered with inline-cited items first
+  /// (`'cited': true`) followed by un-cited retrieved pages (`'cited': false`).
+  static List<Map<String, dynamic>> extractSourcesForSidebar(
+    ChatMessage message,
+  ) {
+    final all = _collectRawSources(message);
+    final cited = List<Map<String, dynamic>>.from(all);
+    _filterUnreferencedSources(cited, message.content);
+
+    final citedSet = cited.toSet();
+    final ordered = <Map<String, dynamic>>[
+      for (final s in cited) {...s, 'cited': true}..remove('_rawMatch'),
+      for (final s in all)
+        if (!citedSet.contains(s)) {...s, 'cited': false}..remove('_rawMatch'),
+    ];
+    return ordered;
   }
 
   static bool isSourceEvent(ToolEvent event) {
