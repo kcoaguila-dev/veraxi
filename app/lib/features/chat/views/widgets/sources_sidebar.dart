@@ -174,157 +174,213 @@ class SourcesSidebar extends StatelessWidget {
                     .borderColor,
                 height: 1),
             Expanded(
-              child: ListView.separated(
-                padding: EdgeInsets.all(20),
-                itemCount: sources.length,
-                separatorBuilder: (context, index) => SizedBox(height: 16),
-                itemBuilder: (context, index) {
-                  final source = sources[index];
-                  final rawTitle = source['title']?.toString() ?? 'Web Source';
-                  final url = source['url']?.toString() ?? '';
-                  final snippet = source['snippet']?.toString() ?? '';
-                  final lineTarget = CodeCitationTarget.tryParse(url);
-                  final repoTarget = lineTarget ?? _plainRepoFileTarget(url);
-                  final domain = _extractHttpDomain(url);
-                  final hasValidDomain = domain.isNotEmpty;
-                  final displayDomain =
-                      _resolveDisplayDomain(domain, repoTarget);
-                  final displayTitle =
-                      formatSourceDisplayTitle(rawTitle, lineTarget);
+              child: Builder(
+                builder: (context) {
+                  final hasSplit = sources.any((s) => s['cited'] == true) &&
+                      sources.any((s) => s['cited'] == false);
+                  if (!hasSplit) {
+                    return ListView.separated(
+                      padding: EdgeInsets.all(20),
+                      itemCount: sources.length,
+                      separatorBuilder: (context, index) =>
+                          SizedBox(height: 16),
+                      itemBuilder: (context, index) =>
+                          _buildSourceCard(context, sources[index], index),
+                    );
+                  }
 
-                  return InkWell(
-                    onTap: () => _openSource(
-                      context,
-                      url: url,
-                      displayTitle: displayTitle,
-                      displayDomain: displayDomain,
-                      snippet: snippet,
-                      repoTarget: repoTarget,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .extension<AppThemeExtension>()!
-                            .cardBackground,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: Theme.of(context)
-                                .extension<AppThemeExtension>()!
-                                .borderColor),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 24,
-                                height: 24,
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .extension<AppThemeExtension>()!
-                                      .borderColor,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  '${index + 1}',
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: 12),
-                              if (repoTarget != null)
-                                LanguageFileIcon(
-                                  fileName: repoTarget.path,
-                                  size: 16,
-                                )
-                              else if (hasValidDomain)
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: Image.network(
-                                    'https://icon.horse/icon/$domain',
-                                    width: 16,
-                                    height: 16,
-                                    errorBuilder:
-                                        (context, error, stackTrace) => Icon(
-                                            Icons.language,
-                                            size: 16,
-                                            color: Theme.of(context)
-                                                .extension<AppThemeExtension>()!
-                                                .textTertiary),
-                                  ),
-                                )
-                              else
-                                Icon(Icons.language,
-                                    size: 16,
-                                    color: Theme.of(context)
-                                        .extension<AppThemeExtension>()!
-                                        .textTertiary),
-                              SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  displayDomain,
-                                  style: TextStyle(
-                                    color: Theme.of(context)
-                                        .extension<AppThemeExtension>()!
-                                        .textTertiary,
-                                    fontSize: 13,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 12),
-                          Text(
-                            displayTitle,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              height: 1.4,
-                            ),
-                          ),
-                          if (snippet.isNotEmpty) ...[
-                            SizedBox(height: 8),
-                            Text(
-                              snippet,
-                              maxLines: 4,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Theme.of(context)
-                                    .extension<AppThemeExtension>()!
-                                    .iconColor,
-                                fontSize: 13,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                          if (source['provenance'] is Map &&
-                              (source['provenance'] as Map).isNotEmpty) ...[
-                            SizedBox(height: 12),
-                            _ProvenanceSection(
-                              provenance: Map<String, dynamic>.from(
-                                  source['provenance'] as Map),
-                              showTelemetry: showTelemetry,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                  final cited = sources
+                      .where((s) => s['cited'] == true)
+                      .toList(growable: false);
+                  final more = sources
+                      .where((s) => s['cited'] == false)
+                      .toList(growable: false);
+
+                  return ListView(
+                    padding: EdgeInsets.all(20),
+                    children: [
+                      _SectionLabel(label: 'Citations (${cited.length})'),
+                      const SizedBox(height: 12),
+                      for (var i = 0; i < cited.length; i++) ...[
+                        _buildSourceCard(context, cited[i], i),
+                        if (i < cited.length - 1) const SizedBox(height: 16),
+                      ],
+                      const SizedBox(height: 20),
+                      _SectionLabel(label: 'More (${more.length})'),
+                      const SizedBox(height: 12),
+                      for (var i = 0; i < more.length; i++) ...[
+                        _buildSourceCard(context, more[i], cited.length + i),
+                        if (i < more.length - 1) const SizedBox(height: 16),
+                      ],
+                    ],
                   );
                 },
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSourceCard(
+    BuildContext context,
+    Map<String, dynamic> source,
+    int index,
+  ) {
+    final rawTitle = source['title']?.toString() ?? 'Web Source';
+    final url = source['url']?.toString() ?? '';
+    final snippet = source['snippet']?.toString() ?? '';
+    final lineTarget = CodeCitationTarget.tryParse(url);
+    final repoTarget = lineTarget ?? _plainRepoFileTarget(url);
+    final domain = _extractHttpDomain(url);
+    final hasValidDomain = domain.isNotEmpty;
+    final displayDomain = _resolveDisplayDomain(domain, repoTarget);
+    final displayTitle = formatSourceDisplayTitle(rawTitle, lineTarget);
+
+    return InkWell(
+      onTap: () => _openSource(
+        context,
+        url: url,
+        displayTitle: displayTitle,
+        displayDomain: displayDomain,
+        snippet: snippet,
+        repoTarget: repoTarget,
+      ),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color:
+              Theme.of(context).extension<AppThemeExtension>()!.cardBackground,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+              color: Theme.of(context)
+                  .extension<AppThemeExtension>()!
+                  .borderColor),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .extension<AppThemeExtension>()!
+                        .borderColor,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '${index + 1}',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 12),
+                if (repoTarget != null)
+                  LanguageFileIcon(
+                    fileName: repoTarget.path,
+                    size: 16,
+                  )
+                else if (hasValidDomain)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: Image.network(
+                      'https://icon.horse/icon/$domain',
+                      width: 16,
+                      height: 16,
+                      errorBuilder: (context, error, stackTrace) => Icon(
+                          Icons.language,
+                          size: 16,
+                          color: Theme.of(context)
+                              .extension<AppThemeExtension>()!
+                              .textTertiary),
+                    ),
+                  )
+                else
+                  Icon(Icons.language,
+                      size: 16,
+                      color: Theme.of(context)
+                          .extension<AppThemeExtension>()!
+                          .textTertiary),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    displayDomain,
+                    style: TextStyle(
+                      color: Theme.of(context)
+                          .extension<AppThemeExtension>()!
+                          .textTertiary,
+                      fontSize: 13,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 12),
+            Text(
+              displayTitle,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                height: 1.4,
+              ),
+            ),
+            if (snippet.isNotEmpty) ...[
+              SizedBox(height: 8),
+              Text(
+                snippet,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Theme.of(context)
+                      .extension<AppThemeExtension>()!
+                      .iconColor,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+            ],
+            if (source['provenance'] is Map &&
+                (source['provenance'] as Map).isNotEmpty) ...[
+              SizedBox(height: 12),
+              _ProvenanceSection(
+                provenance:
+                    Map<String, dynamic>.from(source['provenance'] as Map),
+                showTelemetry: showTelemetry,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: TextStyle(
+        color: Colors.white.withValues(alpha: 0.55),
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.3,
       ),
     );
   }
