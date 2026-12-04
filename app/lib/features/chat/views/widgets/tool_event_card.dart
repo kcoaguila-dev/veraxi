@@ -52,8 +52,7 @@ List<SearchedPage> extractSearchedPages(dynamic result) {
     if (domain.isEmpty) domain = rawUrl;
 
     final rawTitle = (item['title'] ?? meta?['title'])?.toString().trim();
-    final title =
-        (rawTitle != null && rawTitle.isNotEmpty) ? rawTitle : domain;
+    final title = (rawTitle != null && rawTitle.isNotEmpty) ? rawTitle : domain;
     pages.add(
       SearchedPage(url: rawUrl, origin: origin, domain: domain, title: title),
     );
@@ -206,8 +205,9 @@ class _ToolEventCardState extends State<ToolEventCard>
 
     final isError = result is String && result.startsWith('Error:');
     final isWebSearch = _isWebSearchTool(event.name);
-    final searchedPages =
-        isWebSearch && isComplete ? extractSearchedPages(result) : const <SearchedPage>[];
+    final searchedPages = isWebSearch && isComplete
+        ? extractSearchedPages(result)
+        : const <SearchedPage>[];
     final Color accentColor = isError
         ? Colors.redAccent
         : isComplete

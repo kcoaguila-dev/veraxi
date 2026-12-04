@@ -82,8 +82,8 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
                             fontSize: 12,
                             fontWeight:
                                 _expanded ? FontWeight.w500 : FontWeight.w400,
-                            color: Colors.white.withValues(
-                                alpha: _expanded ? 0.85 : 0.60),
+                            color: Colors.white
+                                .withValues(alpha: _expanded ? 0.85 : 0.60),
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -150,10 +150,9 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
     if (!hasSubstantiveContext) return widget.activity;
     return widget.activity
         .where(
-          (s) =>
-              !(s.name == 'Answer Synthesis' &&
-                  s.status == ActivityStepStatus.complete &&
-                  s.toolEvents.isEmpty),
+          (s) => !(s.name == 'Answer Synthesis' &&
+              s.status == ActivityStepStatus.complete &&
+              s.toolEvents.isEmpty),
         )
         .toList(growable: false);
   }

@@ -214,7 +214,9 @@ void main() {
                       {
                         'title': 'Stocks Edge Higher in Early Trading',
                         'url': 'https://www.wsj.com/markets/stocks-edge-higher',
-                        'provenance': {'legs': ['vector']},
+                        'provenance': {
+                          'legs': ['vector']
+                        },
                       },
                       {
                         'title': 'Nasdaq Leads Gains',
