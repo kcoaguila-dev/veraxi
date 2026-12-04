@@ -42,13 +42,15 @@ def test_clean_text_for_tts_removes_markdown_syntax():
 
 
 @pytest.mark.asyncio
-async def test_fish_audio_adds_model_header_for_free_tier():
-    # We want to verify that when no fish_speech_url is provided,
-    # the request to api.fish.audio includes the correct 'model' header.
+async def test_fish_audio_adds_model_header_for_free_tier(monkeypatch):
+    # Verify that when no fish_speech_url or model is provided,
+    # the request to api.fish.audio uses the catalog's default free tier model.
+    from backend.services.fish_audio_catalog import fish_audio_catalog
 
-    # We patch httpx.AsyncClient.post
+    monkeypatch.setenv("MODEL_CATALOG_OFFLINE", "true")
+    fish_audio_catalog.clear_cache()
+
     with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
-        # Mock successful response
         mock_post.return_value.status_code = 200
         mock_post.return_value.content = b"fake_audio_bytes"
 
@@ -60,24 +62,105 @@ async def test_fish_audio_adds_model_header_for_free_tier():
 
         assert response.status_code == 200
 
-        # Verify httpx.AsyncClient.post was called with the correct target URL and headers
         mock_post.assert_called_once()
         args, kwargs = mock_post.call_args
 
         assert args[0] == "https://api.fish.audio/v1/tts"
         headers = kwargs.get("headers", {})
 
-        # The key thing we are testing for the 402 bug:
-        assert headers.get("model") == "s2.1-pro-free", (
-            "The 'model' header must be set to the free tier model string"
+        assert headers.get("model") == "s3-pro-free", (
+            "The 'model' header must default to the catalog's free tier model"
         )
         assert headers.get("Authorization") == "Bearer fake_api_key"
 
-        # Ensure 'model' is NOT in the JSON payload
         payload = kwargs.get("json", {})
         assert "model" not in payload, (
             "The 'model' parameter must be passed in the headers, not the JSON payload"
         )
+
+
+def test_get_fish_audio_models_returns_snapshot_offline(monkeypatch):
+    from backend.services.fish_audio_catalog import fish_audio_catalog
+
+    monkeypatch.setenv("MODEL_CATALOG_OFFLINE", "true")
+    fish_audio_catalog.clear_cache()
+
+    response = client.get("/api/tts/fish/models")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["source"] == "snapshot"
+    assert data["default_model"] == "s3-pro"
+    assert data["default_free_model"] == "s3-pro-free"
+    model_ids = [m["id"] for m in data["models"]]
+    assert "s3-pro" in model_ids
+    assert "s3-pro-free" in model_ids
+
+
+@pytest.mark.asyncio
+async def test_fish_audio_retries_with_fallback_model_on_410(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from backend.services.fish_audio_catalog import fish_audio_catalog
+
+    monkeypatch.setenv("MODEL_CATALOG_OFFLINE", "true")
+    fish_audio_catalog.clear_cache()
+
+    retired_resp = MagicMock(status_code=410, text="model retired")
+    ok_resp = MagicMock(status_code=200, content=b"recovered_audio")
+
+    with patch(
+        "httpx.AsyncClient.post",
+        new_callable=AsyncMock,
+        side_effect=[retired_resp, ok_resp],
+    ) as mock_post:
+        response = client.post(
+            "/api/chat/audio/fish",
+            headers={"x-fish-audio-key": "fake_api_key"},
+            json={"text": "Hello fallback", "model": "s1"},
+        )
+
+        assert response.status_code == 200
+        assert response.content == b"recovered_audio"
+        assert mock_post.call_count == 2
+        first_headers = mock_post.call_args_list[0].kwargs["headers"]
+        second_headers = mock_post.call_args_list[1].kwargs["headers"]
+        assert first_headers["model"] == "s1"
+        assert second_headers["model"] == "s3-pro"
+
+
+def test_sync_fish_audio_catalog_extracts_openapi_models():
+    from scripts.sync_fish_audio_catalog import extract_fish_models_from_openapi
+
+    sample_spec = {
+        "paths": {
+            "/v1/tts": {
+                "post": {
+                    "parameters": [
+                        {
+                            "in": "header",
+                            "name": "model",
+                            "description": "Select TTS model",
+                            "schema": {
+                                "type": "string",
+                                "default": "s3-pro",
+                                "enum": ["s1", "s2.1-pro-free", "s3-pro", "s3-pro-free"],
+                            },
+                        }
+                    ]
+                }
+            }
+        }
+    }
+    catalog = extract_fish_models_from_openapi(sample_spec)
+    assert catalog["default_model"] == "s3-pro"
+    assert catalog["default_free_model"] == "s3-pro-free"
+    assert [m["id"] for m in catalog["models"]] == [
+        "s3-pro-free",
+        "s3-pro",
+        "s2.1-pro-free",
+        "s1",
+    ]
+    assert catalog["models"][-1]["is_legacy"] is True
 
 
 def test_tts_blocks_ssrf_metadata_url():

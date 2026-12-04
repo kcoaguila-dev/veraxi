@@ -94,8 +94,8 @@ void main() {
     // Verify that Model ID input appears
     expect(find.text('Model ID'), findsOneWidget);
 
-    // Verify that Tier dropdown appears
+    // Verify that Tier dropdown appears with the dynamic default model
     expect(find.text('Tier'), findsOneWidget);
-    expect(find.text('Pro (s2.1-pro)'), findsOneWidget);
+    expect(find.text('Pro (s3-pro)'), findsOneWidget);
   });
 }

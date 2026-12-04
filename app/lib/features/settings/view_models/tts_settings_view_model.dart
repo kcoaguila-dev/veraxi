@@ -18,12 +18,32 @@ class TTSSettingsState {
   final String gptSovitsUrl;
   final String fishAudioApiKey;
   final String fishAudioModel;
+  final List<Map<String, dynamic>> fishModels;
   final String fishAudioReferenceId;
   final String fishSpeechUrl;
   final bool isSelfHostedFish;
   // False until the locally saved settings have been read, so the UI never
   // flashes the default values (e.g. 'Browser') before the real ones load.
   final bool isSettingsLoaded;
+
+  static const List<Map<String, dynamic>> defaultFishModels = [
+    {
+      'id': 's3-pro-free',
+      'label': 'Free (s3-pro-free)',
+      'is_free': true,
+      'is_default': false,
+      'is_default_free': true,
+      'is_legacy': false,
+    },
+    {
+      'id': 's3-pro',
+      'label': 'Pro (s3-pro)',
+      'is_free': false,
+      'is_default': true,
+      'is_default_free': false,
+      'is_legacy': false,
+    },
+  ];
 
   TTSSettingsState({
     this.isLoading = false,
@@ -33,7 +53,8 @@ class TTSSettingsState {
     this.selectedEngine = 'Browser',
     this.gptSovitsUrl = 'http://localhost:9880',
     this.fishAudioApiKey = '',
-    this.fishAudioModel = 's2.1-pro',
+    this.fishAudioModel = 's3-pro',
+    this.fishModels = defaultFishModels,
     this.fishAudioReferenceId = '',
     this.fishSpeechUrl = 'http://localhost:8080',
     this.isSelfHostedFish = false,
@@ -50,6 +71,7 @@ class TTSSettingsState {
     String? gptSovitsUrl,
     String? fishAudioApiKey,
     String? fishAudioModel,
+    List<Map<String, dynamic>>? fishModels,
     String? fishAudioReferenceId,
     String? fishSpeechUrl,
     bool? isSelfHostedFish,
@@ -64,6 +86,7 @@ class TTSSettingsState {
       gptSovitsUrl: gptSovitsUrl ?? this.gptSovitsUrl,
       fishAudioApiKey: fishAudioApiKey ?? this.fishAudioApiKey,
       fishAudioModel: fishAudioModel ?? this.fishAudioModel,
+      fishModels: fishModels ?? this.fishModels,
       fishAudioReferenceId: fishAudioReferenceId ?? this.fishAudioReferenceId,
       fishSpeechUrl: fishSpeechUrl ?? this.fishSpeechUrl,
       isSelfHostedFish: isSelfHostedFish ?? this.isSelfHostedFish,
@@ -88,7 +111,7 @@ class TTSSettingsViewModel extends StateNotifier<TTSSettingsState> {
       selectedEngine: await _storage.getEngine() ?? 'Browser',
       gptSovitsUrl: await _storage.getGptSovitsUrl() ?? 'http://localhost:9880',
       fishAudioApiKey: await _storage.getFishAudioApiKey() ?? '',
-      fishAudioModel: await _storage.getFishAudioModel() ?? 's2.1-pro',
+      fishAudioModel: await _storage.getFishAudioModel() ?? 's3-pro',
       fishAudioReferenceId: await _storage.getFishAudioReferenceId() ?? '',
       fishSpeechUrl:
           await _storage.getFishSpeechUrl() ?? 'http://localhost:8080',
@@ -97,13 +120,33 @@ class TTSSettingsViewModel extends StateNotifier<TTSSettingsState> {
     );
   }
 
+  Future<List<Map<String, dynamic>>> _loadFishModelsSafe() async {
+    try {
+      final catalog = await _repository.getFishModels();
+      final rawModels = catalog['models'];
+      if (rawModels is List && rawModels.isNotEmpty) {
+        return rawModels
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .toList();
+      }
+    } catch (e, st) {
+      await Sentry.captureException(e, stackTrace: st);
+    }
+    return TTSSettingsState.defaultFishModels;
+  }
+
   Future<void> _init() async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       await _applySavedSettings();
       final savedEngine = state.selectedEngine;
-      final voices =
-          await _repository.getVoices(gptSovitsUrl: state.gptSovitsUrl);
+      final results = await Future.wait([
+        _repository.getVoices(gptSovitsUrl: state.gptSovitsUrl),
+        _loadFishModelsSafe(),
+      ]);
+      final voices = results[0];
+      final fishModels = results[1];
 
       String activeVoiceId = state.selectedVoiceId;
       if (savedEngine == 'GPT-SoVITS' && activeVoiceId == 'default_system') {
@@ -118,6 +161,7 @@ class TTSSettingsViewModel extends StateNotifier<TTSSettingsState> {
       state = state.copyWith(
         isLoading: false,
         voices: voices,
+        fishModels: fishModels,
         selectedVoiceId: activeVoiceId,
       );
     } catch (e, st) {

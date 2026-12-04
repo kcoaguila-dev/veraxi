@@ -223,22 +223,44 @@ class SpeechSettingsTab extends ConsumerWidget {
                 ],
               );
             }),
-            SettingsUI.buildRealDropdownRow(
-              context,
-              'Tier',
-              ttsState.fishAudioModel == 's2.1-pro-free'
-                  ? 'Free (s2.1-pro-free)'
-                  : 'Pro (s2.1-pro)',
-              ['Pro (s2.1-pro)', 'Free (s2.1-pro-free)'],
-              (value) {
-                final model = value == 'Free (s2.1-pro-free)'
-                    ? 's2.1-pro-free'
-                    : 's2.1-pro';
-                ref
-                    .read(ttsSettingsViewModelProvider.notifier)
-                    .setFishAudioModel(model);
-              },
-            ),
+            Builder(builder: (context) {
+              final models = ttsState.fishModels;
+              final options = <String>[
+                for (final m in models)
+                  (m['label'] as String?) ?? (m['id'] as String? ?? ''),
+              ].where((s) => s.isNotEmpty).toList();
+
+              final currentId = ttsState.fishAudioModel;
+              final matched = models.cast<Map<String, dynamic>?>().firstWhere(
+                    (m) => m?['id'] == currentId,
+                    orElse: () => null,
+                  );
+              final currentLabel = matched != null
+                  ? ((matched['label'] as String?) ?? currentId)
+                  : currentId;
+              if (currentLabel.isNotEmpty && !options.contains(currentLabel)) {
+                options.add(currentLabel);
+              }
+
+              return SettingsUI.buildRealDropdownRow(
+                context,
+                'Tier',
+                currentLabel,
+                options,
+                (value) {
+                  final selected =
+                      models.cast<Map<String, dynamic>?>().firstWhere(
+                            (m) =>
+                                (m?['label'] == value) || (m?['id'] == value),
+                            orElse: () => null,
+                          );
+                  final modelId = (selected?['id'] as String?) ?? value;
+                  ref
+                      .read(ttsSettingsViewModelProvider.notifier)
+                      .setFishAudioModel(modelId);
+                },
+              );
+            }),
           ],
           if (!isFishAudio)
             SettingsUI.buildRealDropdownRow(
