@@ -196,6 +196,16 @@ def register_tts_routes(
             logger.error(f"Error uploading voice: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
+    @app_router.get("/api/tts/fish/models")
+    async def get_fish_audio_models(
+        refresh: bool = False,
+        _tenant_id: str = Depends(get_tenant_id),
+    ):
+        """Return available Fish Audio TTS models (live OpenAPI + bundled snapshot)."""
+        from backend.services.fish_audio_catalog import fish_audio_catalog
+
+        return await fish_audio_catalog.get_catalog(force_refresh=refresh)
+
     @app_router.post("/api/chat/audio/fish")
     async def chat_audio_fish(
         request: FishAudioRequest,
@@ -203,6 +213,11 @@ def register_tts_routes(
         _tenant_id: str = Depends(get_tenant_id),
     ):
         import httpx
+
+        from backend.services.fish_audio_catalog import (
+            fish_audio_catalog,
+            get_fallback_model,
+        )
 
         fish_api_key = req.headers.get("x-fish-audio-key")
         fish_speech_url = req.headers.get("x-fish-speech-url")
@@ -215,7 +230,8 @@ def register_tts_routes(
                 fish_speech_url, is_enterprise=config.is_enterprise
             )
 
-        model = request.model or "s2.1-pro-free"
+        catalog = await fish_audio_catalog.get_catalog()
+        model = request.model or str(catalog.get("default_free_model", "s3-pro-free"))
         cache_key = f"{request.reference_id or 'default'}_{model}"
         cache_hash = hashlib.sha256(cache_key.encode()).hexdigest()
 
@@ -250,6 +266,22 @@ def register_tts_routes(
                 resp = await client.post(
                     target_url, headers=headers, json=payload, timeout=30.0
                 )
+                if not fish_speech_url and resp.status_code in (400, 410, 422):
+                    fallback_model = get_fallback_model(model, catalog)
+                    if fallback_model:
+                        logger.warning(
+                            "Fish Audio rejected model '%s' (%s); retrying with '%s'",
+                            model,
+                            resp.status_code,
+                            fallback_model,
+                        )
+                        retry_headers = {**headers, "model": fallback_model}
+                        resp = await client.post(
+                            target_url,
+                            headers=retry_headers,
+                            json=payload,
+                            timeout=30.0,
+                        )
                 if resp.status_code != 200:
                     raise HTTPException(status_code=resp.status_code, detail=resp.text)
 

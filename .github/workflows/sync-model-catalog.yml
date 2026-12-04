@@ -26,10 +26,13 @@ jobs:
       - name: Sync models.dev snapshot
         run: python scripts/sync_model_catalog.py
 
+      - name: Sync Fish Audio OpenAPI snapshot
+        run: python scripts/sync_fish_audio_catalog.py
+
       - name: Check for changes
         id: git_diff
         run: |
-          if git diff --quiet backend/data/models_dev_snapshot.json app/assets/models_catalog_fallback.json; then
+          if git diff --quiet backend/data/models_dev_snapshot.json app/assets/models_catalog_fallback.json backend/data/fish_audio_snapshot.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -40,9 +43,9 @@ jobs:
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: "chore(models): sync models.dev catalog snapshot"
-          title: "chore(models): sync models.dev catalog snapshot"
+          commit-message: "chore(models): sync model catalog snapshots"
+          title: "chore(models): sync model catalog snapshots"
           body: |
-            Automated weekly refresh of `backend/data/models_dev_snapshot.json` from `https://models.dev/api.json`.
+            Automated weekly refresh of `backend/data/models_dev_snapshot.json` (from `https://models.dev/api.json`) and `backend/data/fish_audio_snapshot.json` (from `https://api.fish.audio/openapi.json`).
           branch: chore/sync-model-catalog
           delete-branch: true
