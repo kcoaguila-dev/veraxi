@@ -22,6 +22,7 @@ class ChatActivityDisclosure extends StatefulWidget {
 
 class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
   bool _expanded = false;
+  bool _headerHovered = false;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +32,7 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
         .any((step) => step.status == ActivityStepStatus.running);
     final hasReasoning = widget.reasoning?.isNotEmpty ?? false;
     final searchedPages = _collectSearchedPages();
+    final visibleSteps = _visibleExpandedSteps(hasReasoning);
     final summary = _summary(
       hasError: hasError,
       isRunning: isRunning,
@@ -57,57 +59,78 @@ class _ChatActivityDisclosureState extends State<ChatActivityDisclosure> {
           ),
           child: Column(
             children: [
-              InkWell(
-                onTap: () => setState(() => _expanded = !_expanded),
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: _expanded ? 10 : 2,
-                    vertical: _expanded ? 8 : 5,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _expanded
-                            ? Icons.keyboard_arrow_down_rounded
-                            : Icons.keyboard_arrow_right_rounded,
-                        size: 17,
-                        color: Colors.white54,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          summary,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight:
-                                _expanded ? FontWeight.w500 : FontWeight.w400,
-                            color: Colors.white
-                                .withValues(alpha: _expanded ? 0.85 : 0.60),
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                onEnter: (_) => setState(() => _headerHovered = true),
+                onExit: (_) => setState(() => _headerHovered = false),
+                child: InkWell(
+                  onTap: () => setState(() => _expanded = !_expanded),
+                  hoverColor: Colors.transparent,
+                  splashColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  focusColor: Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: _expanded ? 10 : 2,
+                      vertical: _expanded ? 8 : 5,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _expanded
+                              ? Icons.keyboard_arrow_down_rounded
+                              : Icons.keyboard_arrow_right_rounded,
+                          size: 17,
+                          color: Colors.white.withValues(
+                            alpha: _headerHovered || _expanded ? 0.85 : 0.54,
                           ),
-                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                      if (searchedPages.isNotEmpty) ...[
-                        const SizedBox(width: 10),
-                        _StackedPageBadges(pages: searchedPages),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            summary,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight:
+                                  _expanded ? FontWeight.w500 : FontWeight.w400,
+                              color: Colors.white.withValues(
+                                alpha: _headerHovered
+                                    ? 0.92
+                                    : _expanded
+                                        ? 0.85
+                                        : 0.60,
+                              ),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (searchedPages.isNotEmpty) ...[
+                          const SizedBox(width: 10),
+                          _StackedPageBadges(pages: searchedPages),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
               if (_expanded)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(12, 2, 14, 12),
                   child: Column(
                     children: [
                       if (hasReasoning)
                         _ReasoningView(
                           reasoning: widget.reasoning!,
                           durationSeconds: widget.reasoningDurationSeconds,
+                          showTailLine: visibleSteps.isNotEmpty,
                         ),
-                      for (final step in _visibleExpandedSteps(hasReasoning))
-                        _ActivityStepView(step: step),
+                      for (var i = 0; i < visibleSteps.length; i++)
+                        _ActivityStepView(
+                          step: visibleSteps[i],
+                          showHeadLine: hasReasoning || i > 0,
+                          showTailLine: i < visibleSteps.length - 1,
+                        ),
                     ],
                   ),
                 ),
@@ -225,83 +248,115 @@ class _ReasoningView extends StatelessWidget {
   const _ReasoningView({
     required this.reasoning,
     this.durationSeconds,
+    this.showTailLine = false,
   });
 
   final String reasoning;
   final double? durationSeconds;
+  final bool showTailLine;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 12),
+    return _TimelineRailRow(
+      dotColor: const Color(0xFFA78BFA),
+      showHeadLine: false,
+      showTailLine: showTailLine,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              durationSeconds != null
+                  ? 'Thought process · '
+                      '${durationSeconds!.toStringAsFixed(1)}s'
+                  : 'Thought process',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Colors.white70,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              reasoning,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.white.withValues(alpha: 0.65),
+                height: 1.45,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TimelineRailRow extends StatelessWidget {
+  const _TimelineRailRow({
+    required this.dotColor,
+    required this.showHeadLine,
+    required this.showTailLine,
+    required this.child,
+  });
+
+  final Color dotColor;
+  final bool showHeadLine;
+  final bool showTailLine;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final lineColor = Colors.white.withValues(alpha: 0.10);
+    return IntrinsicHeight(
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _TimelineMarker(
-            color: Colors.purpleAccent,
-            icon: Icons.psychology_outlined,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
+          SizedBox(
+            width: 16,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  durationSeconds != null
-                      ? 'Thought process · '
-                          '${durationSeconds!.toStringAsFixed(1)}s'
-                      : 'Thought process',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white70,
+                SizedBox(
+                  height: 5,
+                  child: showHeadLine
+                      ? Container(width: 1, color: lineColor)
+                      : null,
+                ),
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
                   ),
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  reasoning,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.white.withValues(alpha: 0.65),
-                    height: 1.45,
-                  ),
+                Expanded(
+                  child: showTailLine
+                      ? Container(width: 1, color: lineColor)
+                      : const SizedBox.shrink(),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 10),
+          Expanded(child: child),
         ],
       ),
     );
   }
 }
 
-class _TimelineMarker extends StatelessWidget {
-  const _TimelineMarker({
-    required this.color,
-    required this.icon,
+class _ActivityStepView extends StatelessWidget {
+  const _ActivityStepView({
+    required this.step,
+    this.showHeadLine = false,
+    this.showTailLine = false,
   });
 
-  final Color color;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 20,
-      height: 20,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        shape: BoxShape.circle,
-      ),
-      child: Icon(icon, size: 12, color: color),
-    );
-  }
-}
-
-class _ActivityStepView extends StatelessWidget {
-  const _ActivityStepView({required this.step});
-
   final ActivityStep step;
+  final bool showHeadLine;
+  final bool showTailLine;
 
   static String _channelLabelForTool(String toolName) {
     final lower = toolName.toLowerCase();
@@ -365,30 +420,26 @@ class _ActivityStepView extends StatelessWidget {
     final isError = step.status == ActivityStepStatus.error;
     final isRunning = step.status == ActivityStepStatus.running;
     final statusColor = isError
-        ? Colors.orangeAccent
+        ? const Color(0xFFFB923C)
         : isRunning
-            ? Colors.lightBlueAccent
-            : Colors.greenAccent.shade400;
+            ? const Color(0xFF60A5FA)
+            : const Color(0xFF34D399);
     final title = _displayStepTitle(step);
     final description = _displayStepDescription(step);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _TimelineMarker(
-            color: statusColor,
-            icon: isError
-                ? Icons.error_outline_rounded
-                : isRunning
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.check_rounded,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return _TimelineRailRow(
+      dotColor: statusColor,
+      showHeadLine: showHeadLine,
+      showTailLine: showTailLine,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: showTailLine ? 12 : 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   title,
@@ -399,41 +450,38 @@ class _ActivityStepView extends StatelessWidget {
                   ),
                 ),
                 if (description.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      description,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Colors.white54,
-                      ),
+                  Text(
+                    description,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.white.withValues(alpha: 0.48),
                     ),
-                  ),
-                if (step.summary != null && step.summary!.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text(
-                      step.summary!,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Colors.white60,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                if (step.toolEvents.isNotEmpty)
-                  Column(
-                    children: [
-                      const SizedBox(height: 6),
-                      for (final event in step.toolEvents)
-                        ToolEventCard(event: event, embedded: true),
-                    ],
                   ),
               ],
             ),
-          ),
-        ],
+            if (step.summary != null && step.summary!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  step.summary!,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Colors.white60,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            if (step.toolEvents.isNotEmpty)
+              Column(
+                children: [
+                  const SizedBox(height: 8),
+                  for (final event in step.toolEvents)
+                    ToolEventCard(event: event, embedded: true),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
