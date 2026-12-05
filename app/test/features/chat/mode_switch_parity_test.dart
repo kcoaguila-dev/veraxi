@@ -48,6 +48,10 @@ void main() {
         matching: find.byType(SvgPicture),
       );
       expect(chatToggleSvg, findsOneWidget);
+      expect(
+        tester.getRect(chatToggleSvg).right,
+        lessThan(tester.getRect(find.text('Veraxi')).left),
+      );
 
       final chatLabel = tester.widget<Text>(find.text('Chat'));
       final codeLabelInChat = tester.widget<Text>(find.text('Code'));

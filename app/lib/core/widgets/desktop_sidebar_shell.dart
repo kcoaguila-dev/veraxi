@@ -141,8 +141,8 @@ class _DesktopSidebarShellState extends State<DesktopSidebarShell> {
         ),
         if (!widget.isSidebarOpen) ...[
           Positioned(
-            top: 14,
-            left: 14,
+            top: 18,
+            left: 16,
             child: MouseRegion(
               onEnter: (_) => _onTriggerEnter(),
               onExit: (_) => _onTriggerExit(),
