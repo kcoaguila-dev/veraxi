@@ -27,6 +27,7 @@ import 'package:veraxi_app/features/chat/views/widgets/all_projects_dashboard_vi
 import 'package:veraxi_app/core/models/model_thinking_capability.dart';
 import 'package:veraxi_app/core/providers/model_selection_provider.dart';
 import 'package:veraxi_app/core/providers/thinking_level_provider.dart';
+import 'package:veraxi_app/core/widgets/desktop_sidebar_shell.dart';
 import 'package:veraxi_app/core/widgets/model_selector_menu.dart';
 import 'package:veraxi_app/core/widgets/provider_icon.dart';
 import 'package:veraxi_app/core/widgets/thinking_level_selector.dart';
@@ -666,560 +667,534 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           body: LayoutBuilder(
             builder: (context, constraints) {
               final isMobile = constraints.maxWidth < 800;
-              return Row(
-                children: [
-                  // Inner Navigation Sidebar (Projects / Chats)
-                  isMobile
-                      ? const SizedBox.shrink()
-                      : ChatSidebar(
-                          isSidebarOpen: isSidebarOpen, isMobile: false),
-                  // Main Workspace: [ Chat | Code ] preserved via IndexedStack
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, workspaceConstraints) {
-                        final workspaceWidth = workspaceConstraints.maxWidth;
-                        return Row(
+              final workspace = LayoutBuilder(
+                builder: (context, workspaceConstraints) {
+                  final workspaceWidth = workspaceConstraints.maxWidth;
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: IndexedStack(
+                          index: workspaceMode == WorkspaceMode.chat ? 0 : 1,
                           children: [
-                            Expanded(
-                              child: IndexedStack(
-                                index:
-                                    workspaceMode == WorkspaceMode.chat ? 0 : 1,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: SafeArea(
-                                          child: Stack(
-                                            children: [
-                                              // Main Content
-                                              Column(
-                                                children: [
-                                                  Expanded(
-                                                    child: state
-                                                            .showAllProjectsDashboard
-                                                        ? const AllProjectsDashboardView()
-                                                        : state
-                                                                .showProjectDashboard
-                                                            ? const ProjectDashboardView()
-                                                            : state
-                                                                    .isLoadingHistory
-                                                                ? const Center(
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: SafeArea(
+                                    child: Stack(
+                                      children: [
+                                        // Main Content
+                                        Column(
+                                          children: [
+                                            Expanded(
+                                              child: state
+                                                      .showAllProjectsDashboard
+                                                  ? const AllProjectsDashboardView()
+                                                  : state.showProjectDashboard
+                                                      ? const ProjectDashboardView()
+                                                      : state.isLoadingHistory
+                                                          ? const Center(
+                                                              child: SizedBox(
+                                                                width: 24,
+                                                                height: 24,
+                                                                child:
+                                                                    CircularProgressIndicator(
+                                                                  strokeWidth:
+                                                                      2.0,
+                                                                  valueColor: AlwaysStoppedAnimation<
+                                                                          Color>(
+                                                                      Color(
+                                                                          0xFF878787)),
+                                                                ),
+                                                              ),
+                                                            )
+                                                          : state.messages
+                                                                  .isEmpty
+                                                              ? _buildEmptyState(
+                                                                  theme,
+                                                                  ext,
+                                                                  state,
+                                                                  viewModel,
+                                                                  sandboxEnabled:
+                                                                      sandboxEnabled)
+                                                              : Opacity(
+                                                                  opacity:
+                                                                      _pendingHistoryScrollRestore
+                                                                          ? 0.0
+                                                                          : 1.0,
+                                                                  child: NotificationListener<
+                                                                      ScrollMetricsNotification>(
+                                                                    onNotification:
+                                                                        (notification) {
+                                                                      _syncScrolledUp(
+                                                                          notification
+                                                                              .metrics);
+                                                                      return false;
+                                                                    },
                                                                     child:
-                                                                        SizedBox(
-                                                                      width: 24,
-                                                                      height:
-                                                                          24,
-                                                                      child:
-                                                                          CircularProgressIndicator(
-                                                                        strokeWidth:
-                                                                            2.0,
-                                                                        valueColor:
-                                                                            AlwaysStoppedAnimation<Color>(Color(0xFF878787)),
+                                                                        SelectionEdgeAutoScroll(
+                                                                      controller:
+                                                                          _scrollController,
+                                                                      bottomEdgeInset:
+                                                                          100.0,
+                                                                      builder: (context,
+                                                                              controller) =>
+                                                                          ListView
+                                                                              .builder(
+                                                                        controller:
+                                                                            controller,
+                                                                        scrollCacheExtent: const ScrollCacheExtent
+                                                                            .pixels(
+                                                                            3000),
+                                                                        padding: const EdgeInsets
+                                                                            .only(
+                                                                            left:
+                                                                                16,
+                                                                            right:
+                                                                                16,
+                                                                            top:
+                                                                                80,
+                                                                            bottom:
+                                                                                140),
+                                                                        itemCount: state
+                                                                            .messages
+                                                                            .length,
+                                                                        itemBuilder:
+                                                                            (context,
+                                                                                index) {
+                                                                          final msg =
+                                                                              state.messages[index];
+                                                                          return ChatMessageListItem(
+                                                                            msg:
+                                                                                msg,
+                                                                            theme:
+                                                                                theme,
+                                                                            ext:
+                                                                                ext,
+                                                                            showTelemetry:
+                                                                                state.showTelemetry,
+                                                                            onFollowUpTap: (q) =>
+                                                                                _sendChatMessage(viewModel, q),
+                                                                          );
+                                                                        },
                                                                       ),
                                                                     ),
-                                                                  )
-                                                                : state.messages
-                                                                        .isEmpty
-                                                                    ? _buildEmptyState(
-                                                                        theme,
-                                                                        ext,
-                                                                        state,
-                                                                        viewModel,
-                                                                        sandboxEnabled:
-                                                                            sandboxEnabled)
-                                                                    : Opacity(
-                                                                        opacity: _pendingHistoryScrollRestore
-                                                                            ? 0.0
-                                                                            : 1.0,
-                                                                        child: NotificationListener<
-                                                                            ScrollMetricsNotification>(
-                                                                          onNotification:
-                                                                              (notification) {
-                                                                            _syncScrolledUp(notification.metrics);
-                                                                            return false;
-                                                                          },
-                                                                          child:
-                                                                              SelectionEdgeAutoScroll(
-                                                                            controller:
-                                                                                _scrollController,
-                                                                            bottomEdgeInset:
-                                                                                100.0,
-                                                                            builder: (context, controller) =>
-                                                                                ListView.builder(
-                                                                              controller: controller,
-                                                                              scrollCacheExtent: const ScrollCacheExtent.pixels(3000),
-                                                                              padding: const EdgeInsets.only(left: 16, right: 16, top: 80, bottom: 140),
-                                                                              itemCount: state.messages.length,
-                                                                              itemBuilder: (context, index) {
-                                                                                final msg = state.messages[index];
-                                                                                return ChatMessageListItem(
-                                                                                  msg: msg,
-                                                                                  theme: theme,
-                                                                                  ext: ext,
-                                                                                  showTelemetry: state.showTelemetry,
-                                                                                  onFollowUpTap: (q) => _sendChatMessage(viewModel, q),
-                                                                                );
-                                                                              },
-                                                                            ),
-                                                                          ),
-                                                                        ),
-                                                                      ),
+                                                                  ),
+                                                                ),
+                                            ),
+                                          ],
+                                        ),
+
+                                        // Top Bar Background to prevent text overlap
+                                        if (!state.showAllProjectsDashboard &&
+                                            !state.showProjectDashboard) ...[
+                                          Positioned(
+                                            top: 0,
+                                            left: 0,
+                                            right: 0,
+                                            height: 60,
+                                            child: Container(
+                                              decoration: BoxDecoration(
+                                                gradient: LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: [
+                                                    theme
+                                                        .scaffoldBackgroundColor,
+                                                    theme
+                                                        .scaffoldBackgroundColor
+                                                        .withValues(alpha: 0.9),
+                                                    theme
+                                                        .scaffoldBackgroundColor
+                                                        .withValues(alpha: 0.0),
+                                                  ],
+                                                  stops: const [0.6, 0.9, 1.0],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+
+                                          // Top-right actions (both Desktop & Phone):
+                                          // New chat / Temporary Chat on the left of the three-dots menu.
+                                          Positioned(
+                                            top: 12,
+                                            right: 16,
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Tooltip(
+                                                  message: state
+                                                          .messages.isNotEmpty
+                                                      ? 'New chat'
+                                                      : state.isTemporary
+                                                          ? 'Temporary Chat (Enabled)'
+                                                          : 'Temporary Chat',
+                                                  child: IconButton(
+                                                    icon: Icon(
+                                                      state.messages.isNotEmpty
+                                                          ? Icons.edit_square
+                                                          : Icons.data_usage,
+                                                      color: state.messages
+                                                              .isNotEmpty
+                                                          ? const Color(
+                                                              0xFF878787)
+                                                          : state.isTemporary
+                                                              ? ext
+                                                                  .primaryGradientStart
+                                                              : const Color(
+                                                                  0xFF878787),
+                                                      size: 20,
+                                                    ),
+                                                    onPressed: state
+                                                            .messages.isNotEmpty
+                                                        ? viewModel.startNewChat
+                                                        : viewModel
+                                                            .toggleTemporaryChat,
+                                                  ),
+                                                ),
+                                                if (state.threadId != null)
+                                                  _buildThreadMoreMenu(
+                                                    context,
+                                                    ext,
+                                                    viewModel,
+                                                    state,
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+
+                                        if (isMobile)
+                                          Positioned(
+                                            top: 12,
+                                            left: 8,
+                                            child: IconButton(
+                                              icon: const Icon(Icons.menu,
+                                                  color: Color(0xFFB4B4B4)),
+                                              onPressed: () =>
+                                                  Scaffold.of(context)
+                                                      .openDrawer(),
+                                            ),
+                                          ),
+
+                                        // Gradient background at bottom behind input
+                                        if (state.messages.isNotEmpty)
+                                          Positioned(
+                                            bottom: 0,
+                                            left: 0,
+                                            right: 0,
+                                            height: 140,
+                                            child: Container(
+                                              decoration: BoxDecoration(
+                                                gradient: LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: [
+                                                    theme
+                                                        .scaffoldBackgroundColor
+                                                        .withValues(alpha: 0.0),
+                                                    theme
+                                                        .scaffoldBackgroundColor,
+                                                  ],
+                                                  stops: const [0.0, 0.3],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+
+                                        // Floating scroll to bottom button
+                                        if (_isScrolledUp &&
+                                            state.messages.isNotEmpty)
+                                          Positioned(
+                                            bottom: 180,
+                                            left: 0,
+                                            right: 0,
+                                            child: Center(
+                                              child: GestureDetector(
+                                                onTap: () {
+                                                  _scrollToBottom();
+                                                },
+                                                child: Container(
+                                                  width: 32,
+                                                  height: 32,
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        const Color(0xFF2A2A2A),
+                                                    shape: BoxShape.circle,
+                                                    border: Border.all(
+                                                        color: const Color(
+                                                            0xFF3F3F3F)),
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: Colors.black
+                                                            .withValues(
+                                                                alpha: 0.2),
+                                                        blurRadius: 4,
+                                                        offset:
+                                                            const Offset(0, 2),
+                                                      )
+                                                    ],
+                                                  ),
+                                                  child: const Icon(
+                                                      Icons.arrow_downward,
+                                                      color: Colors.white,
+                                                      size: 16),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+
+                                        // Floating Input Area at Bottom (only if messages exist)
+                                        if (state.messages.isNotEmpty)
+                                          Positioned(
+                                            bottom: 40,
+                                            left: 0,
+                                            right: 0,
+                                            child: ConversationColumn(
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  if (sandboxEnabled) ...[
+                                                    const SandboxDrawer(),
+                                                    const SizedBox(height: 8),
+                                                  ],
+                                                  if (viewModel
+                                                              .tokenUsageStyle ==
+                                                          TokenUsageIndicatorStyle
+                                                              .bar &&
+                                                      usageSummary != null) ...[
+                                                    TokenUsageBar(
+                                                      usage: usageSummary,
+                                                      indicatorStyle: viewModel
+                                                          .tokenUsageStyle,
+                                                      onIndicatorStyleChanged:
+                                                          viewModel
+                                                              .setTokenUsageStyle,
+                                                      autoCompactMode: viewModel
+                                                          .autoCompactMode,
+                                                      onAutoCompactModeChanged:
+                                                          viewModel
+                                                              .setAutoCompactMode,
+                                                      onCompactPressed: () =>
+                                                          _openCompaction(
+                                                              context,
+                                                              viewModel),
+                                                    ),
+                                                    const SizedBox(height: 8),
+                                                  ],
+                                                  const AcpPermissionBanner(),
+                                                  LayoutBuilder(
+                                                    builder:
+                                                        (context, constraints) {
+                                                      final isCompact =
+                                                          constraints.maxWidth <
+                                                              430;
+                                                      return ChatInput(
+                                                        usageSummary: viewModel
+                                                                    .tokenUsageStyle ==
+                                                                TokenUsageIndicatorStyle
+                                                                    .ring
+                                                            ? usageSummary
+                                                            : null,
+                                                        tokenUsageStyle:
+                                                            viewModel
+                                                                .tokenUsageStyle,
+                                                        onTokenUsageStyleChanged:
+                                                            viewModel
+                                                                .setTokenUsageStyle,
+                                                        autoCompactMode:
+                                                            viewModel
+                                                                .autoCompactMode,
+                                                        onAutoCompactModeChanged:
+                                                            viewModel
+                                                                .setAutoCompactMode,
+                                                        onCompactPressed: () =>
+                                                            _openCompaction(
+                                                                context,
+                                                                viewModel),
+                                                        model: _selectedModel ==
+                                                                'Select a model'
+                                                            ? null
+                                                            : _selectedModel,
+                                                        projectName: state
+                                                            .activeProjectName,
+                                                        isLoading: state
+                                                                .isLoading ||
+                                                            _autoCompactBusy,
+                                                        onStop: viewModel
+                                                            .stopGeneration,
+                                                        showToolsMenu: false,
+                                                        leadingFooterSlot:
+                                                            _buildComposerFooterControls(
+                                                          context,
+                                                          compact: isCompact,
+                                                        ),
+                                                        trailingSlot:
+                                                            CodeSourcesPill(
+                                                          compact: isCompact,
+                                                        ),
+                                                        onSend: (text,
+                                                                {attachments}) =>
+                                                            _sendChatMessage(
+                                                          viewModel,
+                                                          text,
+                                                          attachments:
+                                                              attachments,
+                                                        ),
+                                                        errorText: state.error,
+                                                        onDismissError: () =>
+                                                            viewModel
+                                                                .clearError(),
+                                                      );
+                                                    },
                                                   ),
                                                 ],
                                               ),
-
-                                              // Top Bar Background to prevent text overlap
-                                              if (!state
-                                                      .showAllProjectsDashboard &&
-                                                  !state
-                                                      .showProjectDashboard) ...[
-                                                Positioned(
-                                                  top: 0,
-                                                  left: 0,
-                                                  right: 0,
-                                                  height: 60,
-                                                  child: Container(
-                                                    decoration: BoxDecoration(
-                                                      gradient: LinearGradient(
-                                                        begin:
-                                                            Alignment.topCenter,
-                                                        end: Alignment
-                                                            .bottomCenter,
-                                                        colors: [
-                                                          theme
-                                                              .scaffoldBackgroundColor,
-                                                          theme
-                                                              .scaffoldBackgroundColor
-                                                              .withValues(
-                                                                  alpha: 0.9),
-                                                          theme
-                                                              .scaffoldBackgroundColor
-                                                              .withValues(
-                                                                  alpha: 0.0),
-                                                        ],
-                                                        stops: const [
-                                                          0.6,
-                                                          0.9,
-                                                          1.0
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-
-                                                // Top-right actions (both Desktop & Phone):
-                                                // New chat / Temporary Chat on the left of the three-dots menu.
-                                                Positioned(
-                                                  top: 12,
-                                                  right: 16,
-                                                  child: Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      Tooltip(
-                                                        message: state.messages
-                                                                .isNotEmpty
-                                                            ? 'New chat'
-                                                            : state.isTemporary
-                                                                ? 'Temporary Chat (Enabled)'
-                                                                : 'Temporary Chat',
-                                                        child: IconButton(
-                                                          icon: Icon(
-                                                            state.messages
-                                                                    .isNotEmpty
-                                                                ? Icons
-                                                                    .edit_square
-                                                                : Icons
-                                                                    .data_usage,
-                                                            color: state
-                                                                    .messages
-                                                                    .isNotEmpty
-                                                                ? const Color(
-                                                                    0xFF878787)
-                                                                : state
-                                                                        .isTemporary
-                                                                    ? ext
-                                                                        .primaryGradientStart
-                                                                    : const Color(
-                                                                        0xFF878787),
-                                                            size: 20,
-                                                          ),
-                                                          onPressed: state
-                                                                  .messages
-                                                                  .isNotEmpty
-                                                              ? viewModel
-                                                                  .startNewChat
-                                                              : viewModel
-                                                                  .toggleTemporaryChat,
-                                                        ),
-                                                      ),
-                                                      if (state.threadId !=
-                                                          null)
-                                                        _buildThreadMoreMenu(
-                                                          context,
-                                                          ext,
-                                                          viewModel,
-                                                          state,
-                                                        ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ],
-
-                                              if (isMobile)
-                                                Positioned(
-                                                  top: 12,
-                                                  left: 8,
-                                                  child: IconButton(
-                                                    icon: const Icon(Icons.menu,
-                                                        color:
-                                                            Color(0xFFB4B4B4)),
-                                                    onPressed: () =>
-                                                        Scaffold.of(context)
-                                                            .openDrawer(),
-                                                  ),
-                                                ),
-
-                                              // Gradient background at bottom behind input
-                                              if (state.messages.isNotEmpty)
-                                                Positioned(
-                                                  bottom: 0,
-                                                  left: 0,
-                                                  right: 0,
-                                                  height: 140,
-                                                  child: Container(
-                                                    decoration: BoxDecoration(
-                                                      gradient: LinearGradient(
-                                                        begin:
-                                                            Alignment.topCenter,
-                                                        end: Alignment
-                                                            .bottomCenter,
-                                                        colors: [
-                                                          theme
-                                                              .scaffoldBackgroundColor
-                                                              .withValues(
-                                                                  alpha: 0.0),
-                                                          theme
-                                                              .scaffoldBackgroundColor,
-                                                        ],
-                                                        stops: const [0.0, 0.3],
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-
-                                              // Floating scroll to bottom button
-                                              if (_isScrolledUp &&
-                                                  state.messages.isNotEmpty)
-                                                Positioned(
-                                                  bottom: 180,
-                                                  left: 0,
-                                                  right: 0,
-                                                  child: Center(
-                                                    child: GestureDetector(
-                                                      onTap: () {
-                                                        _scrollToBottom();
-                                                      },
-                                                      child: Container(
-                                                        width: 32,
-                                                        height: 32,
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color: const Color(
-                                                              0xFF2A2A2A),
-                                                          shape:
-                                                              BoxShape.circle,
-                                                          border: Border.all(
-                                                              color: const Color(
-                                                                  0xFF3F3F3F)),
-                                                          boxShadow: [
-                                                            BoxShadow(
-                                                              color: Colors
-                                                                  .black
-                                                                  .withValues(
-                                                                      alpha:
-                                                                          0.2),
-                                                              blurRadius: 4,
-                                                              offset:
-                                                                  const Offset(
-                                                                      0, 2),
-                                                            )
-                                                          ],
-                                                        ),
-                                                        child: const Icon(
-                                                            Icons
-                                                                .arrow_downward,
-                                                            color: Colors.white,
-                                                            size: 16),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-
-                                              // Floating Input Area at Bottom (only if messages exist)
-                                              if (state.messages.isNotEmpty)
-                                                Positioned(
-                                                  bottom: 40,
-                                                  left: 0,
-                                                  right: 0,
-                                                  child: ConversationColumn(
-                                                    child: Column(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .stretch,
-                                                      children: [
-                                                        if (sandboxEnabled) ...[
-                                                          const SandboxDrawer(),
-                                                          const SizedBox(
-                                                              height: 8),
-                                                        ],
-                                                        if (viewModel
-                                                                    .tokenUsageStyle ==
-                                                                TokenUsageIndicatorStyle
-                                                                    .bar &&
-                                                            usageSummary !=
-                                                                null) ...[
-                                                          TokenUsageBar(
-                                                            usage: usageSummary,
-                                                            indicatorStyle:
-                                                                viewModel
-                                                                    .tokenUsageStyle,
-                                                            onIndicatorStyleChanged:
-                                                                viewModel
-                                                                    .setTokenUsageStyle,
-                                                            autoCompactMode:
-                                                                viewModel
-                                                                    .autoCompactMode,
-                                                            onAutoCompactModeChanged:
-                                                                viewModel
-                                                                    .setAutoCompactMode,
-                                                            onCompactPressed: () =>
-                                                                _openCompaction(
-                                                                    context,
-                                                                    viewModel),
-                                                          ),
-                                                          const SizedBox(
-                                                              height: 8),
-                                                        ],
-                                                        const AcpPermissionBanner(),
-                                                        LayoutBuilder(
-                                                          builder: (context,
-                                                              constraints) {
-                                                            final isCompact =
-                                                                constraints
-                                                                        .maxWidth <
-                                                                    430;
-                                                            return ChatInput(
-                                                              usageSummary: viewModel
-                                                                          .tokenUsageStyle ==
-                                                                      TokenUsageIndicatorStyle
-                                                                          .ring
-                                                                  ? usageSummary
-                                                                  : null,
-                                                              tokenUsageStyle:
-                                                                  viewModel
-                                                                      .tokenUsageStyle,
-                                                              onTokenUsageStyleChanged:
-                                                                  viewModel
-                                                                      .setTokenUsageStyle,
-                                                              autoCompactMode:
-                                                                  viewModel
-                                                                      .autoCompactMode,
-                                                              onAutoCompactModeChanged:
-                                                                  viewModel
-                                                                      .setAutoCompactMode,
-                                                              onCompactPressed: () =>
-                                                                  _openCompaction(
-                                                                      context,
-                                                                      viewModel),
-                                                              model: _selectedModel ==
-                                                                      'Select a model'
-                                                                  ? null
-                                                                  : _selectedModel,
-                                                              projectName: state
-                                                                  .activeProjectName,
-                                                              isLoading: state
-                                                                      .isLoading ||
-                                                                  _autoCompactBusy,
-                                                              onStop: viewModel
-                                                                  .stopGeneration,
-                                                              showToolsMenu:
-                                                                  false,
-                                                              leadingFooterSlot:
-                                                                  _buildComposerFooterControls(
-                                                                context,
-                                                                compact:
-                                                                    isCompact,
-                                                              ),
-                                                              trailingSlot:
-                                                                  CodeSourcesPill(
-                                                                compact:
-                                                                    isCompact,
-                                                              ),
-                                                              onSend: (text,
-                                                                      {attachments}) =>
-                                                                  _sendChatMessage(
-                                                                viewModel,
-                                                                text,
-                                                                attachments:
-                                                                    attachments,
-                                                              ),
-                                                              errorText:
-                                                                  state.error,
-                                                              onDismissError:
-                                                                  () => viewModel
-                                                                      .clearError(),
-                                                            );
-                                                          },
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-
-                                              // Footer Legal Text
-                                              if (MediaQuery.of(context)
-                                                      .size
-                                                      .width >
-                                                  600)
-                                                Positioned(
-                                                  bottom: 16,
-                                                  left: 16,
-                                                  right: 16,
-                                                  child: Center(
-                                                    child: Text(
-                                                      'Veraxi v0.1.0 - Sovereign Intelligence. Privacy policy | Terms of service',
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: TextStyle(
-                                                          color: const Color(
-                                                              0xFF878787),
-                                                          fontSize: 12),
-                                                    ),
-                                                  ),
-                                                ),
-
-                                              // Mobile: the code panel covers the chat full-screen
-                                              // instead of splitting beside it.
-                                              if (isMobile &&
-                                                  openArtifact != null)
-                                                Positioned.fill(
-                                                  child: CodeArtifactPanel(
-                                                    key: ValueKey(openArtifact),
-                                                    open: openArtifact,
-                                                    onClose:
-                                                        _closeArtifactPanel,
-                                                    onQuickAction: (prompt) =>
-                                                        _sendChatMessage(
-                                                      viewModel,
-                                                      prompt,
-                                                    ),
-                                                  ),
-                                                ),
-                                              if (workspaceMode ==
-                                                      WorkspaceMode.chat &&
-                                                  activeReview != null &&
-                                                  constraints.maxWidth < 1200)
-                                                Positioned.fill(
-                                                  child: GestureDetector(
-                                                    onTap: () => ref
-                                                        .read(
-                                                            activeReviewSessionProvider
-                                                                .notifier)
-                                                        .state = null,
-                                                    child: Container(
-                                                      color: Colors.black54,
-                                                      alignment:
-                                                          Alignment.centerRight,
-                                                      child: GestureDetector(
-                                                        onTap: () {},
-                                                        child: SizedBox(
-                                                          width: (constraints
-                                                                      .maxWidth *
-                                                                  0.92)
-                                                              .clamp(
-                                                                  320.0, 640.0),
-                                                          child:
-                                                              CodeReviewDrawer(
-                                                            key: ValueKey(
-                                                                'review-sheet-${activeReview.sessionId}-${activeReview.turnId}'),
-                                                            review:
-                                                                activeReview,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      // Desktop / web: code panel splits in on the right side,
-                                      // Claude-style, narrowing the chat column. The split is
-                                      // responsive — ~55% of the window, clamped so the slide
-                                      // viewer's thumbnail rail and 16:9 stage breathe — and
-                                      // the panel's expand toggle widens it further.
-                                      if (!isMobile && openArtifact != null)
-                                        SizedBox(
-                                          width: panelExpanded
-                                              ? (constraints.maxWidth * 0.85)
-                                                  .clamp(520.0, 1400.0)
-                                              : (constraints.maxWidth * 0.55)
-                                                  .clamp(520.0, 900.0),
-                                          child: CodeArtifactPanel(
-                                            key: ValueKey(openArtifact),
-                                            open: openArtifact,
-                                            onClose: _closeArtifactPanel,
-                                            onQuickAction: (prompt) =>
-                                                _sendChatMessage(
-                                              viewModel,
-                                              prompt,
                                             ),
                                           ),
-                                        ),
-                                    ],
-                                  ),
-                                  SafeArea(
-                                    child: CodeWorkbenchView(
-                                      onOpenMobileSidebar: isMobile
-                                          ? () => _scaffoldKey.currentState
-                                              ?.openDrawer()
-                                          : null,
+
+                                        // Footer Legal Text
+                                        if (MediaQuery.of(context).size.width >
+                                            600)
+                                          Positioned(
+                                            bottom: 16,
+                                            left: 16,
+                                            right: 16,
+                                            child: Center(
+                                              child: Text(
+                                                'Veraxi v0.1.0 - Sovereign Intelligence. Privacy policy | Terms of service',
+                                                textAlign: TextAlign.center,
+                                                style: TextStyle(
+                                                    color:
+                                                        const Color(0xFF878787),
+                                                    fontSize: 12),
+                                              ),
+                                            ),
+                                          ),
+
+                                        // Mobile: the code panel covers the chat full-screen
+                                        // instead of splitting beside it.
+                                        if (isMobile && openArtifact != null)
+                                          Positioned.fill(
+                                            child: CodeArtifactPanel(
+                                              key: ValueKey(openArtifact),
+                                              open: openArtifact,
+                                              onClose: _closeArtifactPanel,
+                                              onQuickAction: (prompt) =>
+                                                  _sendChatMessage(
+                                                viewModel,
+                                                prompt,
+                                              ),
+                                            ),
+                                          ),
+                                        if (workspaceMode ==
+                                                WorkspaceMode.chat &&
+                                            activeReview != null &&
+                                            constraints.maxWidth < 1200)
+                                          Positioned.fill(
+                                            child: GestureDetector(
+                                              onTap: () => ref
+                                                  .read(
+                                                      activeReviewSessionProvider
+                                                          .notifier)
+                                                  .state = null,
+                                              child: Container(
+                                                color: Colors.black54,
+                                                alignment:
+                                                    Alignment.centerRight,
+                                                child: GestureDetector(
+                                                  onTap: () {},
+                                                  child: SizedBox(
+                                                    width: (constraints
+                                                                .maxWidth *
+                                                            0.92)
+                                                        .clamp(320.0, 640.0),
+                                                    child: CodeReviewDrawer(
+                                                      key: ValueKey(
+                                                          'review-sheet-${activeReview.sessionId}-${activeReview.turnId}'),
+                                                      review: activeReview,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ),
-                                ],
+                                ),
+                                // Desktop / web: code panel splits in on the right side,
+                                // Claude-style, narrowing the chat column. The split is
+                                // responsive — ~55% of the window, clamped so the slide
+                                // viewer's thumbnail rail and 16:9 stage breathe — and
+                                // the panel's expand toggle widens it further.
+                                if (!isMobile && openArtifact != null)
+                                  SizedBox(
+                                    width: panelExpanded
+                                        ? (constraints.maxWidth * 0.85)
+                                            .clamp(520.0, 1400.0)
+                                        : (constraints.maxWidth * 0.55)
+                                            .clamp(520.0, 900.0),
+                                    child: CodeArtifactPanel(
+                                      key: ValueKey(openArtifact),
+                                      open: openArtifact,
+                                      onClose: _closeArtifactPanel,
+                                      onQuickAction: (prompt) =>
+                                          _sendChatMessage(
+                                        viewModel,
+                                        prompt,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            SafeArea(
+                              child: CodeWorkbenchView(
+                                onOpenMobileSidebar: isMobile
+                                    ? () =>
+                                        _scaffoldKey.currentState?.openDrawer()
+                                    : null,
                               ),
                             ),
-                            // Phase 5 review pane host (Chat Mode, wide
-                            // layouts): a ~55% right split beside the chat /
-                            // code IndexedStack. Code Mode hosts the drawer
-                            // itself (split + narrow overlay) inside
-                            // CodeWorkbenchView, so this host is gated to
-                            // Chat Mode to avoid mounting it twice.
-                            if (workspaceMode == WorkspaceMode.chat &&
-                                activeReview != null &&
-                                constraints.maxWidth >= 1200)
-                              SizedBox(
-                                width: computeReviewPaneWidth(
-                                  workspaceWidth,
-                                  ref.watch(reviewPaneWidthFractionProvider),
-                                ),
-                                child: CodeReviewDrawer(
-                                  key: ValueKey(
-                                      'review-${activeReview.sessionId}-${activeReview.turnId}'),
-                                  review: activeReview,
-                                  maxSplitWidth: workspaceWidth,
-                                ),
-                              ),
                           ],
-                        );
-                      },
-                    ),
-                  ),
-                ],
+                        ),
+                      ),
+                      // Phase 5 review pane host (Chat Mode, wide
+                      // layouts): a ~55% right split beside the chat /
+                      // code IndexedStack. Code Mode hosts the drawer
+                      // itself (split + narrow overlay) inside
+                      // CodeWorkbenchView, so this host is gated to
+                      // Chat Mode to avoid mounting it twice.
+                      if (workspaceMode == WorkspaceMode.chat &&
+                          activeReview != null &&
+                          constraints.maxWidth >= 1200)
+                        SizedBox(
+                          width: computeReviewPaneWidth(
+                            workspaceWidth,
+                            ref.watch(reviewPaneWidthFractionProvider),
+                          ),
+                          child: CodeReviewDrawer(
+                            key: ValueKey(
+                                'review-${activeReview.sessionId}-${activeReview.turnId}'),
+                            review: activeReview,
+                            maxSplitWidth: workspaceWidth,
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              );
+              if (isMobile) return workspace;
+              return DesktopSidebarShell(
+                isSidebarOpen: isSidebarOpen,
+                onOpenSidebar: () =>
+                    ref.read(sidebarStateProvider.notifier).state = true,
+                sidebar: const ChatSidebar(
+                  isSidebarOpen: true,
+                  isMobile: false,
+                ),
+                body: workspace,
               );
             },
           ),
