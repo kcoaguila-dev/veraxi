@@ -651,13 +651,10 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
   ) {
     final isChat = mode == WorkspaceMode.chat;
     final isCode = mode == WorkspaceMode.code;
-    // Code Mode rail (§3.2) uses the slim 26px switcher with a 22px
-    // active pill; Chat Mode keeps its existing 34px switcher.
-    final slim = isCode;
 
     return Container(
-      height: slim ? 26 : 34,
-      padding: EdgeInsets.all(slim ? 2 : 3),
+      height: 34,
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: const Color(0xFF111113),
         borderRadius: BorderRadius.circular(9),
@@ -670,7 +667,6 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
               label: 'Chat',
               icon: Icons.chat_bubble_outline,
               active: isChat,
-              slim: slim,
               showDot: false,
               onTap: () {
                 ref.read(workspaceModeProvider.notifier).state =
@@ -686,7 +682,6 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
               label: 'Code',
               icon: Icons.code,
               active: isCode,
-              slim: slim,
               showDot: kevCount > 0 && !isCode,
               onTap: () {
                 ref.read(workspaceModeProvider.notifier).state =
@@ -710,7 +705,6 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
     required bool active,
     required bool showDot,
     required VoidCallback onTap,
-    bool slim = false,
   }) {
     return Material(
       color: Colors.transparent,
@@ -720,7 +714,6 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOut,
-          height: slim ? 22 : null,
           decoration: BoxDecoration(
             color: active ? const Color(0xFF27272B) : Colors.transparent,
             borderRadius: BorderRadius.circular(7),
@@ -744,7 +737,7 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                     label,
                     style: TextStyle(
                       color: active ? Colors.white : const Color(0xFFA1A1AA),
-                      fontSize: slim ? 11.5 : 12.5,
+                      fontSize: 12.5,
                       fontWeight: active ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
@@ -765,35 +758,6 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  /// 16x13 collapse glyph used by the Code Mode rail (§3.2): a small
-  /// rounded panel outline with a left rail divider, matching the SVG
-  /// contract instead of the 18px Chat toggle.
-  Widget _buildCodeCollapseIcon() {
-    return SizedBox(
-      width: 16,
-      height: 13,
-      child: Stack(
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFF71717A), width: 1.2),
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-          const Positioned(
-            left: 5,
-            top: 0,
-            bottom: 0,
-            child: SizedBox(
-              width: 1.2,
-              child: ColoredBox(color: Color(0xFF71717A)),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1395,9 +1359,7 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                                               ? const Icon(Icons.close,
                                                   color: Color(0xFFB4B4B4),
                                                   size: 20)
-                                              : isCodeRail
-                                                  ? _buildCodeCollapseIcon()
-                                                  : _buildSidebarToggleIcon()),
+                                              : _buildSidebarToggleIcon()),
                                     ),
                                   ),
                                 ),
