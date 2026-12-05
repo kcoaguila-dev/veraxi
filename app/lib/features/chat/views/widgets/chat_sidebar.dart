@@ -1329,7 +1329,9 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Tooltip(
-                                message: 'Close sidebar',
+                                message: ref.watch(sidebarStateProvider)
+                                    ? 'Close sidebar'
+                                    : 'Open sidebar',
                                 child: Material(
                                   color: Colors.transparent,
                                   child: InkWell(
@@ -1338,9 +1340,9 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                                       if (widget.isMobile) {
                                         Navigator.of(context).pop();
                                       } else {
-                                        ref
-                                            .read(sidebarStateProvider.notifier)
-                                            .state = false;
+                                        final notifier = ref.read(
+                                            sidebarStateProvider.notifier);
+                                        notifier.state = !notifier.state;
                                       }
                                     },
                                     child: SizedBox(
