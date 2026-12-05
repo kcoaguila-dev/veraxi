@@ -1325,17 +1325,9 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                           height: 28,
                           width: double.infinity,
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            mainAxisAlignment: MainAxisAlignment.start,
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              const Text(
-                                'Veraxi',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
                               Tooltip(
                                 message: 'Close sidebar',
                                 child: Material(
@@ -1362,6 +1354,15 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                                               : _buildSidebarToggleIcon()),
                                     ),
                                   ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              const Text(
+                                'Veraxi',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
