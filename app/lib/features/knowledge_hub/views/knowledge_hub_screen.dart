@@ -7,6 +7,7 @@ import 'package:veraxi_app/features/knowledge_hub/view_models/knowledge_hub_view
 
 import 'package:veraxi_app/features/chat/views/widgets/chat_sidebar.dart';
 import 'package:veraxi_app/core/sidebar_provider.dart';
+import 'package:veraxi_app/core/widgets/desktop_sidebar_shell.dart';
 import 'widgets/corpus_briefing_panel.dart';
 import 'widgets/database_monitor_card.dart';
 import 'widgets/repo_xray_panel.dart';
@@ -1293,75 +1294,73 @@ class _KnowledgeHubScreenState extends ConsumerState<KnowledgeHubScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isMobile = constraints.maxWidth < 800;
-          return Row(
-            children: [
-              if (!isMobile)
-                ChatSidebar(
-                  isSidebarOpen: isSidebarOpen,
-                  isMobile: false,
-                  isKnowledgeHubRoute: true,
-                ),
-              Expanded(
-                child: SafeArea(
-                  child: Column(
+          final content = SafeArea(
+            child: Column(
+              children: [
+                if (isMobile)
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon:
+                              const Icon(Icons.menu, color: Color(0xFFB4B4B4)),
+                          onPressed: () => Scaffold.of(context).openDrawer(),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text('Knowledge Hub',
+                            style: TextStyle(
+                                color: Color(0xFFE0E0E0),
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ),
+                _buildAdminHeader(hubState, isMobile),
+                Expanded(
+                  child: IndexedStack(
+                    index: _activeTab,
                     children: [
-                      if (isMobile)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          child: Row(
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.menu,
-                                    color: Color(0xFFB4B4B4)),
-                                onPressed: () =>
-                                    Scaffold.of(context).openDrawer(),
-                              ),
-                              const SizedBox(width: 8),
-                              const Text('Knowledge Hub',
-                                  style: TextStyle(
-                                      color: Color(0xFFE0E0E0),
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600)),
-                            ],
-                          ),
+                      SingleChildScrollView(
+                        padding: EdgeInsets.all(isMobile ? 16.0 : 36.0),
+                        child: _buildSourcesAndIngestionTab(theme, hubState),
+                      ),
+                      SingleChildScrollView(
+                        padding: EdgeInsets.all(isMobile ? 16.0 : 36.0),
+                        child: RepoXrayPanel(
+                          repoPathController: _hubRepoPathController,
                         ),
-                      _buildAdminHeader(hubState, isMobile),
-                      Expanded(
-                        child: IndexedStack(
-                          index: _activeTab,
-                          children: [
-                            SingleChildScrollView(
-                              padding: EdgeInsets.all(isMobile ? 16.0 : 36.0),
-                              child:
-                                  _buildSourcesAndIngestionTab(theme, hubState),
-                            ),
-                            SingleChildScrollView(
-                              padding: EdgeInsets.all(isMobile ? 16.0 : 36.0),
-                              child: RepoXrayPanel(
-                                repoPathController: _hubRepoPathController,
-                              ),
-                            ),
-                            SingleChildScrollView(
-                              padding: EdgeInsets.all(isMobile ? 16.0 : 36.0),
-                              child: const CorpusBriefingPanel(),
-                            ),
-                            SingleChildScrollView(
-                              padding: EdgeInsets.all(isMobile ? 16.0 : 36.0),
-                              child: _buildSchemaCard(theme),
-                            ),
-                            SingleChildScrollView(
-                              padding: EdgeInsets.all(isMobile ? 16.0 : 36.0),
-                              child: _buildInfraMonitorsTab(theme),
-                            ),
-                          ],
-                        ),
+                      ),
+                      SingleChildScrollView(
+                        padding: EdgeInsets.all(isMobile ? 16.0 : 36.0),
+                        child: const CorpusBriefingPanel(),
+                      ),
+                      SingleChildScrollView(
+                        padding: EdgeInsets.all(isMobile ? 16.0 : 36.0),
+                        child: _buildSchemaCard(theme),
+                      ),
+                      SingleChildScrollView(
+                        padding: EdgeInsets.all(isMobile ? 16.0 : 36.0),
+                        child: _buildInfraMonitorsTab(theme),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
+          );
+          if (isMobile) return content;
+          return DesktopSidebarShell(
+            isSidebarOpen: isSidebarOpen,
+            onOpenSidebar: () =>
+                ref.read(sidebarStateProvider.notifier).state = true,
+            sidebar: const ChatSidebar(
+              isSidebarOpen: true,
+              isMobile: false,
+              isKnowledgeHubRoute: true,
+            ),
+            body: content,
           );
         },
       ),
