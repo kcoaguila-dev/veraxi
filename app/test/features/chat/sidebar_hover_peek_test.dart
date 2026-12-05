@@ -1,8 +1,12 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:veraxi_app/core/providers/workspace_mode_provider.dart';
+import 'package:veraxi_app/core/sidebar_provider.dart';
 import 'package:veraxi_app/core/theme.dart';
 import 'package:veraxi_app/core/widgets/desktop_sidebar_shell.dart';
+import 'package:veraxi_app/features/chat/views/widgets/chat_sidebar.dart';
 
 void main() {
   group('DesktopSidebarShell', () {
@@ -74,6 +78,72 @@ void main() {
         await tester.tap(toggleFinder);
         await tester.pump();
         expect(pinnedOpen, isTrue);
+      },
+    );
+
+    testWidgets(
+      'clicking the ChatSidebar toggle while peeking pins sidebarStateProvider open',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1440, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        late WidgetRef capturedRef;
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sidebarStateProvider.overrideWith((ref) => false),
+              workspaceModeProvider.overrideWith((ref) => WorkspaceMode.chat),
+              indexedReposProvider.overrideWith((ref) => const []),
+              selectedIndexedRepoProvider.overrideWith((ref) => null),
+              activeKevCountProvider.overrideWith((ref) => 0),
+              ingestionQueueProvider.overrideWith((ref) => const []),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: Scaffold(
+                body: Consumer(
+                  builder: (context, ref, _) {
+                    capturedRef = ref;
+                    final isOpen = ref.watch(sidebarStateProvider);
+                    return DesktopSidebarShell(
+                      isSidebarOpen: isOpen,
+                      onOpenSidebar: () =>
+                          ref.read(sidebarStateProvider.notifier).state = true,
+                      sidebar: const ChatSidebar(
+                        isSidebarOpen: true,
+                        isMobile: false,
+                      ),
+                      body: const SizedBox.expand(),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+
+        // Hover over collapsed toggle to reveal peek overlay.
+        final gesture =
+            await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await gesture.addPointer(location: Offset.zero);
+        addTearDown(gesture.removePointer);
+        await gesture
+            .moveTo(tester.getCenter(find.byKey(kSidebarCollapsedToggleKey)));
+        await tester.pump(const Duration(milliseconds: 180));
+        await tester.pumpAndSettle();
+
+        // Click the toggle icon inside the peeking ChatSidebar overlay.
+        final overlayToggle = find
+            .descendant(
+              of: find.byKey(kSidebarPeekOverlayKey),
+              matching: find.byTooltip('Open sidebar'),
+            )
+            .hitTestable();
+        expect(overlayToggle, findsOneWidget);
+        await tester.tap(overlayToggle);
+        await tester.pumpAndSettle();
+
+        expect(capturedRef.read(sidebarStateProvider), isTrue);
       },
     );
   });
