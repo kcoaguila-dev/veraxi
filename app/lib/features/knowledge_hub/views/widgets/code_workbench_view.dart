@@ -1,6 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:veraxi_app/core/models/model_provider_mapper.dart';
+import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
+import 'package:veraxi_app/core/providers/model_selection_provider.dart';
 import 'package:veraxi_app/core/providers/workspace_mode_provider.dart';
+import 'package:veraxi_app/core/theme_extension.dart';
+import 'package:veraxi_app/core/widgets/model_selector_menu.dart';
+import 'package:veraxi_app/core/widgets/provider_icon.dart';
+import 'package:veraxi_app/core/widgets/thinking_level_selector.dart';
 import 'package:veraxi_app/features/chat/views/widgets/code_chat_pane.dart';
 import 'package:veraxi_app/features/chat/views/widgets/code_review_drawer.dart';
 import 'package:veraxi_app/features/knowledge_hub/view_models/code_intel_view_model.dart';
@@ -260,7 +267,19 @@ class _CodeWorkbenchViewState extends ConsumerState<CodeWorkbenchView> {
                             // CodeSubView.codeChat (index 5, the default
                             // sub-view since Phase 3): the Code Chat pane
                             // from the chat feature.
-                            const CodeChatPane(),
+                            widget.onOpenMobileSidebar != null
+                                ? Stack(
+                                    children: [
+                                      const CodeChatPane(),
+                                      Positioned(
+                                        top: 10,
+                                        left: 8,
+                                        right: 16,
+                                        child: _buildMobileCodeTopBar(context),
+                                      ),
+                                    ],
+                                  )
+                                : const CodeChatPane(),
                           ],
                         ),
                       ),
@@ -424,6 +443,101 @@ class _CodeWorkbenchViewState extends ConsumerState<CodeWorkbenchView> {
           );
         },
       ),
+    );
+  }
+
+  Widget _buildMobileCodeTopBar(BuildContext context) {
+    final theme = Theme.of(context);
+    final ext = theme.extension<AppThemeExtension>()!;
+    final modelSelection = ref.watch(modelSelectionProvider);
+    final selected = modelSelection.selectedModel;
+    final catalog = ref.watch(modelCatalogProvider);
+    final resolved = ModelProviderMapper.resolve(selected);
+    final provider = resolved != 'unknown'
+        ? resolved
+        : (selected.endsWith('.gguf') ? 'local' : null);
+    String displayLabel = selected;
+    for (final p in catalog.providers.values) {
+      for (final m in p.models) {
+        if (m.id == selected && m.displayName.isNotEmpty) {
+          displayLabel = m.displayName;
+          break;
+        }
+      }
+    }
+    final badge = compactThinkingBadgeLabel(ref, selected, fullLabel: true);
+
+    return Row(
+      children: [
+        IconButton(
+          icon: const Icon(Icons.menu, color: Color(0xFFB4B4B4)),
+          onPressed: widget.onOpenMobileSidebar,
+          tooltip: 'Open sidebar',
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: ModelSelectorMenu(
+            selectedModel: selected,
+            pinnedModels: modelSelection.pinnedModels.toList(),
+            openUpward: false,
+            onModelSelected: (model) {
+              ref.read(modelSelectionProvider.notifier).selectModel(model);
+            },
+            onModelPinned: (model) =>
+                ref.read(modelSelectionProvider.notifier).pinModel(model),
+            onModelUnpinned: (model) =>
+                ref.read(modelSelectionProvider.notifier).unpinModel(model),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (selected != 'Select a model') ...[
+                    provider != null
+                        ? buildProviderIcon(provider)
+                        : Icon(Icons.psychology_outlined,
+                            size: 16, color: ext.iconColor),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 210),
+                      child: Text(
+                        displayLabel,
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface
+                              .withValues(alpha: 0.95),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  if (badge != null) ...[
+                    const SizedBox(width: 5),
+                    Text(
+                      badge,
+                      style: TextStyle(
+                        color: ext.textTertiary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(width: 3),
+                  Icon(
+                    Icons.keyboard_arrow_down,
+                    size: 16,
+                    color: ext.iconColor,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

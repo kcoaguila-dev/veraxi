@@ -617,6 +617,7 @@ class _CodeChatComposerState extends ConsumerState<CodeChatComposer> {
   }
 
   Widget _buildInlineFooterControls({bool compact = false}) {
+    if (compact) return const SizedBox.shrink();
     final modelSelection = ref.watch(modelSelectionProvider);
 
     final theme = Theme.of(context);
