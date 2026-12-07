@@ -18,6 +18,10 @@ subprojects {
     afterEvaluate {
         val android = project.extensions.findByName("android") as? com.android.build.gradle.BaseExtension
         if (android != null) {
+            if (android.namespace == null) {
+                android.namespace = project.group.toString().ifEmpty { "com.veraxi.plugin.${project.name}" }
+            }
+            android.compileSdkVersion(37)
             android.compileOptions {
                 sourceCompatibility = JavaVersion.VERSION_17
                 targetCompatibility = JavaVersion.VERSION_17

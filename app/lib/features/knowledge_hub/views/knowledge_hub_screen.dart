@@ -1,4 +1,7 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:veraxi_app/core/widgets/mobile_bottom_nav_capsule.dart';
+import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
 import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
 import 'package:veraxi_app/core/providers/model_selection_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1276,6 +1279,34 @@ class _KnowledgeHubScreenState extends ConsumerState<KnowledgeHubScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      bottomNavigationBar: (MediaQuery.sizeOf(context).width < 800 &&
+              MediaQuery.viewInsetsOf(context).bottom == 0)
+          ? MobileBottomNavCapsule(
+              activeTab: MobileWorkspaceTab.knowledge,
+              onSelectTab: (tab) {
+                switch (tab) {
+                  case MobileWorkspaceTab.chat:
+                    ref.read(workspaceModeProvider.notifier).state =
+                        WorkspaceMode.chat;
+                    ref.read(chatViewModelProvider.notifier).exitProject();
+                    context.go('/chat');
+                  case MobileWorkspaceTab.projects:
+                    ref.read(workspaceModeProvider.notifier).state =
+                        WorkspaceMode.chat;
+                    ref
+                        .read(chatViewModelProvider.notifier)
+                        .openAllProjectsDashboard();
+                    context.go('/chat');
+                  case MobileWorkspaceTab.code:
+                    ref.read(workspaceModeProvider.notifier).state =
+                        WorkspaceMode.code;
+                    context.go('/chat');
+                  case MobileWorkspaceTab.knowledge:
+                    break;
+                }
+              },
+            )
+          : null,
       drawer: Builder(builder: (context) {
         return SizedBox(
           width: MediaQuery.sizeOf(context).width,

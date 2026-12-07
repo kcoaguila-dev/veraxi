@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:veraxi_app/core/providers/workspace_mode_provider.dart';
@@ -28,6 +29,7 @@ import 'package:veraxi_app/core/models/model_thinking_capability.dart';
 import 'package:veraxi_app/core/providers/model_selection_provider.dart';
 import 'package:veraxi_app/core/providers/thinking_level_provider.dart';
 import 'package:veraxi_app/core/widgets/desktop_sidebar_shell.dart';
+import 'package:veraxi_app/core/widgets/mobile_bottom_nav_capsule.dart';
 import 'package:veraxi_app/core/widgets/model_selector_menu.dart';
 import 'package:veraxi_app/core/widgets/provider_icon.dart';
 import 'package:veraxi_app/core/widgets/thinking_level_selector.dart';
@@ -641,6 +643,36 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         child: Scaffold(
           key: _scaffoldKey, // Add a key to access the scaffold
           backgroundColor: theme.scaffoldBackgroundColor,
+          bottomNavigationBar: (MediaQuery.sizeOf(context).width < 800 &&
+                  MediaQuery.viewInsetsOf(context).bottom == 0)
+              ? MobileBottomNavCapsule(
+                  activeTab: workspaceMode == WorkspaceMode.code
+                      ? MobileWorkspaceTab.code
+                      : state.showAllProjectsDashboard
+                          ? MobileWorkspaceTab.projects
+                          : MobileWorkspaceTab.chat,
+                  onSelectTab: (tab) {
+                    switch (tab) {
+                      case MobileWorkspaceTab.chat:
+                        ref.read(workspaceModeProvider.notifier).state =
+                            WorkspaceMode.chat;
+                        if (state.showAllProjectsDashboard ||
+                            state.showProjectDashboard) {
+                          viewModel.exitProject();
+                        }
+                      case MobileWorkspaceTab.projects:
+                        ref.read(workspaceModeProvider.notifier).state =
+                            WorkspaceMode.chat;
+                        viewModel.openAllProjectsDashboard();
+                      case MobileWorkspaceTab.code:
+                        ref.read(workspaceModeProvider.notifier).state =
+                            WorkspaceMode.code;
+                      case MobileWorkspaceTab.knowledge:
+                        context.go('/knowledge-hub');
+                    }
+                  },
+                )
+              : null,
           drawer: Builder(builder: (context) {
             return SizedBox(
               width: MediaQuery.sizeOf(context).width,
@@ -946,7 +978,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                         // Floating Input Area at Bottom (only if messages exist)
                                         if (state.messages.isNotEmpty)
                                           Positioned(
-                                            bottom: 40,
+                                            bottom: isMobile ? 12 : 40,
                                             left: 0,
                                             right: 0,
                                             child: ConversationColumn(
@@ -1435,7 +1467,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   const SizedBox(width: 5),
                 ],
                 ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: compact ? 96 : 130),
+                  constraints: BoxConstraints(
+                    maxWidth: compact
+                        ? (compactThinkingBadgeLabel(ref, _selectedModel) !=
+                                null
+                            ? 78
+                            : 108)
+                        : 130,
+                  ),
                   child: Text(
                     _selectedModel,
                     style: TextStyle(
@@ -1447,6 +1486,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (compact) ...[
+                  Builder(
+                    builder: (_) {
+                      final badge =
+                          compactThinkingBadgeLabel(ref, _selectedModel);
+                      if (badge == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Text(
+                          '· $badge',
+                          style: TextStyle(
+                            color: ext.textTertiary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 const SizedBox(width: 2),
                 Icon(
                   Icons.keyboard_arrow_down,
@@ -1471,6 +1530,76 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Widget _buildEmptyState(ThemeData theme, AppThemeExtension ext,
       ChatState state, ChatViewModel viewModel,
       {bool sandboxEnabled = false}) {
+    final isMobile = MediaQuery.sizeOf(context).width < 800;
+    final composer = LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 430;
+        return ChatInput(
+          model: _selectedModel == 'Select a model' ? null : _selectedModel,
+          projectName: state.activeProjectName,
+          isLoading: state.isLoading,
+          onStop: viewModel.stopGeneration,
+          showToolsMenu: false,
+          leadingFooterSlot: _buildComposerFooterControls(
+            context,
+            compact: isCompact,
+          ),
+          trailingSlot: CodeSourcesPill(compact: isCompact),
+          onSend: (text, {attachments}) => _sendChatMessage(
+            viewModel,
+            text,
+            attachments: attachments,
+          ),
+          errorText: state.error,
+          onDismissError: () => viewModel.clearError(),
+        );
+      },
+    )
+        .animate()
+        .fade(duration: 800.ms, delay: 100.ms)
+        .slideY(begin: 0.1, end: 0);
+
+    final greeting = Text(
+      'Good afternoon, ${resolveDisplayName()}',
+      textAlign: TextAlign.center,
+      style: theme.textTheme.headlineMedium?.copyWith(
+        color: Colors.white,
+        fontWeight: FontWeight.w600,
+      ),
+    ).animate().fade(duration: 800.ms).slideY(begin: 0.1, end: 0);
+
+    final chips = HybridStarterChipsRow(
+      isLoading: state.isLoading,
+      onSelectPrompt: (prompt) => _sendChatMessage(viewModel, prompt),
+    );
+
+    if (isMobile) {
+      return ConversationColumn(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 32),
+                  child: greeting,
+                ),
+              ),
+            ),
+            chips,
+            const SizedBox(height: 14),
+            const AcpPermissionBanner(),
+            composer,
+            if (sandboxEnabled) ...[
+              const SizedBox(height: 10),
+              const SandboxDrawer(),
+            ],
+            const SizedBox(height: 8),
+          ],
+        ),
+      );
+    }
+
     return Center(
       child: SingleChildScrollView(
         child: ConversationColumn(
@@ -1478,50 +1607,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Good afternoon, ${resolveDisplayName()}',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ).animate().fade(duration: 800.ms).slideY(begin: 0.1, end: 0),
+              greeting,
               const SizedBox(height: 32),
               const AcpPermissionBanner(),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final isCompact = constraints.maxWidth < 430;
-                  return ChatInput(
-                    model: _selectedModel == 'Select a model'
-                        ? null
-                        : _selectedModel,
-                    projectName: state.activeProjectName,
-                    isLoading: state.isLoading,
-                    onStop: viewModel.stopGeneration,
-                    showToolsMenu: false,
-                    leadingFooterSlot: _buildComposerFooterControls(
-                      context,
-                      compact: isCompact,
-                    ),
-                    trailingSlot: CodeSourcesPill(compact: isCompact),
-                    onSend: (text, {attachments}) => _sendChatMessage(
-                      viewModel,
-                      text,
-                      attachments: attachments,
-                    ),
-                    errorText: state.error,
-                    onDismissError: () => viewModel.clearError(),
-                  );
-                },
-              )
-                  .animate()
-                  .fade(duration: 800.ms, delay: 100.ms)
-                  .slideY(begin: 0.1, end: 0),
+              composer,
               const SizedBox(height: 16),
-              HybridStarterChipsRow(
-                isLoading: state.isLoading,
-                onSelectPrompt: (prompt) => _sendChatMessage(viewModel, prompt),
-              ),
+              chips,
               if (sandboxEnabled) ...[
                 const SizedBox(height: 16),
                 const SandboxDrawer(),

@@ -100,6 +100,27 @@ class _CodeSourcesPillState extends ConsumerState<CodeSourcesPill> {
             final ext = Theme.of(context).extension<AppThemeExtension>()!;
             return InkWell(
               onTap: () {
+                if (MediaQuery.sizeOf(context).width < 800) {
+                  showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (sheetCtx) => SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: 12,
+                          right: 12,
+                          bottom: MediaQuery.viewInsetsOf(sheetCtx).bottom + 12,
+                        ),
+                        child: _CodeSourcesPopover(
+                          onClose: () => Navigator.of(sheetCtx).pop(),
+                        ),
+                      ),
+                    ),
+                  );
+                  return;
+                }
                 if (_overlayController.isShowing) {
                   _overlayController.hide();
                 } else {
@@ -135,12 +156,14 @@ class _CodeSourcesPillState extends ConsumerState<CodeSourcesPill> {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ] else if (count > 0) ...[
+                    ] else ...[
                       const SizedBox(width: 4),
                       Text(
-                        '$count',
-                        style: const TextStyle(
-                          color: Color(0xFF60A5FA),
+                        count > 0 ? '$count' : 'All',
+                        style: TextStyle(
+                          color: count > 0
+                              ? const Color(0xFF60A5FA)
+                              : const Color(0xFFD4D4D8),
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),

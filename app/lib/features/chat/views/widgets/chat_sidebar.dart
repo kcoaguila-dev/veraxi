@@ -1322,56 +1322,91 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         SizedBox(
-                          height: 28,
+                          height: 32,
                           width: double.infinity,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.start,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Tooltip(
-                                message: ref.watch(sidebarStateProvider)
-                                    ? 'Close sidebar'
-                                    : 'Open sidebar',
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(6),
-                                    onTap: () {
-                                      if (widget.isMobile) {
-                                        Navigator.of(context).pop();
-                                      } else {
-                                        final notifier = ref.read(
-                                            sidebarStateProvider.notifier);
-                                        notifier.state = !notifier.state;
-                                      }
-                                    },
-                                    child: SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: Center(
-                                          child: widget.isMobile
-                                              ? const Icon(Icons.close,
-                                                  color: Color(0xFFB4B4B4),
-                                                  size: 20)
-                                              : _buildSidebarToggleIcon()),
+                          child: widget.isMobile
+                              ? Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    const Text(
+                                      'Veraxi',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
-                                  ),
+                                    Tooltip(
+                                      message: 'Close menu',
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        child: InkWell(
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          onTap: () =>
+                                              Navigator.of(context).pop(),
+                                          child: const SizedBox(
+                                            width: 32,
+                                            height: 32,
+                                            child: Center(
+                                              child: Icon(
+                                                Icons.close,
+                                                color: Color(0xFFB4B4B4),
+                                                size: 20,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Tooltip(
+                                      message: ref.watch(sidebarStateProvider)
+                                          ? 'Close sidebar'
+                                          : 'Open sidebar',
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        child: InkWell(
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                          onTap: () {
+                                            final notifier = ref.read(
+                                                sidebarStateProvider.notifier);
+                                            notifier.state = !notifier.state;
+                                          },
+                                          child: SizedBox(
+                                            width: 24,
+                                            height: 24,
+                                            child: Center(
+                                              child: _buildSidebarToggleIcon(),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    const Text(
+                                      'Veraxi',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                'Veraxi',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
-                        const SizedBox(height: 14),
-                        _buildModeSwitcher(context, workspaceMode, kevCount),
+                        if (!widget.isMobile) ...[
+                          const SizedBox(height: 14),
+                          _buildModeSwitcher(context, workspaceMode, kevCount),
+                        ],
                         const SizedBox(height: 14),
                         if (isCodeRail) ...[
                           _buildCodeNavRow(
@@ -1584,7 +1619,7 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 6),
                           Expanded(
                             child: !_chatsExpanded
                                 ? const SizedBox.shrink()
@@ -1629,6 +1664,7 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                                             (t) => t['is_pinned'] != true),
                                       ];
                                       return ListView.builder(
+                                        padding: EdgeInsets.zero,
                                         itemCount: orderedChats.length,
                                         itemBuilder: (context, index) =>
                                             _buildThreadRow(
