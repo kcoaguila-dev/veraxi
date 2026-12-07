@@ -8,6 +8,7 @@ import 'package:veraxi_app/features/chat/view_models/acp_runtime_view_model.dart
 import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
 import 'package:veraxi_app/features/chat/views/widgets/api_key_dialog.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
+import 'package:veraxi_app/core/widgets/mobile_model_picker_sheet.dart';
 import 'package:veraxi_app/core/widgets/provider_icon.dart';
 
 class ModelSelectorMenu extends ConsumerStatefulWidget {
@@ -65,6 +66,15 @@ class _ModelSelectorMenuState extends ConsumerState<ModelSelectorMenu> {
   }
 
   void _openMenu() {
+    if (MediaQuery.sizeOf(context).width < 800) {
+      showMobileModelPickerSheet(
+        context: context,
+        selectedModel: widget.selectedModel,
+        pinnedModels: widget.pinnedModels,
+        onModelSelected: widget.onModelSelected,
+      );
+      return;
+    }
     if (_isOpen) return;
     _overlayEntry = _createOverlayEntry();
     Overlay.of(context).insert(_overlayEntry!);

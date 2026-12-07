@@ -297,3 +297,33 @@ class _ThinkingLevelSelectorState extends ConsumerState<ThinkingLevelSelector> {
     );
   }
 }
+
+/// Returns a short thinking-level badge (e.g. `Med`, `High`) for compact phone
+/// composer pills, or `null` when [modelName] does not support reasoning.
+String? compactThinkingBadgeLabel(WidgetRef ref, String modelName) {
+  final caps = ref.watch(modelCapabilitiesProvider).valueOrNull ??
+      const <String, ModelThinkingCapability>{};
+  final catalogProviders = ref.watch(modelCatalogProvider).providers;
+  final capability = resolveModelCapability(
+    modelName,
+    caps,
+    catalogProviders: catalogProviders,
+  );
+  if (!capability.supportsReasoning || capability.levels.isEmpty) {
+    return null;
+  }
+  final levels = ref.watch(thinkingLevelByModelProvider);
+  final raw =
+      (levels[modelName] ?? capability.defaultLevel ?? '').toLowerCase();
+  if (raw.isEmpty) return null;
+  switch (raw) {
+    case 'medium':
+      return 'Med';
+    case 'xhigh':
+      return 'XHigh';
+    case 'minimal':
+      return 'Min';
+    default:
+      return raw[0].toUpperCase() + raw.substring(1);
+  }
+}

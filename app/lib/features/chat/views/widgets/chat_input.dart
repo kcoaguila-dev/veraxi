@@ -982,8 +982,9 @@ class _ChatInputState extends State<ChatInput> {
                     ),
                   ),
                   if (widget.trailingSlot != null) ...[
+                    const SizedBox(width: 6),
                     widget.trailingSlot!,
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                   ],
                   if (widget.usageSummary != null) ...[
                     TokenUsageRing(

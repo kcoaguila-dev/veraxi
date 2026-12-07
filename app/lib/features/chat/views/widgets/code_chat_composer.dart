@@ -290,43 +290,69 @@ class _CodeChatComposerState extends ConsumerState<CodeChatComposer> {
                 ),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final isCompact = constraints.maxWidth < 430;
-                  return ChatInput(
-                    controller: _controller,
-                    isLoading: widget.isLoading,
-                    onSend: _handleComposerSend,
-                    onStop: widget.onStop,
-                    errorText: widget.errorText,
-                    onDismissError: widget.onDismissError,
-                    model: selectedModel == 'Select a model'
-                        ? null
-                        : selectedModel,
-                    usageSummary: isCompact ? null : widget.usageSummary,
-                    tokenUsageStyle: widget.tokenUsageStyle,
-                    onTokenUsageStyleChanged: widget.onTokenUsageStyleChanged,
-                    autoCompactMode: widget.autoCompactMode,
-                    onAutoCompactModeChanged: widget.onAutoCompactModeChanged,
-                    onCompactPressed: widget.onCompactPressed,
-                    hintText: isCompact
-                        ? 'Ask anything, @ to mention, / for actions'
-                        : 'Ask anything — @ files, \$ skills, / commands',
-                    leadingFooterSlot:
-                        _buildInlineFooterControls(compact: isCompact),
-                    trailingSlot: isCompact
-                        ? const LocalPermissionsTrigger()
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _buildPlanActToggle(
-                                  ref.watch(codeExecutionModeProvider)),
-                              const SizedBox(width: 6),
-                              const CodeSourcesPill(),
-                              const SizedBox(width: 4),
-                              const LocalPermissionsTrigger(),
-                            ],
+                  final compactRow = constraints.maxWidth < 430;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (compactRow)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _buildPlanActToggle(
+                                  ref.watch(codeExecutionModeProvider),
+                                ),
+                                const SizedBox(width: 6),
+                                const CodeSourcesPill(compact: true),
+                                const SizedBox(width: 6),
+                                const LocalPermissionsTrigger(),
+                              ],
+                            ),
                           ),
-                    embedded: true,
-                    showToolsMenu: false,
+                        ),
+                      ChatInput(
+                        controller: _controller,
+                        isLoading: widget.isLoading,
+                        onSend: _handleComposerSend,
+                        onStop: widget.onStop,
+                        errorText: widget.errorText,
+                        onDismissError: widget.onDismissError,
+                        model: selectedModel == 'Select a model'
+                            ? null
+                            : selectedModel,
+                        usageSummary: widget.usageSummary,
+                        tokenUsageStyle: widget.tokenUsageStyle,
+                        onTokenUsageStyleChanged:
+                            widget.onTokenUsageStyleChanged,
+                        autoCompactMode: widget.autoCompactMode,
+                        onAutoCompactModeChanged:
+                            widget.onAutoCompactModeChanged,
+                        onCompactPressed: widget.onCompactPressed,
+                        hintText: compactRow
+                            ? 'Ask anything, @ to mention, / for actions'
+                            : 'Ask anything — @ files, \$ skills, / commands',
+                        leadingFooterSlot:
+                            _buildInlineFooterControls(compact: compactRow),
+                        trailingSlot: compactRow
+                            ? null
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _buildPlanActToggle(
+                                      ref.watch(codeExecutionModeProvider)),
+                                  const SizedBox(width: 6),
+                                  const CodeSourcesPill(),
+                                  const SizedBox(width: 4),
+                                  const LocalPermissionsTrigger(),
+                                ],
+                              ),
+                        embedded: true,
+                        showToolsMenu: false,
+                      ),
+                    ],
                   );
                 },
               ),
@@ -635,7 +661,16 @@ class _CodeChatComposerState extends ConsumerState<CodeChatComposer> {
                 : Icon(Icons.psychology_outlined,
                     size: 14, color: ext.iconColor),
             label: modelSelection.selectedModel,
-            maxWidth: compact ? 96 : 130,
+            badge: compact
+                ? compactThinkingBadgeLabel(ref, modelSelection.selectedModel)
+                : null,
+            maxWidth: compact
+                ? (compactThinkingBadgeLabel(
+                            ref, modelSelection.selectedModel) !=
+                        null
+                    ? 78
+                    : 104)
+                : 130,
           ),
         ),
         if (!compact) ...[
@@ -658,6 +693,7 @@ class _CodeChatComposerState extends ConsumerState<CodeChatComposer> {
   Widget _inlineControlPill({
     required Widget leading,
     required String label,
+    String? badge,
     double maxWidth = 130,
   }) {
     final theme = Theme.of(context);
@@ -682,6 +718,17 @@ class _CodeChatComposerState extends ConsumerState<CodeChatComposer> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (badge != null) ...[
+            const SizedBox(width: 4),
+            Text(
+              '· $badge',
+              style: TextStyle(
+                color: ext.textTertiary,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
           const SizedBox(width: 2),
           Icon(
             Icons.keyboard_arrow_down,
