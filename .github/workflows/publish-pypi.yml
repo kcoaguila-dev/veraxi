@@ -3,7 +3,7 @@ name: Publish Veraxi CLI to PyPI
 on:
   push:
     tags:
-      - "v*.*.*"
+      - "cli-v*.*.*"
   workflow_dispatch:
     inputs:
       dry_run:
