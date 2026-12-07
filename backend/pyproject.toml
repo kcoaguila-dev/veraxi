@@ -63,7 +63,7 @@ dependencies = [
     "e2b",
     # docling-core[chunking] (via [full]/[ocr]) requires tree-sitter<0.27.0.
     "tree-sitter>=0.26.1,<0.27.0",
-    "tree-sitter-language-pack>=1.25.2",
+    "tree-sitter-language-pack>=1.25.2,<2.0.0",
     "orjson",
 ]
 
