@@ -17,15 +17,16 @@ import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  const rawSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  const rawSupabaseKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+
   await Supabase.initialize(
-    url: const String.fromEnvironment(
-      'SUPABASE_URL',
-      defaultValue: 'https://zjtqrwxyoswzlvtetjzi.supabase.co',
-    ),
-    publishableKey: const String.fromEnvironment(
-      'SUPABASE_ANON_KEY',
-      defaultValue: 'sb_publishable_6j3NNIfgI5V209p9QGL-DA_GyEsz9jI',
-    ),
+    url: rawSupabaseUrl.isNotEmpty
+        ? rawSupabaseUrl
+        : 'https://zjtqrwxyoswzlvtetjzi.supabase.co',
+    publishableKey: rawSupabaseKey.isNotEmpty
+        ? rawSupabaseKey
+        : 'sb_publishable_6j3NNIfgI5V209p9QGL-DA_GyEsz9jI',
   );
 
   await SentryFlutter.init(

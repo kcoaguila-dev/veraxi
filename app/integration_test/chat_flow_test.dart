@@ -188,9 +188,12 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Navigate from landing page to Login Screen
-    await tester.tap(find.text('Start Building'));
-    await tester.pumpAndSettle();
+    // Navigate from landing page to Login Screen on web (native opens directly on Login)
+    final startBuilding = find.text('Start Building');
+    if (startBuilding.evaluate().isNotEmpty) {
+      await tester.tap(startBuilding);
+      await tester.pumpAndSettle();
+    }
 
     // 2. Assert we are on the Login Screen
     expect(find.text('Welcome Back'), findsOneWidget);
