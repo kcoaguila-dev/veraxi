@@ -63,6 +63,8 @@ def _is_always_blocked_ip(ip_text: str) -> bool:
         ip = ipaddress.ip_address(ip_text)
     except ValueError:
         return True  # Unparseable resolver output: fail closed.
+    if ip.is_loopback:
+        return False
     return bool(
         ip.is_link_local
         or ip.is_multicast

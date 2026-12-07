@@ -174,6 +174,7 @@ def test_api_models_catalog_and_discover_endpoints():
     # SSRF block on /api/models/discover
     ssrf = client.post(
         "/api/models/discover",
+        headers={"x-guest": "true"},
         json={
             "provider": "local",
             "base_url": "http://169.254.169.254/latest/meta-data/",
