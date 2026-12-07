@@ -13,6 +13,18 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
+        // Workaround: super_native_extensions 0.1.8+2 throws UnsatisfiedLinkError
+        // under AGP 9 (missing libsuper_native_extensions.so), which aborts
+        // GeneratedPluginRegistrant.registerWith() before plugins alphabetically
+        // after "super_native_extensions" (url_launcher, webview_flutter) register.
+        val plugins = flutterEngine.plugins
+        if (!plugins.has(io.flutter.plugins.urllauncher.UrlLauncherPlugin::class.java)) {
+            plugins.add(io.flutter.plugins.urllauncher.UrlLauncherPlugin())
+        }
+        if (!plugins.has(io.flutter.plugins.webviewflutter.WebViewFlutterPlugin::class.java)) {
+            plugins.add(io.flutter.plugins.webviewflutter.WebViewFlutterPlugin())
+        }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
