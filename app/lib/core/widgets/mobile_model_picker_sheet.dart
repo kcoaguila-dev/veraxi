@@ -66,6 +66,7 @@ class _MobileModelPickerSheetState
     final lower = id.toLowerCase();
     if (provider == 'local') return 'On-device private inference';
     if (lower.contains('opus') ||
+        lower.contains('argon') ||
         lower.contains('pro') ||
         lower.contains('r1') ||
         lower.contains('o3') ||
@@ -73,12 +74,19 @@ class _MobileModelPickerSheetState
         lower.contains('gpt-5')) {
       return 'For your toughest challenges & deep reasoning';
     }
+    if (lower.contains('carbon')) {
+      return 'Deep reasoning & complex multi-hop tasks';
+    }
     if (lower.contains('haiku') ||
+        lower.contains('hydrogen') ||
         lower.contains('flash') ||
         lower.contains('mini') ||
         lower.contains('nano') ||
         lower.contains('fast')) {
       return 'Fastest for quick answers & everyday chat';
+    }
+    if (lower.contains('neon')) {
+      return 'Balanced for coding, research & daily work';
     }
     return 'Balanced for complex work and coding';
   }
@@ -104,6 +112,17 @@ class _MobileModelPickerSheetState
       return 'google';
     }
 
+    String displayNameFor(String modelId) {
+      for (final entry in catalog.providers.entries) {
+        for (final m in entry.value.models) {
+          if (m.id == modelId && m.displayName.isNotEmpty) {
+            return m.displayName;
+          }
+        }
+      }
+      return modelId;
+    }
+
     final activeProvider = (widget.selectedModel.isNotEmpty &&
             widget.selectedModel != 'Select a model')
         ? providerFor(widget.selectedModel)
@@ -113,14 +132,14 @@ class _MobileModelPickerSheetState
         widget.selectedModel != 'Select a model') {
       addEntry(
         widget.selectedModel,
-        widget.selectedModel,
+        displayNameFor(widget.selectedModel),
         activeProvider!,
       );
     }
 
     for (final pinned in widget.pinnedModels) {
       if (result.length >= 4) break;
-      addEntry(pinned, pinned, providerFor(pinned));
+      addEntry(pinned, displayNameFor(pinned), providerFor(pinned));
     }
 
     // Prefer models from the currently selected provider (e.g. Google Gemini)
