@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -18,11 +19,13 @@ const bool isAuthEnabled =
 const bool isSelfHosted =
     bool.fromEnvironment('IS_SELF_HOSTED', defaultValue: false);
 
+const bool skipLanding = !kIsWeb || isSelfHosted;
+
 bool? mockIsAuth;
 
 final goRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
-  initialLocation: isSelfHosted ? '/login' : '/',
+  initialLocation: skipLanding ? '/login' : '/',
   redirect: (context, state) async {
     bool isSessionValid = false;
     try {
@@ -43,8 +46,8 @@ final goRouter = GoRouter(
     final isDocs = state.matchedLocation == '/docs';
     final isShared = state.matchedLocation.startsWith('/share');
 
-    // If self-hosted and user tries to access landing page, force to login
-    if (isSelfHosted && isLanding) {
+    // Native apps and self-hosted deployments skip the web marketing landing page
+    if (skipLanding && isLanding) {
       return '/login';
     }
 
