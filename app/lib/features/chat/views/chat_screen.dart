@@ -26,6 +26,7 @@ import 'package:veraxi_app/features/chat/views/widgets/chat_message_list_item.da
 import 'package:veraxi_app/features/chat/views/widgets/project_dashboard_view.dart';
 import 'package:veraxi_app/features/chat/views/widgets/all_projects_dashboard_view.dart';
 import 'package:veraxi_app/core/models/model_thinking_capability.dart';
+import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
 import 'package:veraxi_app/core/providers/model_selection_provider.dart';
 import 'package:veraxi_app/core/providers/thinking_level_provider.dart';
 import 'package:veraxi_app/core/widgets/desktop_sidebar_shell.dart';
@@ -897,14 +898,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
                                         if (isMobile)
                                           Positioned(
-                                            top: 12,
+                                            top: 10,
                                             left: 8,
-                                            child: IconButton(
-                                              icon: const Icon(Icons.menu,
-                                                  color: Color(0xFFB4B4B4)),
-                                              onPressed: () =>
-                                                  Scaffold.of(context)
-                                                      .openDrawer(),
+                                            right: 64,
+                                            child: Row(
+                                              children: [
+                                                IconButton(
+                                                  icon: const Icon(
+                                                    Icons.menu,
+                                                    color: Color(0xFFB4B4B4),
+                                                  ),
+                                                  onPressed: () =>
+                                                      Scaffold.of(context)
+                                                          .openDrawer(),
+                                                ),
+                                                if (!state
+                                                        .showAllProjectsDashboard &&
+                                                    !state
+                                                        .showProjectDashboard) ...[
+                                                  const SizedBox(width: 4),
+                                                  Flexible(
+                                                    child:
+                                                        _buildModelSelectorTrigger(
+                                                      context,
+                                                      topBar: true,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
                                             ),
                                           ),
 
@@ -1419,10 +1440,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     BuildContext context, {
     bool compact = false,
   }) {
+    if (compact) return const SizedBox.shrink();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildModelSelectorTrigger(context, topBar: false),
+        const SizedBox(width: 6),
+        ThinkingLevelSelector(
+          selectedModel: _selectedModel,
+          openUpward: true,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModelSelectorTrigger(
+    BuildContext context, {
+    required bool topBar,
+  }) {
     final theme = Theme.of(context);
     final ext = theme.extension<AppThemeExtension>()!;
     final allProviderModels = ref.watch(providerModelsProvider);
+    final catalog = ref.watch(modelCatalogProvider);
     String? currentProvider;
+    String displayLabel = _selectedModel;
     if (_selectedModel != 'Select a model') {
       for (final entry in allProviderModels.entries) {
         if (entry.value.contains(_selectedModel)) {
@@ -1430,100 +1471,91 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           break;
         }
       }
+      if (topBar) {
+        for (final p in catalog.providers.values) {
+          for (final m in p.models) {
+            if (m.id == _selectedModel && m.displayName.isNotEmpty) {
+              displayLabel = m.displayName;
+              break;
+            }
+          }
+        }
+      }
     }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ModelSelectorMenu(
-          selectedModel: _selectedModel,
-          pinnedModels: _pinnedModels.toList(),
-          openUpward: true,
-          onModelSelected: (model) async {
-            final previousModel = _selectedModel;
-            setState(() {
-              _selectedModel = model;
-            });
-            ref.read(modelSelectionProvider.notifier).selectModel(model);
-            _maybeWarnMidThreadModelSwitch(previousModel, model);
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('selected_model', model);
-          },
-          onModelPinned: (model) {
-            setState(() => _pinnedModels.add(model));
-          },
-          onModelUnpinned: (model) {
-            setState(() => _pinnedModels.remove(model));
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_selectedModel != 'Select a model') ...[
-                  currentProvider != null
-                      ? buildProviderIcon(currentProvider)
-                      : Icon(Icons.psychology_outlined,
-                          size: 14, color: ext.iconColor),
-                  const SizedBox(width: 5),
-                ],
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: compact
-                        ? (compactThinkingBadgeLabel(ref, _selectedModel) !=
-                                null
-                            ? 78
-                            : 108)
-                        : 130,
-                  ),
-                  child: Text(
-                    _selectedModel,
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.9),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (compact) ...[
-                  Builder(
-                    builder: (_) {
-                      final badge =
-                          compactThinkingBadgeLabel(ref, _selectedModel);
-                      if (badge == null) return const SizedBox.shrink();
-                      return Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: Text(
-                          '· $badge',
-                          style: TextStyle(
-                            color: ext.textTertiary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-                const SizedBox(width: 2),
-                Icon(
-                  Icons.keyboard_arrow_down,
-                  size: 14,
-                  color: ext.iconColor,
-                ),
-              ],
-            ),
-          ),
+    final badge = topBar
+        ? compactThinkingBadgeLabel(ref, _selectedModel, fullLabel: true)
+        : null;
+    return ModelSelectorMenu(
+      selectedModel: _selectedModel,
+      pinnedModels: _pinnedModels.toList(),
+      openUpward: !topBar,
+      onModelSelected: (model) async {
+        final previousModel = _selectedModel;
+        setState(() {
+          _selectedModel = model;
+        });
+        ref.read(modelSelectionProvider.notifier).selectModel(model);
+        _maybeWarnMidThreadModelSwitch(previousModel, model);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('selected_model', model);
+      },
+      onModelPinned: (model) {
+        setState(() => _pinnedModels.add(model));
+      },
+      onModelUnpinned: (model) {
+        setState(() => _pinnedModels.remove(model));
+      },
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: topBar ? 8 : 4,
+          vertical: topBar ? 6 : 4,
         ),
-        if (!compact) ...[
-          const SizedBox(width: 6),
-          ThinkingLevelSelector(
-            selectedModel: _selectedModel,
-            openUpward: true,
-          ),
-        ],
-      ],
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_selectedModel != 'Select a model') ...[
+              currentProvider != null
+                  ? buildProviderIcon(currentProvider)
+                  : Icon(Icons.psychology_outlined,
+                      size: topBar ? 16 : 14, color: ext.iconColor),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: topBar ? 210 : 130),
+                child: Text(
+                  displayLabel,
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface
+                        .withValues(alpha: topBar ? 0.95 : 0.9),
+                    fontSize: topBar ? 14 : 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            if (badge != null) ...[
+              const SizedBox(width: 5),
+              Text(
+                badge,
+                style: TextStyle(
+                  color: ext.textTertiary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+            ],
+            const SizedBox(width: 3),
+            Icon(
+              Icons.keyboard_arrow_down,
+              size: topBar ? 16 : 14,
+              color: ext.iconColor,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
