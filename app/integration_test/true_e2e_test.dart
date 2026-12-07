@@ -57,9 +57,12 @@ void main() async {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
-    // Navigate from landing page to Login Screen
-    await tester.tap(find.text('Start Building'));
-    await tester.pumpAndSettle();
+    // Navigate from landing page to Login Screen on web (native opens directly on Login)
+    final startBuilding = find.text('Start Building');
+    if (startBuilding.evaluate().isNotEmpty) {
+      await tester.tap(startBuilding);
+      await tester.pumpAndSettle();
+    }
 
     // 1. Wait for Login Screen
     // We expect "Welcome Back" to be visible
