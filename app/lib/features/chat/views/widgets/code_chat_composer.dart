@@ -665,7 +665,8 @@ class _CodeChatComposerState extends ConsumerState<CodeChatComposer> {
                 ? compactThinkingBadgeLabel(ref, modelSelection.selectedModel)
                 : null,
             maxWidth: compact
-                ? (compactThinkingBadgeLabel(ref, modelSelection.selectedModel) !=
+                ? (compactThinkingBadgeLabel(
+                            ref, modelSelection.selectedModel) !=
                         null
                     ? 78
                     : 104)

@@ -313,7 +313,8 @@ String? compactThinkingBadgeLabel(WidgetRef ref, String modelName) {
     return null;
   }
   final levels = ref.watch(thinkingLevelByModelProvider);
-  final raw = (levels[modelName] ?? capability.defaultLevel ?? '').toLowerCase();
+  final raw =
+      (levels[modelName] ?? capability.defaultLevel ?? '').toLowerCase();
   if (raw.isEmpty) return null;
   switch (raw) {
     case 'medium':

@@ -168,10 +168,9 @@ class _MobileModelPickerSheetState
       caps,
       catalogProviders: catalog.providers,
     );
-    final activeLevel = (thinkingLevels[widget.selectedModel] ??
-            capability.defaultLevel ??
-            '')
-        .toLowerCase();
+    final activeLevel =
+        (thinkingLevels[widget.selectedModel] ?? capability.defaultLevel ?? '')
+            .toLowerCase();
 
     return Container(
       constraints: BoxConstraints(
@@ -480,7 +479,8 @@ class _MobileModelPickerSheetState
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             itemCount: items.length,
-            separatorBuilder: (_, __) => Divider(height: 1, color: ext.borderColor),
+            separatorBuilder: (_, __) =>
+                Divider(height: 1, color: ext.borderColor),
             itemBuilder: (ctx, idx) {
               final item = items[idx];
               return _ModelOptionRow(
@@ -557,7 +557,8 @@ class _ModelOptionRow extends StatelessWidget {
               ),
             ),
             if (isSelected)
-              const Icon(Icons.check_rounded, color: Color(0xFF60A5FA), size: 20),
+              const Icon(Icons.check_rounded,
+                  color: Color(0xFF60A5FA), size: 20),
           ],
         ),
       ),
