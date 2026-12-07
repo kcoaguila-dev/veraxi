@@ -1,11 +1,9 @@
 """Admin endpoints — stats, models, config, health."""
 
-import ipaddress
 import logging
 import os
 import re
 import sys
-from urllib.parse import urlparse
 
 import httpx
 import sentry_sdk
@@ -14,6 +12,7 @@ from pydantic import BaseModel
 
 from backend.config import get_config
 from backend.models_config import DEFAULT_PROVIDER_MODELS
+from backend.security.ssrf import SsrfBlockedError, validate_external_url
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 from backend.storage.source_registry import list_tenant_sources
@@ -58,35 +57,15 @@ _models_cache_time: float = 0
 
 
 def _validate_provider_url(url: str, is_enterprise: bool = False) -> str:
-    """Validate user-provided provider URL to prevent SSRF attacks."""
+    """Validate user-provided provider URL with DNS-resolving SSRF guard."""
     if not url:
         return url
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https"):
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid URL scheme: {parsed.scheme}. Only HTTP/HTTPS are allowed.",
-        )
-    hostname = parsed.hostname
-    if not hostname:
-        raise HTTPException(status_code=400, detail="Invalid URL: missing host")
-
-    lower_host = hostname.lower()
-    # Unconditionally block cloud metadata and link-local endpoints
-    if lower_host in ("metadata.google.internal", "metadata", "instance-data"):
-        raise HTTPException(status_code=400, detail="Disallowed provider URL")
-
     try:
-        ip = ipaddress.ip_address(lower_host)
-        if ip.is_link_local or ip.is_unspecified:
-            raise HTTPException(status_code=400, detail="Disallowed provider URL")
-        if is_enterprise and (ip.is_private or ip.is_loopback):
-            raise HTTPException(status_code=400, detail="Disallowed provider URL")
-    except ValueError:
-        if lower_host == "localhost" and is_enterprise:
-            raise HTTPException(status_code=400, detail="Disallowed provider URL")
-
-    return url
+        return validate_external_url(url, allow_private=not is_enterprise)
+    except SsrfBlockedError as exc:
+        raise HTTPException(
+            status_code=400, detail="Disallowed provider URL"
+        ) from exc
 
 
 def register_admin_routes(
@@ -356,7 +335,12 @@ def register_admin_routes(
         }
 
     @app_router.post("/api/models/discover")
-    async def discover_provider_models(body: DiscoverModelsRequest):
+    @limiter.limit(getattr(config, "rate_limit_model_discover", "30/minute"))
+    async def discover_provider_models(
+        request: Request,
+        body: DiscoverModelsRequest,
+        _tenant_id: str = Depends(get_tenant_id),
+    ):
         """Discover live models for a provider using a BYOK key or local URL."""
         from backend.services.provider_discovery import (
             ProviderDiscoveryError,

@@ -2,13 +2,14 @@
 
 Queries native provider ``/models`` endpoints, filters out non-chat models,
 intersects and enriches results with Layer 1 ``models.dev`` metadata, and
-caches responses for 15 minutes keyed by an HMAC-SHA256 digest (never raw keys).
+caches responses for 15 minutes keyed by a PBKDF2-HMAC-SHA256 digest with an
+ephemeral per-process salt (never raw keys).
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
-import hmac
 import logging
 import os
 import secrets
@@ -29,8 +30,11 @@ from backend.services.model_catalog import (
 
 logger = logging.getLogger(__name__)
 
-_PROCESS_HMAC_SECRET = secrets.token_bytes(32)
+_PROCESS_CACHE_SALT = secrets.token_bytes(32)
+_PBKDF2_ITERATIONS = 100_000
 _DISCOVERY_CACHE_TTL_SECONDS = 900.0
+_MAX_CACHE_ENTRIES = 256
+_MAX_API_KEY_LENGTH = 4096
 
 _PROVIDER_ENDPOINTS: dict[str, str] = {
     "openai": "https://api.openai.com/v1/models",
@@ -52,9 +56,19 @@ class ProviderDiscoveryError(Exception):
         self.detail = detail
 
 
-def _cache_key(provider: str, api_key: str | None, base_url: str | None) -> str:
-    payload = f"{provider}:{api_key or ''}:{base_url or ''}".encode()
-    return hmac.new(_PROCESS_HMAC_SECRET, payload, hashlib.sha256).hexdigest()
+def _local_cache_key(base_url: str) -> str:
+    """Build an in-memory cache key for keyless local provider discovery."""
+    return f"local\x00{base_url}"
+
+
+def _derive_cloud_cache_key(
+    provider: str, api_key: str, base_url: str | None
+) -> str:
+    """Derive an ephemeral memory-only cache key via PBKDF2-HMAC-SHA256."""
+    payload = f"{provider}\x00{api_key}\x00{base_url or ''}".encode()
+    return hashlib.pbkdf2_hmac(
+        "sha256", payload, _PROCESS_CACHE_SALT, _PBKDF2_ITERATIONS
+    ).hex()
 
 
 def _parse_openai_compat_models(payload: dict[str, Any]) -> list[tuple[str, str | None]]:
@@ -157,12 +171,37 @@ def _enrich_live_models(
 
 
 class ProviderDiscoveryService:
-    """Queries live provider /models endpoints with HMAC-keyed 15m TTL caching."""
+    """Queries live provider /models endpoints with PBKDF2-keyed 15m TTL caching."""
 
     def __init__(self, catalog_service: ModelCatalogService | None = None) -> None:
         self._catalog = catalog_service or get_model_catalog_service()
         self._lock = threading.Lock()
         self._cache: dict[str, tuple[float, list[CatalogModel]]] = {}
+
+    def _get_cached(self, key_hash: str, now: float) -> list[CatalogModel] | None:
+        with self._lock:
+            cached = self._cache.get(key_hash)
+            if cached is None:
+                return None
+            if now < cached[0]:
+                return list(cached[1])
+            self._cache.pop(key_hash, None)
+            return None
+
+    def _set_cached(
+        self, key_hash: str, models: list[CatalogModel], now: float
+    ) -> None:
+        with self._lock:
+            expired = [k for k, (exp, _) in self._cache.items() if now >= exp]
+            for k in expired:
+                self._cache.pop(k, None)
+            while (
+                key_hash not in self._cache
+                and len(self._cache) >= _MAX_CACHE_ENTRIES
+            ):
+                oldest_key = next(iter(self._cache))
+                self._cache.pop(oldest_key, None)
+            self._cache[key_hash] = (now + _DISCOVERY_CACHE_TTL_SECONDS, models)
 
     async def discover(
         self,
@@ -178,38 +217,47 @@ class ProviderDiscoveryService:
         if canon not in _PROVIDER_ENDPOINTS and canon != "local":
             raise ProviderDiscoveryError(400, f"Unsupported provider: {provider}")
 
-        if canon != "local" and not (api_key and api_key.strip()):
+        normalized_key = (api_key or "").strip()
+        normalized_url = (base_url or "").strip() or None
+
+        if canon != "local" and not normalized_key:
             raise ProviderDiscoveryError(
                 400, f"API key is required to discover models for {canon}."
             )
-        if canon == "local" and not (base_url and base_url.strip()):
+        if len(normalized_key) > _MAX_API_KEY_LENGTH:
+            raise ProviderDiscoveryError(400, "API key exceeds maximum allowed length.")
+        if canon == "local" and not normalized_url:
             raise ProviderDiscoveryError(
                 400, "Base URL is required to discover local models."
             )
 
-        key_hash = _cache_key(canon, api_key, base_url)
+        if canon == "local":
+            key_hash = _local_cache_key(normalized_url or "")
+        else:
+            key_hash = await asyncio.to_thread(
+                _derive_cloud_cache_key, canon, normalized_key, normalized_url
+            )
+
         now = time.monotonic()
         if not force_refresh:
-            with self._lock:
-                cached = self._cache.get(key_hash)
-                if cached and now < cached[0]:
-                    return list(cached[1])
+            cached = self._get_cached(key_hash, now)
+            if cached is not None:
+                return cached
 
         if canon == "local":
-            raw_pairs = await self._fetch_local_models(base_url or "")
+            raw_pairs = await self._fetch_local_models(normalized_url or "")
             models = _enrich_live_models(
                 canon, raw_pairs, self._catalog, source="local"
             )
         else:
             raw_pairs = await self._fetch_cloud_models(
-                canon, (api_key or "").strip(), base_url
+                canon, normalized_key, normalized_url
             )
             models = _enrich_live_models(
                 canon, raw_pairs, self._catalog, source="live"
             )
 
-        with self._lock:
-            self._cache[key_hash] = (now + _DISCOVERY_CACHE_TTL_SECONDS, models)
+        self._set_cached(key_hash, models, now)
         return list(models)
 
     async def _fetch_cloud_models(

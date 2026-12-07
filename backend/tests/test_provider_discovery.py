@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.api_gateway import app
+from backend.services import provider_discovery as pd_mod
 from backend.services.provider_discovery import (
     ProviderDiscoveryError,
     ProviderDiscoveryService,
@@ -172,6 +174,7 @@ def test_api_models_catalog_and_discover_endpoints():
     # SSRF block on /api/models/discover
     ssrf = client.post(
         "/api/models/discover",
+        headers={"x-guest": "true"},
         json={
             "provider": "local",
             "base_url": "http://169.254.169.254/latest/meta-data/",
@@ -199,3 +202,119 @@ def test_explicit_provider_routing_decouples_from_static_list():
         1_200,
         8_000,
     )
+
+
+@pytest.mark.asyncio
+async def test_cloud_cache_key_uses_pbkdf2_and_never_stores_raw_key():
+    raw_key = "sk-secret-value-12345"
+    derived = pd_mod._derive_cloud_cache_key("openai", raw_key, "https://api.example.com/v1")
+    expected = hashlib.pbkdf2_hmac(
+        "sha256",
+        f"openai\x00{raw_key}\x00https://api.example.com/v1".encode(),
+        pd_mod._PROCESS_CACHE_SALT,
+        pd_mod._PBKDF2_ITERATIONS,
+    ).hex()
+    assert derived == expected
+    assert raw_key not in derived
+
+    svc = ProviderDiscoveryService()
+
+    async def fake_get(url, headers=None, timeout=None, **kwargs):
+        return _mock_http_response(200, {"data": [{"id": "gpt-test-1"}]})
+
+    with patch("httpx.AsyncClient.get", side_effect=fake_get):
+        await svc.discover("openai", api_key=raw_key)
+    assert len(svc._cache) == 1
+    assert all(raw_key not in k for k in svc._cache)
+
+
+@pytest.mark.asyncio
+async def test_cache_key_normalizes_whitespace_and_prevents_delimiter_collision():
+    key_a = pd_mod._derive_cloud_cache_key("openai", "a:b", "c")
+    key_b = pd_mod._derive_cloud_cache_key("openai", "a", "b:c")
+    assert key_a != key_b
+
+    svc = ProviderDiscoveryService()
+    call_count = 0
+
+    async def fake_get(url, headers=None, timeout=None, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        return _mock_http_response(200, {"data": [{"id": f"gpt-ws-{call_count}"}]})
+
+    with patch("httpx.AsyncClient.get", side_effect=fake_get):
+        first = await svc.discover("openai", api_key="key-A")
+        second = await svc.discover("openai", api_key="  key-A  ")
+    assert first == second
+    assert call_count == 1
+
+
+@pytest.mark.asyncio
+async def test_local_discovery_skips_pbkdf2_derivation():
+    svc = ProviderDiscoveryService()
+
+    async def fake_get(url, headers=None, timeout=None, **kwargs):
+        return _mock_http_response(200, {"data": [{"id": "qwen3:8b"}]})
+
+    with (
+        patch("httpx.AsyncClient.get", side_effect=fake_get),
+        patch.object(pd_mod, "_derive_cloud_cache_key") as mock_kdf,
+    ):
+        models = await svc.discover("local", base_url="http://localhost:11434/v1")
+    assert [m.id for m in models] == ["qwen3:8b"]
+    mock_kdf.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_discover_rejects_oversized_api_key_before_hashing():
+    svc = ProviderDiscoveryService()
+    oversized = "k" * (pd_mod._MAX_API_KEY_LENGTH + 1)
+
+    with (
+        patch.object(pd_mod, "_derive_cloud_cache_key") as mock_kdf,
+        pytest.raises(ProviderDiscoveryError) as exc_info,
+    ):
+        await svc.discover("openai", api_key=oversized)
+
+    assert exc_info.value.status_code == 400
+    mock_kdf.assert_not_called()
+
+
+def test_discover_cache_evicts_expired_and_caps_size():
+    svc = ProviderDiscoveryService()
+    svc._cache["expired"] = (10.0, [])
+    with patch.object(pd_mod, "_MAX_CACHE_ENTRIES", 2):
+        svc._set_cached("k1", [], now=20.0)
+        assert "expired" not in svc._cache
+        svc._set_cached("k2", [], now=21.0)
+        svc._set_cached("k3", [], now=22.0)
+    assert len(svc._cache) == 2
+    assert "k1" not in svc._cache
+    assert set(svc._cache.keys()) == {"k2", "k3"}
+
+
+def test_validate_provider_url_blocks_dns_rebinding_to_metadata(monkeypatch):
+    from fastapi import HTTPException
+    from backend.routes.admin import _validate_provider_url
+    from backend.security import ssrf as ssrf_mod
+
+    monkeypatch.setattr(
+        ssrf_mod, "_resolve", lambda host: ["169.254.169.254"]
+    )
+    with pytest.raises(HTTPException) as exc_info:
+        _validate_provider_url(
+            "http://169.254.169.254.nip.io/v1", is_enterprise=False
+        )
+    assert exc_info.value.status_code == 400
+
+
+def test_discover_endpoint_requires_auth_when_enabled(monkeypatch):
+    from backend import api_gateway
+
+    monkeypatch.setattr(api_gateway.config, "auth_enabled", True)
+    client = TestClient(app)
+    res = client.post(
+        "/api/models/discover",
+        json={"provider": "openai", "api_key": "sk-test"},
+    )
+    assert res.status_code == 401

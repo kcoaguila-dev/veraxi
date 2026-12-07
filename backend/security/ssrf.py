@@ -53,19 +53,32 @@ def _resolve(hostname: str) -> list[str]:
     return addresses
 
 
+_ALWAYS_BLOCKED_HOSTS = frozenset(
+    {"metadata.google.internal", "metadata", "instance-data"}
+)
+
+
+def _is_always_blocked_ip(ip_text: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(ip_text)
+    except ValueError:
+        return True  # Unparseable resolver output: fail closed.
+    if ip.is_loopback:
+        return False
+    return bool(
+        ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
+
+
 def _is_blocked_ip(ip_text: str) -> bool:
     try:
         ip = ipaddress.ip_address(ip_text)
     except ValueError:
         return True  # Unparseable resolver output: fail closed.
-    return bool(
-        ip.is_loopback
-        or ip.is_private
-        or ip.is_link_local
-        or ip.is_multicast
-        or ip.is_reserved
-        or ip.is_unspecified
-    )
+    return bool(ip.is_loopback or ip.is_private or _is_always_blocked_ip(ip_text))
 
 
 def validate_external_url(url: str, *, allow_private: bool | None = None) -> str:
@@ -86,10 +99,10 @@ def validate_external_url(url: str, *, allow_private: bool | None = None) -> str
     hostname = parsed.hostname
     if not hostname:
         raise SsrfBlockedError("URL must include a hostname.")
+    if hostname.lower() in _ALWAYS_BLOCKED_HOSTS:
+        raise SsrfBlockedError(f"URL host {hostname!r} is disallowed.")
     if allow_private is None:
         allow_private = _allow_private()
-    if allow_private:
-        return url
     try:
         addresses = _resolve(hostname)
     except OSError as e:
@@ -99,11 +112,10 @@ def validate_external_url(url: str, *, allow_private: bool | None = None) -> str
         ) from e
     if not addresses:
         raise SsrfBlockedError(f"Hostname {hostname!r} could not be resolved.")
+    checker = _is_always_blocked_ip if allow_private else _is_blocked_ip
     for address in addresses:
-        if _is_blocked_ip(address):
+        if checker(address):
             raise SsrfBlockedError(
-                f"URL host {hostname!r} resolves to a non-public address "
-                f"({address}); outbound connections to loopback, private, "
-                "link-local, or metadata addresses are blocked."
+                f"URL host {hostname!r} resolves to a disallowed address ({address})."
             )
     return url
