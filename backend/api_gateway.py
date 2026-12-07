@@ -174,7 +174,12 @@ class ByodContextMiddleware:
 
 
 app.add_middleware(ByodContextMiddleware)
-app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
+_trusted_proxy_hosts: str | list[str] = (
+    "*"
+    if config.trusted_proxy_hosts.strip() == "*"
+    else [h.strip() for h in config.trusted_proxy_hosts.split(",") if h.strip()]
+)
+app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=_trusted_proxy_hosts)
 
 
 # ---------------------------------------------------------------------------

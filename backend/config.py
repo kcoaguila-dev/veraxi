@@ -101,6 +101,8 @@ class Config:
     admin_tenant_ids: list[str]
     internal_service_key: str = ""
     rate_limit_artifact_complete: str = "20/minute"
+    rate_limit_model_discover: str = "30/minute"
+    trusted_proxy_hosts: str = "127.0.0.1"
     # External integrations (MCP / OAuth / OpenAPI connectors)
     integration_encryption_key: str = ""
     allow_private_mcp_urls: bool = False
@@ -328,6 +330,10 @@ class Config:
             rate_limit_artifact_complete=os.environ.get(
                 "RATE_LIMIT_ARTIFACT_COMPLETE", "20/minute"
             ),
+            rate_limit_model_discover=os.environ.get(
+                "RATE_LIMIT_MODEL_DISCOVER", "30/minute"
+            ),
+            trusted_proxy_hosts=os.environ.get("TRUSTED_PROXY_HOSTS", "127.0.0.1"),
             integration_encryption_key=os.environ.get(
                 "INTEGRATION_ENCRYPTION_KEY", ""
             ),

@@ -105,3 +105,19 @@ class TestPublicAddressesAllowed:
         _mock_resolve(monkeypatch, {"localhost": ["127.0.0.1"]})
         url = "http://localhost:8000/mcp"
         assert validate_external_url(url, allow_private=True) == url
+
+    def test_allow_private_still_blocks_dns_resolving_to_metadata(self, monkeypatch):
+        _mock_resolve(monkeypatch, {"169.254.169.254.nip.io": ["169.254.169.254"]})
+        with pytest.raises(SsrfBlockedError):
+            validate_external_url(
+                "http://169.254.169.254.nip.io/latest/meta-data/",
+                allow_private=True,
+            )
+
+    def test_allow_private_still_blocks_metadata_hostname(self, monkeypatch):
+        _mock_resolve(monkeypatch, {"metadata.google.internal": ["127.0.0.1"]})
+        with pytest.raises(SsrfBlockedError):
+            validate_external_url(
+                "http://metadata.google.internal/computeMetadata/v1/",
+                allow_private=True,
+            )
