@@ -1482,8 +1482,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         }
       }
     }
-    final badge =
-        topBar ? compactThinkingBadgeLabel(ref, _selectedModel) : null;
+    final badge = topBar
+        ? compactThinkingBadgeLabel(ref, _selectedModel, fullLabel: true)
+        : null;
     return ModelSelectorMenu(
       selectedModel: _selectedModel,
       pinnedModels: _pinnedModels.toList(),
