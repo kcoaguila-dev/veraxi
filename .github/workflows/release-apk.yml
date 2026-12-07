@@ -34,6 +34,12 @@ jobs:
         working-directory: ./app
         run: flutter pub get
 
+      - name: Patch legacy pub plugins for AGP 9 / Gradle 9
+        run: |
+          PUB_ROOT="${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev"
+          find "$PUB_ROOT" -maxdepth 3 -path "*/fllama-*/android/build.gradle" -exec sed -i 's/proguard-android\.txt/proguard-android-optimize.txt/g' {} +
+          find "$PUB_ROOT" -maxdepth 4 -path "*/super_native_extensions-*/cargokit/gradle/plugin.gradle" -exec sed -i 's/project\.childProjects/project.value.childProjects/g' {} +
+
       - name: Setup CMake
         uses: jwlawson/actions-setup-cmake@0d6a7d60b009d01c9e7523be22153ff8f19460d3 # v2
         with:

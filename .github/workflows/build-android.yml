@@ -39,7 +39,6 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
-          flutter-version: '3.41.1'
           channel: 'stable'
 
       - name: Accept Android SDK licenses and install NDK
@@ -51,6 +50,12 @@ jobs:
       - name: Install Flutter dependencies
         working-directory: app
         run: flutter pub get
+
+      - name: Patch legacy pub plugins for AGP 9 / Gradle 9
+        run: |
+          PUB_ROOT="${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev"
+          find "$PUB_ROOT" -maxdepth 3 -path "*/fllama-*/android/build.gradle" -exec sed -i 's/proguard-android\.txt/proguard-android-optimize.txt/g' {} +
+          find "$PUB_ROOT" -maxdepth 4 -path "*/super_native_extensions-*/cargokit/gradle/plugin.gradle" -exec sed -i 's/project\.childProjects/project.value.childProjects/g' {} +
 
       - name: Resolve build config
         id: config
