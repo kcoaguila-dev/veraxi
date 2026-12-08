@@ -1082,8 +1082,7 @@ class _ChatInputState extends State<ChatInput> {
                             ),
                     ),
                     onPressed: widget.isLoading ? null : _toggleListening,
-                    tooltip:
-                        _isListening ? 'Stop voice input' : 'Voice input',
+                    tooltip: _isListening ? 'Stop voice input' : 'Voice input',
                   ),
                   const SizedBox(width: 4),
                   GestureDetector(
