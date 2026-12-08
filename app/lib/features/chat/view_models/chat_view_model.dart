@@ -9,6 +9,8 @@ import 'package:veraxi_app/core/api_key_storage.dart';
 import 'package:veraxi_app/core/models/model_provider_mapper.dart';
 import 'package:veraxi_app/core/network/api_client.dart';
 import 'package:veraxi_app/core/network/tts_repository.dart';
+import 'package:veraxi_app/core/sync/app_focus_observer.dart';
+import 'package:veraxi_app/core/web_search/webview/webview_search_engine.dart';
 import 'package:veraxi_app/features/chat/data/chat_repository.dart';
 import 'package:veraxi_app/features/chat/data/local_chat_migration_service.dart';
 import 'package:veraxi_app/core/repositories/memory_repository.dart';
@@ -71,6 +73,13 @@ class ChatViewModel extends StateNotifier<ChatState> {
   bool _generationCancelled = false;
   bool _isInitializing = true;
   bool _lastLoadThreadsSucceeded = false;
+  AppFocusObserver? _focusObserver;
+  String? _lastThreadsEtag;
+  DateTime? _lastSyncCheckAt;
+  Timer? _syncReconnectTimer;
+  int _syncRetrySeconds = 2;
+  bool _sseDisabledByServer = false;
+  bool _isDisposed = false;
 
   final String _lastThreadIdKey;
   final AcpRuntimeNotifier? _acpNotifier;
@@ -208,36 +217,140 @@ class ChatViewModel extends StateNotifier<ChatState> {
       _isInitializing = false;
     }
 
+    _focusObserver ??= _tryCreateFocusObserver();
+    _connectSyncStream();
+  }
+
+  AppFocusObserver? _tryCreateFocusObserver() {
+    try {
+      return AppFocusObserver(
+        onForeground: () {
+          if (_isDisposed) return;
+          unawaited(syncThreadsIfChanged());
+          _connectSyncStream();
+        },
+        onBackground: _disconnectSyncStream,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _connectSyncStream() {
+    if (_isDisposed || _sseDisabledByServer) return;
+    if (_focusObserver != null && !_focusObserver!.isForeground) return;
+    _syncReconnectTimer?.cancel();
     _syncSubscription?.cancel();
-    _syncSubscription = _repository.streamSyncEvents().listen((event) {
-      final type = event['event'] as String?;
-      final data = event['data'] as Map<String, dynamic>?;
-
-      if (type == 'thread_created' ||
-          type == 'thread_renamed' ||
-          type == 'thread_deleted' ||
-          type == 'thread_updated') {
-        loadThreads();
-      }
-
-      if ((type == 'message_updated' ||
-              type == 'message_added' ||
-              type == 'thread_updated') &&
-          data != null) {
-        final threadId = data['thread_id'] as String?;
-        if (threadId != null &&
-            state.threadId == threadId &&
-            !state.isLoading) {
-          _repository.getThreadHistory(threadId).then((history) {
-            if (state.threadId == threadId && !state.isLoading) {
-              final messages = _parseHistory(history);
-              state = state.copyWith(messages: messages);
-            }
-          }).catchError((e) {
-            debugPrint('Failed to sync thread history: $e');
-          });
+    _syncSubscription = _repository.streamSyncEvents().listen(
+      (event) {
+        _syncRetrySeconds = 2;
+        final type = event['event'] as String?;
+        if (type == 'sse_disabled') {
+          _sseDisabledByServer = true;
+          _disconnectSyncStream();
+          return;
         }
+        final data = event['data'] as Map<String, dynamic>?;
+        if (type == 'thread_created' ||
+            type == 'thread_renamed' ||
+            type == 'thread_deleted' ||
+            type == 'thread_updated') {
+          unawaited(syncThreadsIfChanged(force: true));
+        }
+        if ((type == 'message_updated' ||
+                type == 'message_added' ||
+                type == 'thread_updated') &&
+            data != null) {
+          final threadId = data['thread_id'] as String?;
+          if (threadId != null &&
+              state.threadId == threadId &&
+              !state.isLoading) {
+            _refreshActiveThreadSilently(threadId);
+          }
+        }
+      },
+      onError: (_) => _scheduleSyncReconnect(),
+      onDone: _scheduleSyncReconnect,
+      cancelOnError: true,
+    );
+  }
+
+  void _disconnectSyncStream() {
+    _syncReconnectTimer?.cancel();
+    _syncReconnectTimer = null;
+    _syncSubscription?.cancel();
+    _syncSubscription = null;
+  }
+
+  void _scheduleSyncReconnect() {
+    if (_isDisposed || _sseDisabledByServer) return;
+    if (_focusObserver != null && !_focusObserver!.isForeground) return;
+    _syncReconnectTimer?.cancel();
+    final delay = Duration(seconds: _syncRetrySeconds);
+    _syncRetrySeconds = (_syncRetrySeconds * 2).clamp(2, 30);
+    _syncReconnectTimer = Timer(delay, () {
+      if (_isDisposed) return;
+      unawaited(syncThreadsIfChanged(force: true));
+      _connectSyncStream();
+    });
+  }
+
+  /// Silently checks `/api/chat/threads` with `If-None-Match` (`304 Not Modified`).
+  /// Also refreshes the currently open thread if its timestamp advanced on another device.
+  Future<void> syncThreadsIfChanged({bool force = false}) async {
+    if (_isDisposed) return;
+    final now = DateTime.now();
+    if (!force &&
+        _lastSyncCheckAt != null &&
+        now.difference(_lastSyncCheckAt!) < const Duration(seconds: 5)) {
+      return;
+    }
+    _lastSyncCheckAt = now;
+    try {
+      final result = await _repository
+          .getThreadsIfChanged(etag: _lastThreadsEtag)
+          .timeout(const Duration(seconds: 6));
+      if (_isDisposed) return;
+      if (result.etag != null) _lastThreadsEtag = result.etag;
+      if (result.notModified) return;
+
+      final activeId = state.threadId;
+      final prevTs = _timestampForThread(state.pastThreads, activeId);
+      final nextTs = _timestampForThread(result.threads, activeId);
+
+      state = state.copyWith(pastThreads: result.threads);
+
+      if (activeId != null &&
+          !state.isLoading &&
+          nextTs != null &&
+          (prevTs == null || nextTs > prevTs)) {
+        _refreshActiveThreadSilently(activeId);
       }
+    } catch (e) {
+      debugPrint('[ChatViewModel] syncThreadsIfChanged error: $e');
+    }
+  }
+
+  double? _timestampForThread(
+      List<Map<String, dynamic>> threads, String? threadId) {
+    if (threadId == null) return null;
+    for (final t in threads) {
+      if (t['thread_id'] == threadId) {
+        final raw = t['timestamp'];
+        if (raw is num) return raw.toDouble();
+        if (raw is String) return double.tryParse(raw);
+      }
+    }
+    return null;
+  }
+
+  void _refreshActiveThreadSilently(String threadId) {
+    _repository.getThreadHistory(threadId).then((history) {
+      if (!_isDisposed && state.threadId == threadId && !state.isLoading) {
+        state = state.copyWith(messages: _parseHistory(history));
+      }
+    }).catchError((e) {
+      debugPrint('Failed to sync thread history: $e');
     });
   }
 
@@ -288,6 +401,9 @@ class ChatViewModel extends StateNotifier<ChatState> {
 
   @override
   void dispose() {
+    _isDisposed = true;
+    _focusObserver?.dispose();
+    _syncReconnectTimer?.cancel();
     unawaited(_activeStreamSubscription?.cancel());
     _authSubscription?.cancel();
     _syncSubscription?.cancel();
@@ -1377,6 +1493,7 @@ class ChatViewModel extends StateNotifier<ChatState> {
   void stopGeneration() {
     if (!state.isLoading) return;
     _generationCancelled = true;
+    WebViewSearchEngine.instance.cancelActive();
     unawaited(_activeStreamSubscription?.cancel());
     if (_activeStreamCompleter != null &&
         !_activeStreamCompleter!.isCompleted) {

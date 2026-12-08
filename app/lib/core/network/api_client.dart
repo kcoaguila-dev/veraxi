@@ -110,9 +110,37 @@ class ApiClient {
     return headers;
   }
 
+  /// Performs a GET request supporting `If-None-Match` / `304 Not Modified`.
+  Future<({int statusCode, String? etag, dynamic body})> getConditional(
+    String path, {
+    String? ifNoneMatch,
+    Map<String, String>? headers,
+  }) async {
+    final requestHeaders = Map<String, String>.from(await getDefaultHeaders());
+    if (headers != null) requestHeaders.addAll(headers);
+    if (ifNoneMatch != null && ifNoneMatch.isNotEmpty) {
+      requestHeaders['If-None-Match'] = ifNoneMatch;
+    }
+
+    final response = await client
+        .get(Uri.parse('$baseUrl$path'), headers: requestHeaders)
+        .timeout(const Duration(seconds: 15));
+
+    final etag = response.headers['etag'];
+    if (response.statusCode == 304) {
+      return (statusCode: 304, etag: etag ?? ifNoneMatch, body: null);
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final decoded =
+          response.body.isNotEmpty ? jsonDecode(response.body) : null;
+      return (statusCode: response.statusCode, etag: etag, body: decoded);
+    }
+    throw Exception('HTTP ${response.statusCode}: ${response.body}');
+  }
+
   Future<dynamic> get(String path, {Map<String, String>? headers}) async {
     try {
-      final requestHeaders = await getDefaultHeaders();
+      final requestHeaders = Map<String, String>.from(await getDefaultHeaders());
       if (headers != null) requestHeaders.addAll(headers);
 
       final response = await client
@@ -262,7 +290,7 @@ class ApiClient {
 
   Future<dynamic> delete(String path, {Map<String, String>? headers}) async {
     try {
-      final requestHeaders = await getDefaultHeaders();
+      final requestHeaders = Map<String, String>.from(await getDefaultHeaders());
       if (headers != null) requestHeaders.addAll(headers);
 
       final response = await client
@@ -292,7 +320,7 @@ class ApiClient {
       Map<String, String>? fields,
       Map<String, String>? headers}) async {
     try {
-      final requestHeaders = await getDefaultHeaders();
+      final requestHeaders = Map<String, String>.from(await getDefaultHeaders());
       if (headers != null) requestHeaders.addAll(headers);
 
       final uri = Uri.parse('$baseUrl$path');

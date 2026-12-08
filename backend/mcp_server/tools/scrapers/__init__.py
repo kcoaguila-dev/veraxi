@@ -23,6 +23,25 @@ __all__ = [
 ]
 
 
+_SCRAPER_ALIASES: dict[str, str] = {
+    "none": "none",
+    "": "none",
+    "serper scrape api": "none",
+    "serper_scrape": "none",
+    "tavily extract api": "none",
+    "tavily_extract": "none",
+    "auto": "trafilatura",
+    "auto (recommended)": "trafilatura",
+    "readability_webview": "trafilatura",
+    "trafilatura": "trafilatura",
+    "trafilatura (local)": "trafilatura",
+    "jina": "jina",
+    "jina reader": "jina",
+    "firecrawl": "firecrawl",
+    "firecrawl api": "firecrawl",
+}
+
+
 def build_scraper(web_settings: dict) -> "PageScraper | None":
     """
     Factory: returns the appropriate PageScraper based on user tool_settings,
@@ -31,21 +50,26 @@ def build_scraper(web_settings: dict) -> "PageScraper | None":
     Args:
         web_settings: the ``tool_settings['web_search']`` dict from the client.
     """
-    scraper_name = (web_settings.get("scraper") or "None").strip()
+    raw_name = str(web_settings.get("scraper") or "None").strip().lower()
+    canonical = _SCRAPER_ALIASES.get(raw_name, raw_name)
 
-    if scraper_name in ("None", "", "Serper Scrape API", "Tavily Extract API"):
+    if canonical == "none":
         # Serper/Tavily extract APIs are handled by those providers' search results
         # directly — we don't implement a separate fetch step for them here.
         return None
 
-    if scraper_name == "Trafilatura":
+    if canonical == "trafilatura":
         return TrafilaturaScraper()
 
-    if scraper_name == "Jina Reader":
-        api_key = web_settings.get("jina_api_key") or ""
+    if canonical == "jina":
+        api_key = (
+            web_settings.get("jina_api_key")
+            or web_settings.get("api_key")
+            or ""
+        )
         return JinaScraper(api_key=api_key)
 
-    if scraper_name == "Firecrawl API":
+    if canonical == "firecrawl":
         base_url = web_settings.get("firecrawl_url") or "https://api.firecrawl.dev"
         api_key = web_settings.get("firecrawl_api_key") or ""
         return FirecrawlScraper(base_url=base_url.rstrip("/"), api_key=api_key)

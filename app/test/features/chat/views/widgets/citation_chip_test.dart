@@ -143,6 +143,23 @@ void main() {
     });
 
     testWidgets(
+        'moves trailing sentence punctuation before inline citation pill',
+        (tester) async {
+      final msg = ChatMessage(
+        role: 'assistant',
+        content:
+            'Huang was reinstated [Forbes](https://www.forbes.com/huang).',
+      );
+
+      await tester.pumpWidget(_wrapMarkdown(msg.content, msg));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CitationChip), findsOneWidget);
+      expect(find.text('Forbes'), findsOneWidget);
+      expect(find.textContaining('Huang was reinstated.'), findsOneWidget);
+    });
+
+    testWidgets(
         'markdown links with explicit URLs preserve URLs and group into one pill',
         (tester) async {
       final msg = ChatMessage(

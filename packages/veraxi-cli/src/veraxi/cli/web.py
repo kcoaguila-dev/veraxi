@@ -299,6 +299,65 @@ def _search_tavily(
         return _search_duckduckgo(query, limit)
 
 
+def _search_exa(
+    query: str, limit: int = 5, api_key: str | None = None
+) -> list[dict[str, str]]:
+    """Query Exa semantic search API."""
+    if not api_key:
+        print("Error: Exa API key missing.", file=sys.stderr)
+        return []
+    req = urllib.request.Request(
+        "https://api.exa.ai/search",
+        data=json.dumps(
+            {"query": query, "numResults": limit, "contents": {"text": {"maxCharacters": 800}}}
+        ).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-api-key": api_key},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return [
+                {
+                    "snippet": (item.get("text") or "").strip()[:300],
+                    "url": item.get("url", ""),
+                }
+                for item in data.get("results", [])[:limit]
+                if item.get("url")
+            ]
+    except Exception as e:
+        print(f"Error querying Exa: {e}.", file=sys.stderr)
+        return []
+
+
+def _search_brave(
+    query: str, limit: int = 5, api_key: str | None = None
+) -> list[dict[str, str]]:
+    """Query Brave Search API."""
+    if not api_key:
+        print("Error: Brave API key missing.", file=sys.stderr)
+        return []
+    params = urllib.parse.urlencode({"q": query, "count": max(1, min(limit, 20))})
+    req = urllib.request.Request(
+        f"https://api.search.brave.com/res/v1/web/search?{params}",
+        headers={"Accept": "application/json", "X-Subscription-Token": api_key},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            items = (data.get("web") or {}).get("results") or []
+            return [
+                {
+                    "snippet": (item.get("description") or "").strip(),
+                    "url": item.get("url", ""),
+                }
+                for item in items[:limit]
+                if item.get("url")
+            ]
+    except Exception as e:
+        print(f"Error querying Brave Search: {e}.", file=sys.stderr)
+        return []
+
+
 def web_search(
     query: str, limit: int = 5, provider: str | None = None
 ) -> list[dict[str, str]]:
@@ -318,7 +377,15 @@ def web_search(
         .strip()
     )
 
-    if chosen_provider == "searxng":
+    if chosen_provider == "auto":
+        searxng_url = cfg.get("searxng_url") or os.environ.get("SEARXNG_URL")
+        if searxng_url:
+            res = _search_searxng(query, limit, base_url=searxng_url)
+            if res:
+                return res
+        res = _search_duckduckgo(query, limit)
+        return res if res else _search_wikipedia(query, limit)
+    elif chosen_provider == "searxng":
         searxng_url = (
             cfg.get("searxng_url")
             or os.environ.get("SEARXNG_URL")
@@ -331,6 +398,12 @@ def web_search(
     elif chosen_provider == "tavily":
         tavily_key = cfg.get("tavily_api_key") or os.environ.get("TAVILY_API_KEY")
         return _search_tavily(query, limit, api_key=tavily_key)
+    elif chosen_provider == "exa":
+        exa_key = cfg.get("exa_api_key") or os.environ.get("EXA_API_KEY")
+        return _search_exa(query, limit, api_key=exa_key)
+    elif chosen_provider == "brave":
+        brave_key = cfg.get("brave_api_key") or os.environ.get("BRAVE_API_KEY")
+        return _search_brave(query, limit, api_key=brave_key)
     elif chosen_provider == "wikipedia":
         return _search_wikipedia(query, limit)
     else:

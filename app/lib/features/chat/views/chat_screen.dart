@@ -643,6 +643,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         autofocus: true,
         child: Scaffold(
           key: _scaffoldKey, // Add a key to access the scaffold
+          onDrawerChanged: (isOpened) {
+            if (isOpened) {
+              final isCodeMode =
+                  ref.read(workspaceModeProvider) == WorkspaceMode.code;
+              ref
+                  .read((isCodeMode
+                          ? codeChatViewModelProvider
+                          : chatViewModelProvider)
+                      .notifier)
+                  .syncThreadsIfChanged();
+            }
+          },
           backgroundColor: theme.scaffoldBackgroundColor,
           bottomNavigationBar: (MediaQuery.sizeOf(context).width < 800 &&
                   MediaQuery.viewInsetsOf(context).bottom == 0)

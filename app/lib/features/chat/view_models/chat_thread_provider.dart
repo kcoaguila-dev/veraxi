@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:veraxi_app/core/web_search/webview/webview_search_engine.dart';
 import 'package:veraxi_app/features/chat/data/chat_repository.dart';
 import 'package:veraxi_app/core/repositories/memory_repository.dart';
 import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
@@ -703,6 +704,7 @@ class ChatThreadViewModel extends Notifier<ChatThreadState> {
   void stopGeneration() {
     if (!state.isLoading) return;
     _generationCancelled = true;
+    WebViewSearchEngine.instance.cancelActive();
     unawaited(_activeStreamSubscription?.cancel());
     if (_activeStreamCompleter != null &&
         !_activeStreamCompleter!.isCompleted) {

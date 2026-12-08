@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:veraxi_app/core/network/api_client.dart';
 import 'package:veraxi_app/core/api_key_storage.dart';
+import 'package:veraxi_app/core/web_search/web_search_config.dart';
 import 'package:veraxi_app/features/chat/data/chat_repository.dart';
 import 'package:veraxi_app/features/chat/data/desktop_acp_client.dart';
 import 'package:veraxi_app/features/chat/data/compaction_local.dart';
@@ -38,6 +39,12 @@ class LocalChatRepository implements IChatRepository {
       Sentry.captureException(e, stackTrace: st);
       return null;
     }
+  }
+
+  @override
+  Future<ThreadListFetchResult> getThreadsIfChanged({String? etag}) async {
+    final threads = await getThreads();
+    return ThreadListFetchResult(notModified: false, threads: threads);
   }
 
   @override
@@ -180,11 +187,14 @@ class LocalChatRepository implements IChatRepository {
         model: model,
       );
     } else if (model != null && model.endsWith('.gguf')) {
+      final hydratedToolSettings =
+          await hydrateWebSearchToolSettings(toolSettings, apiKeyStorage);
       final localDataSource = LocalChatDataSource.forModel();
       stream = localDataSource.streamChat(
         question,
         model,
         thinkingLevel: thinkingLevel ?? codeScope?['thinking_level'] as String?,
+        toolSettings: hydratedToolSettings,
       );
     } else {
       final cloudRepo = CloudChatRepository(
