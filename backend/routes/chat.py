@@ -1471,14 +1471,14 @@ def register_chat_routes(
             finally:
                 try:
                     await pubsub.unsubscribe(f"tenant:{tenant_id}:sync_events")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.debug("SSE pubsub unsubscribe failed: %s", exc)
                 aclose = getattr(pubsub, "aclose", None)
                 if callable(aclose):
                     try:
                         await aclose()
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        logger.debug("SSE pubsub aclose failed: %s", exc)
 
         return StreamingResponse(
             event_generator(),
