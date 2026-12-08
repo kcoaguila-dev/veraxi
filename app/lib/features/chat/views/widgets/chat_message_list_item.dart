@@ -486,8 +486,11 @@ class ChatMessageListItem extends ConsumerWidget {
                                   msg.content.isNotEmpty)
                                 Padding(
                                   padding: EdgeInsets.only(top: 16),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
+                                  child: Wrap(
+                                    spacing: 14,
+                                    runSpacing: 10,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
                                       Tooltip(
                                         message: 'Read aloud',
@@ -509,13 +512,11 @@ class ChatMessageListItem extends ConsumerWidget {
                                                   .withValues(alpha: 0.5)),
                                         ),
                                       ),
-                                      SizedBox(width: 16),
                                       _CopyMessageButton(
                                         text: msg.content,
                                         color: theme.colorScheme.onSurface
                                             .withValues(alpha: 0.5),
                                       ),
-                                      SizedBox(width: 16),
                                       InkWell(
                                         onTap: () {
                                           // In a real app, open an edit dialog here
@@ -525,7 +526,6 @@ class ChatMessageListItem extends ConsumerWidget {
                                             color: theme.colorScheme.onSurface
                                                 .withValues(alpha: 0.5)),
                                       ),
-                                      SizedBox(width: 16),
                                       InkWell(
                                         onTap: () {
                                           if (msg.id != null) {
@@ -546,7 +546,6 @@ class ChatMessageListItem extends ConsumerWidget {
                                                 : theme.colorScheme.onSurface
                                                     .withValues(alpha: 0.5)),
                                       ),
-                                      SizedBox(width: 16),
                                       InkWell(
                                         onTap: () {
                                           if (msg.id != null) {
@@ -570,7 +569,6 @@ class ChatMessageListItem extends ConsumerWidget {
                                                 : theme.colorScheme.onSurface
                                                     .withValues(alpha: 0.5)),
                                       ),
-                                      SizedBox(width: 16),
                                       InkWell(
                                         onTap: () => ref
                                             .read(
@@ -581,7 +579,6 @@ class ChatMessageListItem extends ConsumerWidget {
                                             color: theme.colorScheme.onSurface
                                                 .withValues(alpha: 0.5)),
                                       ),
-                                      SizedBox(width: 16),
                                       Tooltip(
                                         message: 'Save to Memory',
                                         child: InkWell(
@@ -612,17 +609,14 @@ class ChatMessageListItem extends ConsumerWidget {
                                                   .withValues(alpha: 0.5)),
                                         ),
                                       ),
-                                      if (responseAt != null) ...[
-                                        const SizedBox(width: 16),
+                                      if (responseAt != null)
                                         _RelativeTimeLabel(
                                           timestamp: responseAt,
                                           color: theme.colorScheme.onSurface
                                               .withValues(alpha: 0.55),
                                         ),
-                                      ],
                                       if (msg.toolEvents.any(
                                           SourcesButton.isSourceEvent)) ...[
-                                        SizedBox(width: 16),
                                         SourcesButton(
                                           message: msg,
                                           onSourceClicked: () {
@@ -638,13 +632,11 @@ class ChatMessageListItem extends ConsumerWidget {
                                           },
                                         ),
                                         if (_groundednessScore(msg.metrics) !=
-                                            null) ...[
-                                          const SizedBox(width: 8),
+                                            null)
                                           _GroundednessBadge(
                                             score: _groundednessScore(
                                                 msg.metrics)!,
                                           ),
-                                        ],
                                       ],
                                     ],
                                   ),

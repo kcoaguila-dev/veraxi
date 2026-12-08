@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:veraxi_app/core/router.dart';
+import 'package:veraxi_app/core/web_search/webview/webview_search_engine.dart';
 import 'package:veraxi_app/core/widgets/profile_menu_button.dart';
 import 'package:veraxi_app/core/sidebar_provider.dart';
 import 'package:veraxi_app/core/widgets/veraxi_logo.dart';
@@ -59,6 +60,8 @@ class VeraxiApp extends ConsumerWidget {
       themeMode: themeMode,
       routerConfig: goRouter,
       debugShowCheckedModeBanner: false,
+      builder: (context, child) =>
+          WebViewSearchHost(child: child ?? const SizedBox.shrink()),
     );
   }
 }

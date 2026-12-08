@@ -245,9 +245,10 @@ class SearXNGProvider(SearchProvider):
         url = f"{searxng_url}?{urllib.parse.urlencode(params_dict)}"
         results: list[dict] = []
 
+        timeout = int(web_settings.get("_timeout") or 10)
         try:
             req = urllib.request.Request(url, headers=get_browser_headers())
-            with urllib.request.urlopen(req, timeout=10) as response:
+            with urllib.request.urlopen(req, timeout=timeout) as response:
                 if response.status != 200:
                     logger.error("SearXNG returned status %s", response.status)
                     return []
@@ -281,72 +282,257 @@ class SearXNGProvider(SearchProvider):
         return ranked[:max_results]
 
 
+def _resolve_api_key(web_settings: dict, key_name: str, env_var: str) -> str:
+    """Resolve an API key from provider-specific setting, generic api_key, or env."""
+    return (
+        web_settings.get(key_name)
+        or web_settings.get("api_key")
+        or os.environ.get(env_var)
+        or ""
+    ).strip()
+
+
+def _post_json(url: str, payload: dict, headers: dict, timeout: int = 10) -> dict | None:
+    """POST JSON payload and return parsed response dict, or None on error."""
+    body = json.dumps(payload).encode("utf-8")
+    req_headers = get_browser_headers({"Content-Type": "application/json", **headers})
+    req = urllib.request.Request(url, data=body, headers=req_headers)
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        if response.status != 200:
+            logger.error("HTTP %s from %s", response.status, url)
+            return None
+        return json.loads(response.read().decode("utf-8"))
+
+
 class TavilyProvider(SearchProvider):
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
-        api_key = web_settings.get("api_key") or os.environ.get("TAVILY_API_KEY")
-
+        api_key = _resolve_api_key(web_settings, "tavily_api_key", "TAVILY_API_KEY")
         if not api_key:
             logger.error("Tavily API key is not configured in settings or environment.")
             return []
 
-        url = "https://api.tavily.com/search"
-        data = {
+        payload = {
             "api_key": api_key,
             "query": query,
             "search_depth": "basic",
             "max_results": max_results,
             "include_answer": False,
         }
-
-        json_data = json.dumps(data).encode("utf-8")
-        results: list[dict] = []
-
-        headers = get_browser_headers(
-            {
-                "Content-Type": "application/json",
-            }
-        )
-
         try:
-            req = urllib.request.Request(
-                url,
-                data=json_data,
-                headers=headers,
-            )
-            with urllib.request.urlopen(req, timeout=10) as response:
-                if response.status != 200:
-                    logger.error("Tavily returned status %s", response.status)
-                    return []
-                data = json.loads(response.read().decode("utf-8"))
-                for res in data.get("results", []):
-                    results.append(
-                        {
-                            "title": res.get("title", ""),
-                            "url": res.get("url", ""),
-                            "content": res.get("content", ""),
-                            "snippet": res.get("content", ""),
-                        }
-                    )
+            data = _post_json("https://api.tavily.com/search", payload, {})
+            if not data:
+                return []
+            return [
+                {
+                    "title": res.get("title", ""),
+                    "url": res.get("url", ""),
+                    "content": res.get("content", ""),
+                    "snippet": res.get("content", ""),
+                }
+                for res in data.get("results", [])
+                if res.get("url")
+            ]
         except Exception as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("Tavily search failed: %s", exc)
             return []
 
-        return results
+
+class SerperProvider(SearchProvider):
+    """Google Serper API provider (https://google.serper.dev/search)."""
+
+    def search(
+        self, query: str, language: str, max_results: int, web_settings: dict
+    ) -> list[dict]:
+        api_key = _resolve_api_key(web_settings, "serper_api_key", "SERPER_API_KEY")
+        if not api_key:
+            logger.error("Serper API key is not configured in settings or environment.")
+            return []
+
+        payload: dict[str, object] = {"q": query, "num": max_results}
+        if language and language.lower() not in ("auto", "all"):
+            payload["hl"] = language.split("-")[0].lower()
+
+        try:
+            data = _post_json(
+                "https://google.serper.dev/search",
+                payload,
+                {"X-API-KEY": api_key},
+            )
+            if not data:
+                return []
+            return [
+                {
+                    "title": item.get("title", ""),
+                    "url": item.get("link", ""),
+                    "content": item.get("snippet", ""),
+                    "snippet": item.get("snippet", ""),
+                }
+                for item in data.get("organic", [])[:max_results]
+                if item.get("link")
+            ]
+        except Exception as exc:
+            sentry_sdk.capture_exception(exc)
+            logger.error("Serper search failed: %s", exc)
+            return []
+
+
+class ExaProvider(SearchProvider):
+    """Exa semantic search provider (https://api.exa.ai/search)."""
+
+    def search(
+        self, query: str, language: str, max_results: int, web_settings: dict
+    ) -> list[dict]:
+        api_key = _resolve_api_key(web_settings, "exa_api_key", "EXA_API_KEY")
+        if not api_key:
+            logger.error("Exa API key is not configured in settings or environment.")
+            return []
+
+        payload = {
+            "query": query,
+            "numResults": max_results,
+            "contents": {"text": {"maxCharacters": 1500}},
+        }
+        try:
+            data = _post_json(
+                "https://api.exa.ai/search",
+                payload,
+                {"x-api-key": api_key},
+            )
+            if not data:
+                return []
+            results: list[dict] = []
+            for item in data.get("results", [])[:max_results]:
+                url = item.get("url", "")
+                if not url:
+                    continue
+                text = (item.get("text") or "").strip()
+                highlights = item.get("highlights") or []
+                snippet = (
+                    highlights[0].strip() if highlights else text[:300]
+                )
+                results.append(
+                    {
+                        "title": item.get("title", "") or url,
+                        "url": url,
+                        "content": text or snippet,
+                        "snippet": snippet,
+                    }
+                )
+            return results
+        except Exception as exc:
+            sentry_sdk.capture_exception(exc)
+            logger.error("Exa search failed: %s", exc)
+            return []
+
+
+class BraveProvider(SearchProvider):
+    """Brave Search API provider (https://api.search.brave.com/res/v1/web/search)."""
+
+    def search(
+        self, query: str, language: str, max_results: int, web_settings: dict
+    ) -> list[dict]:
+        api_key = _resolve_api_key(web_settings, "brave_api_key", "BRAVE_API_KEY")
+        if not api_key:
+            logger.error("Brave API key is not configured in settings or environment.")
+            return []
+
+        params = {
+            "q": query,
+            "count": str(max(1, min(max_results, 20))),
+        }
+        url = f"https://api.search.brave.com/res/v1/web/search?{urllib.parse.urlencode(params)}"
+        headers = get_browser_headers(
+            {
+                "Accept": "application/json",
+                "X-Subscription-Token": api_key,
+            }
+        )
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=10) as response:
+                if response.status != 200:
+                    logger.error("Brave Search returned status %s", response.status)
+                    return []
+                data = json.loads(response.read().decode("utf-8"))
+            web_results = (data.get("web") or {}).get("results") or []
+            return [
+                {
+                    "title": item.get("title", ""),
+                    "url": item.get("url", ""),
+                    "content": item.get("description", ""),
+                    "snippet": item.get("description", ""),
+                }
+                for item in web_results[:max_results]
+                if item.get("url")
+            ]
+        except Exception as exc:
+            sentry_sdk.capture_exception(exc)
+            logger.error("Brave Search failed: %s", exc)
+            return []
+
+
+class AutoSearchProvider(SearchProvider):
+    """Zero-config resilient fallback chain: SearXNG (if configured) -> DuckDuckGo -> Wikipedia."""
+
+    def search(
+        self, query: str, language: str, max_results: int, web_settings: dict
+    ) -> list[dict]:
+        config = get_config()
+        has_searxng = bool(
+            (web_settings.get("searxng_url") or config.searxng_url or "").strip()
+        )
+        if has_searxng:
+            probe_settings = {**web_settings, "_timeout": 3}
+            results = SearXNGProvider().search(
+                query, language, max_results, probe_settings
+            )
+            if results:
+                return results
+
+        ddg_results = DuckDuckGoProvider().search(query, language, max_results, web_settings)
+        if ddg_results:
+            return ddg_results
+
+        return WikipediaProvider().search(query, language, max_results, web_settings)
+
+
+_PROVIDER_ALIASES: dict[str, str] = {
+    "auto": "auto",
+    "auto (zero-config)": "auto",
+    "tavily": "tavily",
+    "tavily api": "tavily",
+    "serper": "serper",
+    "serper api": "serper",
+    "exa": "exa",
+    "exa api": "exa",
+    "brave": "brave",
+    "brave search": "brave",
+    "brave api": "brave",
+    "duckduckgo": "duckduckgo",
+    "ddg": "duckduckgo",
+    "wikipedia": "wikipedia",
+    "academic": "wikipedia",
+    "searxng": "searxng",
+}
 
 
 def get_search_provider(web_settings: dict) -> SearchProvider:
     """Factory to return the appropriate search provider based on settings."""
-    provider_name = web_settings.get("provider", "SearXNG").lower().strip()
+    raw = str(web_settings.get("provider", "SearXNG") or "SearXNG").lower().strip()
+    canonical = _PROVIDER_ALIASES.get(raw, raw)
 
-    if provider_name == "tavily":
-        return TavilyProvider()
-    elif provider_name in ("duckduckgo", "ddg"):
-        return DuckDuckGoProvider()
-    elif provider_name in ("wikipedia", "academic"):
-        return WikipediaProvider()
-
-    # Default to SearXNG
-    return SearXNGProvider()
+    providers: dict[str, type[SearchProvider]] = {
+        "auto": AutoSearchProvider,
+        "tavily": TavilyProvider,
+        "serper": SerperProvider,
+        "exa": ExaProvider,
+        "brave": BraveProvider,
+        "duckduckgo": DuckDuckGoProvider,
+        "wikipedia": WikipediaProvider,
+        "searxng": SearXNGProvider,
+    }
+    cls = providers.get(canonical, SearXNGProvider)
+    return cls()

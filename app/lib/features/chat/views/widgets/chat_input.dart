@@ -192,15 +192,24 @@ class _ChatInputState extends State<ChatInput> {
     }
   }
 
-  void _initSpeech() async {
+  Future<bool> _ensureSpeechInitialized() async {
     try {
       _speechEnabled = await _speechToText.initialize(
-        onError: (error) => debugPrint('Error initializing STT: $error'),
-        onStatus: (status) {
-          if (status == 'notListening' || status == 'done') {
+        onError: (error) {
+          debugPrint('Error in STT: $error');
+          if (mounted && _isListening) {
             setState(() {
               _isListening = false;
             });
+          }
+        },
+        onStatus: (status) {
+          if (status == 'notListening' || status == 'done') {
+            if (mounted && _isListening) {
+              setState(() {
+                _isListening = false;
+              });
+            }
           }
         },
       );
@@ -208,28 +217,60 @@ class _ChatInputState extends State<ChatInput> {
       debugPrint('SpeechToText initialization failed: $e');
       _speechEnabled = false;
     }
-    setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
+    return _speechEnabled;
   }
 
-  void _toggleListening() async {
+  void _initSpeech() {
+    _ensureSpeechInitialized();
+  }
+
+  void _showVoiceInputNotice(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  Future<void> _toggleListening() async {
     if (!_speechEnabled) {
-      _speechEnabled = await _speechToText.initialize();
-      if (!_speechEnabled) return;
+      final ready = await _ensureSpeechInitialized();
+      if (!ready) {
+        _showVoiceInputNotice(
+          'Voice input is unavailable. Please allow microphone permission or check speech recognition on this device.',
+        );
+        return;
+      }
     }
 
-    if (_speechToText.isListening) {
-      await _speechToText.stop();
-      setState(() {
-        _isListening = false;
-      });
-    } else {
-      _textBeforeListen = _effectiveController.text;
-      if (_textBeforeListen.isNotEmpty && !_textBeforeListen.endsWith(' ')) {
-        _textBeforeListen += ' ';
+    if (_speechToText.isListening || _isListening) {
+      try {
+        await _speechToText.stop();
+      } catch (e) {
+        debugPrint('SpeechToText stop failed: $e');
       }
-      _lastRecognizedWords = '';
+      if (mounted) {
+        setState(() {
+          _isListening = false;
+        });
+      }
+      return;
+    }
+
+    _textBeforeListen = _effectiveController.text;
+    if (_textBeforeListen.isNotEmpty && !_textBeforeListen.endsWith(' ')) {
+      _textBeforeListen += ' ';
+    }
+    _lastRecognizedWords = '';
+    try {
       await _speechToText.listen(
         onResult: (result) {
+          if (!mounted) return;
           setState(() {
             _lastRecognizedWords = result.recognizedWords;
             _effectiveController.text =
@@ -239,9 +280,19 @@ class _ChatInputState extends State<ChatInput> {
           });
         },
       );
-      setState(() {
-        _isListening = true;
-      });
+      if (mounted) {
+        setState(() {
+          _isListening = true;
+        });
+      }
+    } catch (e) {
+      debugPrint('SpeechToText listen failed: $e');
+      if (mounted) {
+        setState(() {
+          _isListening = false;
+        });
+      }
+      _showVoiceInputNotice('Could not start voice input on this device.');
     }
   }
 

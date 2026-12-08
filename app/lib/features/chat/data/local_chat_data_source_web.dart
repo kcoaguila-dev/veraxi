@@ -7,6 +7,7 @@ class LocalChatDataSource {
     String question,
     String modelName, {
     String? thinkingLevel,
+    Map<String, dynamic>? toolSettings,
   }) {
     return Stream.error(
       UnsupportedError('Local models are not supported on Flutter Web.'),

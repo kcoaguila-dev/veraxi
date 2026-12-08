@@ -106,4 +106,12 @@ def register_project_routes(
             await request.app.state.redis.hset(
                 f"tenant:{tenant_id}:thread_projects", thread_id, payload.project_id
             )
+        from backend.routes.chat import notify_sync_event
+
+        await notify_sync_event(
+            request.app.state.redis,
+            tenant_id,
+            "thread_updated",
+            {"thread_id": thread_id},
+        )
         return {"status": "ok"}

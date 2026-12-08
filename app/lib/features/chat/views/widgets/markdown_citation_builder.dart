@@ -85,10 +85,11 @@ class CitationSyntax extends md.InlineSyntax {
       r'(?:\[[^\]\n]+\](?:\s*\(\s*(?:-\s*)?' +
           _urlPattern +
           r'\s*\))?|【[^】\n]+】(?:\*\*)?)';
-  static const String _groupPattern = _singleAtomPattern +
+  static const String _groupPattern = r'([ \t]*)' +
+      _singleAtomPattern +
       r'(?:\s*[,;]?\s*' +
       _singleAtomPattern +
-      r')*(?:[ \t]*[.,;:])?';
+      r')*([.,;:])?';
 
   CitationSyntax() : super(_groupPattern);
 
@@ -96,6 +97,8 @@ class CitationSyntax extends md.InlineSyntax {
   bool onMatch(md.InlineParser parser, Match match) {
     final raw = match[0];
     if (raw == null) return false;
+    final leadingSpace = match.group(1) ?? '';
+    final trailingPunct = match.group(match.groupCount) ?? '';
 
     final entries = <Map<String, String>>[];
     for (final item in _singleCitationRegex.allMatches(raw)) {
@@ -106,6 +109,17 @@ class CitationSyntax extends md.InlineSyntax {
       }
     }
     if (entries.isEmpty) return false;
+
+    final prevChar = match.start > 0 ? parser.source[match.start - 1] : '';
+    final hasPrecedingPunct = RegExp(r'[.!?…,;:]').hasMatch(prevChar);
+
+    if (trailingPunct.isNotEmpty && !hasPrecedingPunct) {
+      parser.addNode(
+        md.Text('$trailingPunct${leadingSpace.isEmpty ? ' ' : leadingSpace}'),
+      );
+    } else if (leadingSpace.isNotEmpty) {
+      parser.addNode(md.Text(leadingSpace));
+    }
 
     final first = entries.first;
     final element = md.Element.text('cite', first['text']!);

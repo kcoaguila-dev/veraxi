@@ -10,7 +10,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:veraxi_app/core/network/api_client.dart';
 import 'package:veraxi_app/core/network/llm_request_options.dart';
 import 'package:veraxi_app/core/network/sse_parser.dart';
+import 'package:veraxi_app/core/network/sse_stream_client.dart';
 import 'package:veraxi_app/core/api_key_storage.dart';
+import 'package:veraxi_app/core/web_search/web_search_config.dart';
 
 import 'package:veraxi_app/features/chat/data/desktop_acp_client.dart';
 import 'package:veraxi_app/features/chat/data/local_chat_repository.dart';
@@ -47,9 +49,22 @@ final chatRepositoryProvider = Provider<IChatRepository>((ref) {
       apiClient: apiClient, apiKeyStorage: apiKeyStorage);
 });
 
+class ThreadListFetchResult {
+  final bool notModified;
+  final String? etag;
+  final List<Map<String, dynamic>> threads;
+
+  const ThreadListFetchResult({
+    required this.notModified,
+    this.etag,
+    this.threads = const [],
+  });
+}
+
 abstract class IChatRepository {
   Future<void> assignThreadToProject(String threadId, String? projectId);
   Future<List<Map<String, dynamic>>> getThreads();
+  Future<ThreadListFetchResult> getThreadsIfChanged({String? etag});
   Future<List<Map<String, dynamic>>> getThreadHistory(String threadId);
   Future<List<Map<String, dynamic>>> getSharedThreadHistory(String threadId);
   Stream<Map<String, dynamic>> streamChat(String question,
@@ -106,6 +121,24 @@ class CloudChatRepository implements IChatRepository {
   }
 
   @override
+  Future<ThreadListFetchResult> getThreadsIfChanged({String? etag}) async {
+    final result = await apiClient.getConditional(
+      '/chat/threads',
+      ifNoneMatch: etag,
+    );
+    if (result.statusCode == 304) {
+      return ThreadListFetchResult(notModified: true, etag: result.etag);
+    }
+    final data = result.body as Map<String, dynamic>? ?? const {};
+    final threads = List<Map<String, dynamic>>.from(data['threads'] ?? []);
+    return ThreadListFetchResult(
+      notModified: false,
+      etag: result.etag,
+      threads: threads,
+    );
+  }
+
+  @override
   Future<List<Map<String, dynamic>>> getThreads() async {
     final url =
         '/chat/threads?_=' + DateTime.now().millisecondsSinceEpoch.toString();
@@ -151,12 +184,16 @@ class CloudChatRepository implements IChatRepository {
       );
       return;
     }
+    final hydratedToolSettings =
+        await hydrateWebSearchToolSettings(toolSettings, apiKeyStorage);
+
     if (model != null && model.endsWith('.gguf')) {
       final localDataSource = LocalChatDataSource.forModel();
       yield* localDataSource.streamChat(
         question,
         model,
         thinkingLevel: thinkingLevel ?? codeScope?['thinking_level'] as String?,
+        toolSettings: hydratedToolSettings,
       );
       return;
     }
@@ -178,7 +215,7 @@ class CloudChatRepository implements IChatRepository {
         'is_temporary': isTemporary,
         'calculate_grounding': calculateGrounding,
         ...llmOptions,
-        if (toolSettings != null) 'tool_settings': toolSettings,
+        if (hydratedToolSettings != null) 'tool_settings': hydratedToolSettings,
         if (thinkingLevel != null &&
             (codeScope == null || !codeScope.containsKey('thinking_level')))
           'thinking_level': thinkingLevel,
@@ -351,37 +388,8 @@ class CloudChatRepository implements IChatRepository {
 
   @override
   Stream<Map<String, dynamic>> streamSyncEvents() async* {
-    try {
-      final uri = Uri.parse('${apiClient.baseUrl}/chat/sync');
-      final headers = await apiClient.getDefaultHeaders();
-
-      final request = http.Request('GET', uri);
-      request.headers.addAll(headers);
-
-      final response = await apiClient.client.send(request);
-
-      if (response.statusCode != 200) {
-        throw Exception('Sync stream error: ${response.statusCode}');
-      }
-
-      await for (final chunk in response.stream
-          .transform(utf8.decoder)
-          .transform(const LineSplitter())) {
-        if (chunk.isEmpty) continue;
-
-        if (chunk.startsWith('data: ')) {
-          final data = chunk.substring(6);
-          try {
-            final parsed = jsonDecode(data);
-            yield parsed;
-          } catch (e) {
-            continue;
-          }
-        }
-      }
-    } catch (e) {
-      debugPrint('[ChatRepository] streamSyncEvents error: $e');
-      // Do not rethrow, let the UI handle reconnection if needed
-    }
+    final uri = Uri.parse('${apiClient.baseUrl}/chat/sync');
+    final headers = await apiClient.getDefaultHeaders();
+    yield* openSseStream(uri, headers: headers, client: apiClient.client);
   }
 }

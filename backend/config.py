@@ -172,6 +172,7 @@ class Config:
     antigravity_data_dir: str = ""
     acp_idle_timeout_sec: int = 900
     acp_max_sessions_per_tenant: int = 3
+    chat_live_sync_sse: bool = True
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -401,6 +402,8 @@ class Config:
             default_max_hops=int(os.environ.get("DEFAULT_MAX_HOPS", "2")),
             searxng_url=os.environ.get("SEARXNG_BASE_URL", "http://searxng:8080/"),
             redis_url=os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
+            chat_live_sync_sse=os.environ.get("CHAT_LIVE_SYNC_SSE", "true").lower()
+            == "true",
             auth_enabled=os.environ.get("AUTH_ENABLED", "true").lower() == "true",
             max_tenant_nodes=int(os.environ.get("MAX_TENANT_NODES", "1000")),
             cors_origins=os.environ.get("CORS_ORIGINS", "*"),

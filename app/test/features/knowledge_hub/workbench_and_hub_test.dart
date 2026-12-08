@@ -491,13 +491,13 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    final chatVm = _StubChatViewModel(ChatState(messages: []));
     final hubRepo = _FakeKnowledgeHubRepository();
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          chatViewModelProvider.overrideWith((ref) => chatVm),
+          chatViewModelProvider.overrideWith(
+              (ref) => _StubChatViewModel(ChatState(messages: []))),
           codeChatViewModelProvider.overrideWith(
               (ref) => _StubChatViewModel(ChatState(messages: []))),
           knowledgeHubRepositoryProvider.overrideWithValue(hubRepo),
@@ -674,13 +674,13 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    final chatVm = _StubChatViewModel(ChatState(messages: []));
     final hubRepo = _FakeKnowledgeHubRepository();
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          chatViewModelProvider.overrideWith((ref) => chatVm),
+          chatViewModelProvider.overrideWith(
+              (ref) => _StubChatViewModel(ChatState(messages: []))),
           codeChatViewModelProvider.overrideWith(
               (ref) => _StubChatViewModel(ChatState(messages: []))),
           knowledgeHubRepositoryProvider.overrideWithValue(hubRepo),

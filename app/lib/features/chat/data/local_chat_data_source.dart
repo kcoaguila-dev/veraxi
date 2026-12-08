@@ -3,6 +3,7 @@ import 'package:veraxi_app/core/local_ai/local_vector_db.dart';
 import 'package:veraxi_app/core/local_ai/local_embedding_engine.dart';
 import 'package:veraxi_app/core/local_ai/think_tag_stream_parser.dart';
 import 'package:veraxi_app/core/models/model_thinking_capability.dart';
+import 'package:veraxi_app/core/web_search/mobile_web_search_service.dart';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
@@ -11,14 +12,17 @@ class LocalChatDataSource {
   final LocalLlmEngine _llmEngine;
   final LocalVectorDb _vectorDb;
   final LocalEmbeddingEngine _embeddingEngine;
+  final MobileWebSearchService _webSearchService;
 
   LocalChatDataSource({
     required LocalLlmEngine llmEngine,
     required LocalVectorDb vectorDb,
     required LocalEmbeddingEngine embeddingEngine,
+    MobileWebSearchService? webSearchService,
   })  : _llmEngine = llmEngine,
         _vectorDb = vectorDb,
-        _embeddingEngine = embeddingEngine;
+        _embeddingEngine = embeddingEngine,
+        _webSearchService = webSearchService ?? MobileWebSearchService();
 
   static LocalChatDataSource forModel() {
     return LocalChatDataSource(
@@ -72,6 +76,7 @@ class LocalChatDataSource {
     String question,
     String modelName, {
     String? thinkingLevel,
+    Map<String, dynamic>? toolSettings,
   }) async* {
     final appDocsDir = await getApplicationDocumentsDirectory();
     final modelPath = p.join(appDocsDir.path, modelName);
@@ -103,6 +108,46 @@ class LocalChatDataSource {
       // Ignore if embedding model isn't loaded (e.g., local model testing)
     }
 
+    // 2b. Deterministic pre-search when Web Search is enabled
+    final webSettings = toolSettings?['web_search'] is Map
+        ? Map<String, dynamic>.from(toolSettings!['web_search'] as Map)
+        : const <String, dynamic>{};
+    final webEnabled = webSettings['enabled'] == true;
+    var webContext = '';
+    if (webEnabled) {
+      final runId = 'local_web_${DateTime.now().microsecondsSinceEpoch}';
+      yield {
+        'event': 'on_tool_start',
+        'name': 'web_search',
+        'run_id': runId,
+        'data': {
+          'input': {'query': question},
+        },
+      };
+      try {
+        final webOutput = await _webSearchService.searchAndRank(
+          question,
+          webSettings: webSettings,
+        );
+        webContext = webOutput.toPromptContext();
+        yield {
+          'event': 'on_tool_end',
+          'name': 'web_search',
+          'run_id': runId,
+          'data': {
+            'output': webOutput.results.map((r) => r.toJson()).toList(),
+          },
+        };
+      } catch (_) {
+        yield {
+          'event': 'on_tool_end',
+          'name': 'web_search',
+          'run_id': runId,
+          'data': {'output': const <dynamic>[]},
+        };
+      }
+    }
+
     final capability = ModelThinkingCapability.forModel(modelName);
     final effectiveLevel = capability.clampLevel(thinkingLevel);
     final isReasoningOff = effectiveLevel == 'off';
@@ -118,12 +163,18 @@ class LocalChatDataSource {
         ? '<think>\n</think>\n'
         : '';
 
+    final combinedContext = [
+      if (contextText.trim().isNotEmpty) 'Local Documents:\n$contextText',
+      if (webContext.isNotEmpty)
+        'Live Web Results (cite sources inline as [Title](URL)):\n$webContext',
+    ].join('\n\n');
+
     // 3. Augment the prompt
     final prompt = '''
 Use the following context to answer the user's question. If the context is empty or unhelpful, answer from your general knowledge.$thinkingHint
 
 Context:
-$contextText
+$combinedContext
 
 Question:
 $effectiveQuestion

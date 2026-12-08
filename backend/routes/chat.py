@@ -18,7 +18,7 @@ from backend.mcp_server.llm_loop import (
 from backend.mcp_server.orchestrator import _get_workflow
 from backend.security.moderation import moderate_text
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel, Field
 
@@ -302,6 +302,9 @@ async def _generate_and_save_title(
         if not title:
             return None
         await redis.hset(f"tenant:{tenant_id}:thread_titles", thread_id, title)
+        await notify_sync_event(
+            redis, tenant_id, "thread_renamed", {"thread_id": thread_id, "title": title}
+        )
         return title
     except Exception as e:
         sentry_sdk.capture_exception(e)
@@ -1289,14 +1292,54 @@ async def _stream_events(
         yield "data: [DONE]\n\n"
     finally:
         _active_thread_generations.discard(thread_id)
+        if not chat_request.is_temporary:
+            await _notify_thread_message_mutation(
+                redis, tenant_id, thread_id, event_type="message_added"
+            )
+
+
+async def _notify_thread_message_mutation(
+    redis_client,
+    tenant_id: str,
+    thread_id: str,
+    event_type: str = "message_updated",
+) -> None:
+    """Bump thread timestamp and emit a sync event after a message mutation."""
+    if tenant_id == "local_guest" or redis_client is None:
+        return
+    try:
+        await redis_client.hset(
+            f"tenant:{tenant_id}:thread_timestamps",
+            thread_id,
+            str(time.time()),
+        )
+        await notify_sync_event(
+            redis_client,
+            tenant_id,
+            event_type,
+            {"thread_id": thread_id},
+        )
+    except Exception as sync_err:
+        logger.debug(f"Thread message mutation sync notify failed: {sync_err}")
 
 
 async def notify_sync_event(
     redis_client, tenant_id: str, event_type: str, data: dict | None = None
 ):
-    if tenant_id == "local_guest":
+    if tenant_id == "local_guest" or redis_client is None:
         return
-    payload = {"event": event_type, "data": data or {}}
+    version_str = "0"
+    try:
+        new_ver = await redis_client.incr(f"tenant:{tenant_id}:threads_version")
+        version_str = str(new_ver)
+    except Exception as e:
+        logger.debug(f"Failed to increment threads_version: {e}")
+
+    payload = {
+        "event": event_type,
+        "version": version_str,
+        "data": data or {},
+    }
     try:
         await redis_client.publish(
             f"tenant:{tenant_id}:sync_events", json.dumps(payload)
@@ -1393,25 +1436,59 @@ def register_chat_routes(
     async def chat_sync_stream(
         request: Request, tenant_id: str = Depends(get_tenant_id)
     ):
+        if not getattr(config, "chat_live_sync_sse", True):
+            return Response(status_code=204)
         if tenant_id == "local_guest":
-            return StreamingResponse(iter([]))
+            return StreamingResponse(iter([]), media_type="text/event-stream")
 
         async def event_generator():
             pubsub = request.app.state.redis.pubsub()
             await pubsub.subscribe(f"tenant:{tenant_id}:sync_events")
+            last_ping = time.monotonic()
             try:
-                async for message in pubsub.listen():
-                    if message["type"] == "message":
-                        data = message["data"].decode("utf-8")
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    message = await pubsub.get_message(
+                        ignore_subscribe_messages=True, timeout=1.0
+                    )
+                    if message and message.get("type") == "message":
+                        raw = message.get("data")
+                        data = (
+                            raw.decode("utf-8")
+                            if isinstance(raw, (bytes, bytearray))
+                            else str(raw)
+                        )
                         yield f"data: {data}\n\n"
+                        last_ping = time.monotonic()
+                    elif time.monotonic() - last_ping >= 25.0:
+                        yield ": ping\n\n"
+                        last_ping = time.monotonic()
             except asyncio.CancelledError:
                 pass
             except Exception as e:
                 logger.error(f"SSE error: {e}")
             finally:
-                await pubsub.unsubscribe()
+                try:
+                    await pubsub.unsubscribe(f"tenant:{tenant_id}:sync_events")
+                except Exception as exc:
+                    logger.debug("SSE pubsub unsubscribe failed: %s", exc)
+                aclose = getattr(pubsub, "aclose", None)
+                if callable(aclose):
+                    try:
+                        await aclose()
+                    except Exception as exc:
+                        logger.debug("SSE pubsub aclose failed: %s", exc)
 
-        return StreamingResponse(event_generator(), media_type="text/event-stream")
+        return StreamingResponse(
+            event_generator(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
+        )
 
     @app_router.post("/api/chat/threads/import")
     async def import_threads(
@@ -1504,6 +1581,14 @@ def register_chat_routes(
                         thread.project_id,
                     )
                 imported_count += 1
+
+        if imported_count > 0:
+            await notify_sync_event(
+                request.app.state.redis,
+                tenant_id,
+                "thread_created",
+                {"imported": imported_count},
+            )
 
         return {"imported": imported_count, "skipped": skipped_count}
 
@@ -1652,6 +1737,12 @@ def register_chat_routes(
                     await request.app.state.redis.hset(
                         f"tenant:{tenant_id}:thread_titles", thread_id, initial_title
                     )
+                    await notify_sync_event(
+                        request.app.state.redis,
+                        tenant_id,
+                        "thread_created",
+                        {"thread_id": thread_id, "title": initial_title},
+                    )
                     if not is_acp_runtime or api_key_override:
                         title_task = asyncio.create_task(
                             _generate_and_save_title(
@@ -1664,6 +1755,13 @@ def register_chat_routes(
                                 model_override=chat_request.model,
                             )
                         )
+                else:
+                    await notify_sync_event(
+                        request.app.state.redis,
+                        tenant_id,
+                        "thread_updated",
+                        {"thread_id": thread_id},
+                    )
             if chat_request.stream:
                 return StreamingResponse(
                     _stream_events(
@@ -1697,6 +1795,13 @@ def register_chat_routes(
                 )
             finally:
                 _active_thread_generations.discard(thread_id)
+            if not chat_request.is_temporary:
+                await _notify_thread_message_mutation(
+                    request.app.state.redis,
+                    tenant_id,
+                    thread_id,
+                    event_type="message_added",
+                )
             return ChatResponse(
                 answer=answer,
                 context=context,
@@ -1735,6 +1840,24 @@ def register_chat_routes(
         if tenant_id == "local_guest":
             return {"threads": []}
         try:
+            redis_get = getattr(request.app.state.redis, "get", None)
+            raw_ver = (
+                await redis_get(f"tenant:{tenant_id}:threads_version")
+                if callable(redis_get)
+                else None
+            )
+            ver = (
+                raw_ver.decode("utf-8")
+                if isinstance(raw_ver, (bytes, bytearray))
+                else str(raw_ver or "0")
+            )
+            filter_suffix = f":{workspace_mode or ''}:{repo_key or ''}"
+            etag = f'W/"{ver}{filter_suffix}"'
+            if request.headers.get("if-none-match") == etag:
+                return Response(
+                    status_code=304,
+                    headers={"ETag": etag, "Cache-Control": "no-cache"},
+                )
             (
                 threads,
                 titles,
@@ -1763,7 +1886,10 @@ def register_chat_routes(
                 thread_list = [
                     t for t in thread_list if t["repo_key"] == repo_key
                 ]
-            return {"threads": thread_list}
+            return JSONResponse(
+                content={"threads": thread_list, "version": ver},
+                headers={"ETag": etag, "Cache-Control": "no-cache"},
+            )
         except HTTPException:
             raise
         except Exception as e:
@@ -2088,6 +2214,12 @@ def register_chat_routes(
                         {"configurable": {"thread_id": payload.thread_id}},
                         {"messages": [target_msg]},
                     )
+            await _notify_thread_message_mutation(
+                request.app.state.redis,
+                tenant_id,
+                payload.thread_id,
+                event_type="message_updated",
+            )
             return {"status": "ok"}
         except HTTPException:
             raise
@@ -2245,7 +2377,7 @@ def register_chat_routes(
                         await setup_postgres_checkpointer_once(
                             memory, config_obj.postgres_url
                         )
-                    return await _apply_compaction_tx(
+                    result = await _apply_compaction_tx(
                         memory,
                         _replace_thread_messages,
                         request.app.state.redis,
@@ -2253,6 +2385,13 @@ def register_chat_routes(
                         thread_id,
                         payload,
                     )
+                    await _notify_thread_message_mutation(
+                        request.app.state.redis,
+                        tenant_id,
+                        thread_id,
+                        event_type="message_updated",
+                    )
+                    return result
         except HTTPException:
             raise
         except Exception as e:
@@ -2287,13 +2426,20 @@ def register_chat_routes(
                         await setup_postgres_checkpointer_once(
                             memory, config_obj.postgres_url
                         )
-                    return await _restore_compaction_tx(
+                    result = await _restore_compaction_tx(
                         memory,
                         _replace_thread_messages,
                         request.app.state.redis,
                         tenant_id,
                         thread_id,
                     )
+                    await _notify_thread_message_mutation(
+                        request.app.state.redis,
+                        tenant_id,
+                        thread_id,
+                        event_type="message_updated",
+                    )
+                    return result
         except HTTPException:
             raise
         except Exception as e:
@@ -2327,12 +2473,19 @@ def register_chat_routes(
                         await setup_postgres_checkpointer_once(
                             memory, config_obj.postgres_url
                         )
-                    return await _clear_tool_results_tx(
+                    result = await _clear_tool_results_tx(
                         memory,
                         _replace_thread_messages,
                         thread_id,
                         payload,
                     )
+                    await _notify_thread_message_mutation(
+                        request.app.state.redis,
+                        tenant_id,
+                        thread_id,
+                        event_type="message_updated",
+                    )
+                    return result
         except HTTPException:
             raise
         except Exception as e:
@@ -2365,6 +2518,12 @@ def register_chat_routes(
         await request.app.state.redis.hset(
             f"tenant:{tenant_id}:thread_titles", thread_id, payload.title
         )
+        await notify_sync_event(
+            request.app.state.redis,
+            tenant_id,
+            "thread_renamed",
+            {"thread_id": thread_id, "title": payload.title},
+        )
         return {"status": "ok"}
 
     @app_router.post("/api/chat/threads/{thread_id}/pin")
@@ -2384,9 +2543,21 @@ def register_chat_routes(
             await request.app.state.redis.srem(
                 f"tenant:{tenant_id}:pinned_threads", thread_id
             )
+            await notify_sync_event(
+                request.app.state.redis,
+                tenant_id,
+                "thread_updated",
+                {"thread_id": thread_id},
+            )
             return {"status": "unpinned"}
         await request.app.state.redis.sadd(
             f"tenant:{tenant_id}:pinned_threads", thread_id
+        )
+        await notify_sync_event(
+            request.app.state.redis,
+            tenant_id,
+            "thread_updated",
+            {"thread_id": thread_id},
         )
         return {"status": "pinned"}
 
@@ -2407,9 +2578,21 @@ def register_chat_routes(
             await request.app.state.redis.srem(
                 f"tenant:{tenant_id}:archived_threads", thread_id
             )
+            await notify_sync_event(
+                request.app.state.redis,
+                tenant_id,
+                "thread_updated",
+                {"thread_id": thread_id},
+            )
             return {"status": "unarchived"}
         await request.app.state.redis.sadd(
             f"tenant:{tenant_id}:archived_threads", thread_id
+        )
+        await notify_sync_event(
+            request.app.state.redis,
+            tenant_id,
+            "thread_updated",
+            {"thread_id": thread_id},
         )
         return {"status": "archived"}
 
@@ -2428,6 +2611,12 @@ def register_chat_routes(
             request.app.state.redis.hdel(f"tenant:{tenant_id}:thread_code_meta", thread_id),
         )
         await _delete_postgres_checkpoints([thread_id])
+        await notify_sync_event(
+            request.app.state.redis,
+            tenant_id,
+            "thread_deleted",
+            {"thread_id": thread_id},
+        )
         return {"status": "deleted"}
 
     @app_router.delete("/api/chat/threads")
@@ -2451,6 +2640,12 @@ def register_chat_routes(
         )
         if tids:
             await _delete_postgres_checkpoints(tids)
+        await notify_sync_event(
+            request.app.state.redis,
+            tenant_id,
+            "thread_deleted",
+            {"all": True},
+        )
         return {"status": "all_deleted"}
 
     @app_router.post("/api/chat/threads/{thread_id}/duplicate")
@@ -2479,6 +2674,12 @@ def register_chat_routes(
             f"tenant:{tenant_id}:thread_titles", new_thread_id, new_title
         )
         await request.app.state.redis.sadd(f"tenant:{tenant_id}:threads", new_thread_id)
+        await notify_sync_event(
+            request.app.state.redis,
+            tenant_id,
+            "thread_created",
+            {"thread_id": new_thread_id, "title": new_title},
+        )
 
         try:
             from backend.config import get_config as _get_config
