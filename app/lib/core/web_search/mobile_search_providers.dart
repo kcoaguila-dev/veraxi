@@ -242,8 +242,9 @@ class SearxngMobileProvider implements MobileSearchProvider {
         'Accept': 'application/json',
         if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey',
       };
-      final resp =
-          await client.get(uri, headers: headers).timeout(const Duration(seconds: 10));
+      final resp = await client
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 10));
       if (resp.statusCode != 200) return const [];
       final data = jsonDecode(resp.body) as Map<String, dynamic>;
       final raw = data['results'] as List<dynamic>? ?? const [];
@@ -287,9 +288,9 @@ class WikipediaMobileProvider implements MobileSearchProvider {
         'namespace': '0',
         'format': 'json',
       });
-      final resp = await client
-          .get(uri, headers: const {'Accept': 'application/json'})
-          .timeout(const Duration(seconds: 8));
+      final resp = await client.get(uri, headers: const {
+        'Accept': 'application/json'
+      }).timeout(const Duration(seconds: 8));
       if (resp.statusCode != 200) return const [];
       final data = jsonDecode(resp.body) as List<dynamic>;
       final titles = (data.length > 1 ? data[1] as List<dynamic> : const []);
@@ -377,7 +378,9 @@ class DuckDuckGoLiteMobileProvider implements MobileSearchProvider {
     final snippetMatches = snippetRegex.allMatches(html).toList();
 
     final results = <WebSearchResult>[];
-    for (var i = 0; i < titleMatches.length && results.length < maxResults; i++) {
+    for (var i = 0;
+        i < titleMatches.length && results.length < maxResults;
+        i++) {
       final rawHref = titleMatches[i].group(1) ?? '';
       final url = decodeDuckDuckGoRedirect(rawHref);
       if (url.isEmpty || !url.startsWith('http')) continue;

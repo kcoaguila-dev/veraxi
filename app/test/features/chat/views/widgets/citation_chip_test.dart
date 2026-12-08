@@ -147,8 +147,7 @@ void main() {
         (tester) async {
       final msg = ChatMessage(
         role: 'assistant',
-        content:
-            'Huang was reinstated [Forbes](https://www.forbes.com/huang).',
+        content: 'Huang was reinstated [Forbes](https://www.forbes.com/huang).',
       );
 
       await tester.pumpWidget(_wrapMarkdown(msg.content, msg));

@@ -33,7 +33,8 @@ void main() {
     expect(ranked.first.url, 'https://veraxi.test/arch');
   });
 
-  test('DuckDuckGoLiteMobileProvider decodes uddg URLs and preserves titles', () {
+  test('DuckDuckGoLiteMobileProvider decodes uddg URLs and preserves titles',
+      () {
     const html = '''
       <div class="result">
         <a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Farticle">Example Title</a>
@@ -77,7 +78,8 @@ void main() {
     );
 
     expect(out.results.length, 1);
-    expect(out.toPromptContext(), contains('[Tavily Doc](https://docs.tavily.com)'));
+    expect(out.toPromptContext(),
+        contains('[Tavily Doc](https://docs.tavily.com)'));
   });
 
   test('WebViewDomParser parses results and stops on bot challenge', () {

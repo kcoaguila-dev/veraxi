@@ -140,7 +140,8 @@ class ApiClient {
 
   Future<dynamic> get(String path, {Map<String, String>? headers}) async {
     try {
-      final requestHeaders = Map<String, String>.from(await getDefaultHeaders());
+      final requestHeaders =
+          Map<String, String>.from(await getDefaultHeaders());
       if (headers != null) requestHeaders.addAll(headers);
 
       final response = await client
@@ -290,7 +291,8 @@ class ApiClient {
 
   Future<dynamic> delete(String path, {Map<String, String>? headers}) async {
     try {
-      final requestHeaders = Map<String, String>.from(await getDefaultHeaders());
+      final requestHeaders =
+          Map<String, String>.from(await getDefaultHeaders());
       if (headers != null) requestHeaders.addAll(headers);
 
       final response = await client
@@ -320,7 +322,8 @@ class ApiClient {
       Map<String, String>? fields,
       Map<String, String>? headers}) async {
     try {
-      final requestHeaders = Map<String, String>.from(await getDefaultHeaders());
+      final requestHeaders =
+          Map<String, String>.from(await getDefaultHeaders());
       if (headers != null) requestHeaders.addAll(headers);
 
       final uri = Uri.parse('$baseUrl$path');

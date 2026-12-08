@@ -313,7 +313,8 @@ class _WebSearchDialogState extends ConsumerState<WebSearchDialog> {
         children: [
           _InputField(
             controller: _searxngUrlController,
-            hintText: 'SearXNG Instance URL (e.g. https://search.example/search)',
+            hintText:
+                'SearXNG Instance URL (e.g. https://search.example/search)',
           ),
           const SizedBox(height: 8),
           _ApiKeyField(
@@ -411,7 +412,8 @@ class _WebSearchDialogState extends ConsumerState<WebSearchDialog> {
           ),
           const SizedBox(height: 6),
           RichText(
-            text: _linkSpan('Get your Firecrawl API key', url: option.signupUrl),
+            text:
+                _linkSpan('Get your Firecrawl API key', url: option.signupUrl),
           ),
         ],
       );

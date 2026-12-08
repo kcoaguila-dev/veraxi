@@ -101,7 +101,8 @@ class WebViewDomParser {
       for (final item in rawList) {
         if (item is! Map) continue;
         final rawUrl = (item['url'] ?? '').toString().trim();
-        final url = DuckDuckGoLiteMobileProvider.decodeDuckDuckGoRedirect(rawUrl);
+        final url =
+            DuckDuckGoLiteMobileProvider.decodeDuckDuckGoRedirect(rawUrl);
         if (!url.startsWith('http')) continue;
         final title = (item['title'] ?? url).toString().trim();
         final snippet = (item['snippet'] ?? '').toString().trim();

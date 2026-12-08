@@ -193,7 +193,42 @@ async def test_notify_thread_message_mutation_bumps_timestamp_and_publishes():
     assert payload["data"] == {"thread_id": "t9"}
 
 
-def test_import_threads_publishes_only_when_threads_imported():
+def test_import_threads_publishes_only_when_threads_imported(monkeypatch):
+    from contextlib import asynccontextmanager
+
+    from backend.routes import chat as chat_routes
+    from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+
+    class _FakeMemory:
+        async def aget_tuple(self, _cfg):
+            return None
+
+    class _FakeCompiledApp:
+        async def aupdate_state(self, _cfg, _values):
+            return None
+
+    class _FakeWorkflow:
+        def compile(self, checkpointer=None):
+            return _FakeCompiledApp()
+
+    @asynccontextmanager
+    async def _fake_saver(_conn_str):
+        yield _FakeMemory()
+
+    monkeypatch.setattr(
+        AsyncPostgresSaver, "from_conn_string", staticmethod(_fake_saver)
+    )
+    monkeypatch.setattr(
+        chat_routes,
+        "setup_postgres_checkpointer_once",
+        AsyncMock(return_value=None),
+    )
+    monkeypatch.setattr(chat_routes, "_get_workflow", lambda: _FakeWorkflow())
+    monkeypatch.setattr(
+        "backend.config.get_config",
+        lambda: SimpleNamespace(postgres_url="postgresql://mock"),
+    )
+
     redis = _FakeRedis()
     app = _build_test_app(redis)
     client = TestClient(app)

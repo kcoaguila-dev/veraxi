@@ -87,7 +87,6 @@ class Config:
     default_max_hops: int
     searxng_url: str
     redis_url: str
-    chat_live_sync_sse: bool
     auth_enabled: bool
     cors_origins: str
     gpt_sovits_base_url: str
@@ -173,6 +172,7 @@ class Config:
     antigravity_data_dir: str = ""
     acp_idle_timeout_sec: int = 900
     acp_max_sessions_per_tenant: int = 3
+    chat_live_sync_sse: bool = True
 
     @classmethod
     def from_env(cls) -> "Config":

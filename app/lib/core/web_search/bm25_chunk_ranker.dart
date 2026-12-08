@@ -111,7 +111,8 @@ class Bm25ChunkRanker {
     var totalChars = 0;
     for (final item in ranked) {
       if (selected.length >= maxChunks) break;
-      if (totalChars + item.text.length > maxTotalChars && selected.isNotEmpty) {
+      if (totalChars + item.text.length > maxTotalChars &&
+          selected.isNotEmpty) {
         break;
       }
       selected.add(item);

@@ -110,10 +110,8 @@ class CitationSyntax extends md.InlineSyntax {
     }
     if (entries.isEmpty) return false;
 
-    final prevChar =
-        match.start > 0 ? parser.source[match.start - 1] : '';
-    final hasPrecedingPunct =
-        RegExp(r'[.!?…,;:]').hasMatch(prevChar);
+    final prevChar = match.start > 0 ? parser.source[match.start - 1] : '';
+    final hasPrecedingPunct = RegExp(r'[.!?…,;:]').hasMatch(prevChar);
 
     if (trailingPunct.isNotEmpty && !hasPrecedingPunct) {
       parser.addNode(

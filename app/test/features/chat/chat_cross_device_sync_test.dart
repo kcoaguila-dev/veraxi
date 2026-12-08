@@ -47,7 +47,11 @@ void main() {
       return http.Response(
         jsonEncode({
           'threads': [
-            {'thread_id': 't1', 'title': 'Jensen Huang biography', 'timestamp': 100}
+            {
+              'thread_id': 't1',
+              'title': 'Jensen Huang biography',
+              'timestamp': 100
+            }
           ]
         }),
         200,

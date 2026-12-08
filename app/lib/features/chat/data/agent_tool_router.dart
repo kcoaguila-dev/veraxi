@@ -365,7 +365,8 @@ class AgentToolRouter {
     final text = await extractor.fetchViaJina(cleanUrl) ??
         await extractor.fetchDirectText(cleanUrl);
     if (text == null || text.isEmpty) {
-      return ToolResult.error('Failed to fetch readable content from $cleanUrl');
+      return ToolResult.error(
+          'Failed to fetch readable content from $cleanUrl');
     }
     final truncated = text.length > 4000
         ? '${text.substring(0, 4000)}\n\n… [truncated for context limit]'

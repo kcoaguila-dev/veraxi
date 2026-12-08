@@ -1840,8 +1840,11 @@ def register_chat_routes(
         if tenant_id == "local_guest":
             return {"threads": []}
         try:
-            raw_ver = await request.app.state.redis.get(
-                f"tenant:{tenant_id}:threads_version"
+            redis_get = getattr(request.app.state.redis, "get", None)
+            raw_ver = (
+                await redis_get(f"tenant:{tenant_id}:threads_version")
+                if callable(redis_get)
+                else None
             )
             ver = (
                 raw_ver.decode("utf-8")

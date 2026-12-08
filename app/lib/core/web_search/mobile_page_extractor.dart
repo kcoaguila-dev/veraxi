@@ -3,14 +3,16 @@ import 'package:http/http.dart' as http;
 class MobilePageExtractor {
   final http.Client _client;
 
-  MobilePageExtractor({http.Client? client}) : _client = client ?? http.Client();
+  MobilePageExtractor({http.Client? client})
+      : _client = client ?? http.Client();
 
   Future<String?> fetchViaJina(String url, {String apiKey = ''}) async {
     try {
       final headers = <String, String>{
         'Accept': 'text/plain',
         'X-Return-Format': 'text',
-        if (apiKey.trim().isNotEmpty) 'Authorization': 'Bearer ${apiKey.trim()}',
+        if (apiKey.trim().isNotEmpty)
+          'Authorization': 'Bearer ${apiKey.trim()}',
       };
       final resp = await _client
           .get(Uri.parse('https://r.jina.ai/$url'), headers: headers)
