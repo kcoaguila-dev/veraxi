@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="com.termux.permission.RUN_COMMAND"/>
 
     <application
@@ -54,6 +55,10 @@
         <!-- Required for flutter_tts to query the Android TextToSpeech engine on API 30+ -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
+        <!-- Required for speech_to_text to query the Android Speech RecognitionService on API 30+ -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
         </intent>
         <!-- Required for url_launcher / Supabase OAuth to open external browser on API 30+ -->
         <intent>
