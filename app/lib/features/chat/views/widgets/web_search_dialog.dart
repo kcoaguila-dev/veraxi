@@ -471,7 +471,6 @@ class _ProviderDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ext = Theme.of(context).extension<AppThemeExtension>()!;
-    final accent = Theme.of(context).colorScheme.secondary;
     final current = kWebSearchProviders.firstWhere(
       (p) => p.id == selectedId,
       orElse: () => kWebSearchProviders.first,
@@ -486,19 +485,10 @@ class _ProviderDropdown extends StatelessWidget {
           .map(
             (p) => PopupMenuItem<String>(
               value: p.id,
-              height: 42,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      p.label,
-                      style:
-                          const TextStyle(color: Colors.white, fontSize: 13),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _BadgePill(text: p.badge, accent: accent),
-                ],
+              height: 40,
+              child: Text(
+                p.label,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
               ),
             ),
           )
@@ -520,8 +510,6 @@ class _ProviderDropdown extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const SizedBox(width: 8),
-            _BadgePill(text: current.badge, accent: accent),
             const SizedBox(width: 6),
             const Icon(Icons.keyboard_arrow_down,
                 color: Colors.white54, size: 16),
@@ -587,32 +575,6 @@ class _ScraperDropdown extends StatelessWidget {
             const Icon(Icons.keyboard_arrow_down,
                 color: Colors.white54, size: 16),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BadgePill extends StatelessWidget {
-  final String text;
-  final Color accent;
-
-  const _BadgePill({required this.text, required this.accent});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: accent,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );
