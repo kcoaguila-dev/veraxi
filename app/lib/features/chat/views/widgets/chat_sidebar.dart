@@ -1508,6 +1508,9 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
                                     .state = const CodeSelectedSources();
                                 viewModel.startNewChat();
                                 _goSafe(context, '/chat');
+                                if (widget.isMobile) {
+                                  Navigator.of(context).pop();
+                                }
                               },
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(

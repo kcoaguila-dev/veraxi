@@ -1049,20 +1049,40 @@ class _ChatInputState extends State<ChatInput> {
                     SizedBox(width: 4),
                   ],
                   IconButton(
+                    key: const Key('chat-input-mic-button'),
                     padding: EdgeInsets.zero,
                     constraints:
                         const BoxConstraints(minWidth: 32, minHeight: 32),
-                    icon: Icon(
-                      _isListening ? Icons.mic : Icons.mic_none_outlined,
-                      color: _isListening
-                          ? const Color(0xFFE53935)
-                          : Theme.of(context)
-                              .extension<AppThemeExtension>()!
-                              .iconColor,
-                      size: 20,
+                    icon: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 160),
+                      child: _isListening
+                          ? Container(
+                              key: const ValueKey('mic-stop'),
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE53935)
+                                    .withValues(alpha: 0.16),
+                                shape: BoxShape.circle,
+                              ),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.stop_rounded,
+                                color: Color(0xFFE53935),
+                                size: 18,
+                              ),
+                            )
+                          : Icon(
+                              Icons.mic_none_outlined,
+                              key: const ValueKey('mic-idle'),
+                              color: Theme.of(context)
+                                  .extension<AppThemeExtension>()!
+                                  .iconColor,
+                              size: 20,
+                            ),
                     ),
                     onPressed: widget.isLoading ? null : _toggleListening,
-                    tooltip: 'Voice input',
+                    tooltip: _isListening ? 'Stop voice input' : 'Voice input',
                   ),
                   const SizedBox(width: 4),
                   GestureDetector(
