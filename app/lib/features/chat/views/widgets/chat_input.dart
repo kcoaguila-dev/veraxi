@@ -651,6 +651,15 @@ class _ChatInputState extends State<ChatInput> {
   /// chips across Web/Desktop/Mobile, falling back to plain-text paste.
   Future<void> _handleClipboardPaste() async {
     if (widget.isLoading) return;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      final textData = await Clipboard.getData(Clipboard.kTextPlain);
+      if ((textData?.text ?? '').isNotEmpty) {
+        await _pastePlainText(prefetched: Future.value(textData));
+        return;
+      }
+      await _tryAttachAndroidClipboardImage();
+      return;
+    }
     final attachedImage = await _tryAttachClipboardImage();
     if (attachedImage || !mounted) return;
     await _pastePlainText();
@@ -694,7 +703,9 @@ class _ChatInputState extends State<ChatInput> {
   }
 
   Future<bool> _tryAttachClipboardImage() async {
-    if (await _tryAttachAndroidClipboardImage()) return true;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return _tryAttachAndroidClipboardImage();
+    }
     try {
       final reader = await ClipboardReader.readClipboard();
       for (final entry in _clipboardImageFormats) {
@@ -738,8 +749,8 @@ class _ChatInputState extends State<ChatInput> {
     ]);
   }
 
-  Future<void> _pastePlainText() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
+  Future<void> _pastePlainText({Future<ClipboardData?>? prefetched}) async {
+    final data = await (prefetched ?? Clipboard.getData(Clipboard.kTextPlain));
     final pasted = data?.text;
     if (pasted == null || pasted.isEmpty || !mounted) return;
     final current = _effectiveController.text;
