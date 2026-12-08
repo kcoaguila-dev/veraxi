@@ -394,9 +394,20 @@ class ChatMessageListItem extends ConsumerWidget {
                                       color: const Color(0xFFE2E8F0),
                                       height: 1.4,
                                     ),
+                                    tableColumnWidth:
+                                        MediaQuery.sizeOf(context).width < 600
+                                            ? const FixedColumnWidth(170)
+                                            : const FlexColumnWidth(),
+                                    tableScrollbarThumbVisibility:
+                                        MediaQuery.sizeOf(context).width < 600,
+                                    tablePadding:
+                                        MediaQuery.sizeOf(context).width < 600
+                                            ? const EdgeInsets.only(bottom: 10)
+                                            : EdgeInsets.zero,
                                     tableBorder: TableBorder.all(
                                       color: const Color(0xFF3F3F3F),
                                       width: 1,
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                     tableCellsPadding:
                                         const EdgeInsets.symmetric(
