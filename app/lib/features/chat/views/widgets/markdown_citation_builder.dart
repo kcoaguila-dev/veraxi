@@ -79,12 +79,16 @@ class CitationSyntax extends md.InlineSyntax {
   static const String _singleCitationPattern =
       r'(?:\[([^\]\n]+)\](?:\s*\(\s*(?:-\s*)?(' +
           _urlPattern +
-          r')\s*\))?|【([^】\n]+)】(?:\*\*)?)';
+          r')\s*\))?|【([^】\n]+)】(?:\*\*)?(?:\s*\(\s*(?:-\s*)?(' +
+          _urlPattern +
+          r')\s*\))?)';
   static final RegExp _singleCitationRegex = RegExp(_singleCitationPattern);
   static const String _singleAtomPattern =
       r'(?:\[[^\]\n]+\](?:\s*\(\s*(?:-\s*)?' +
           _urlPattern +
-          r'\s*\))?|【[^】\n]+】(?:\*\*)?)';
+          r'\s*\))?|【[^】\n]+】(?:\*\*)?(?:\s*\(\s*(?:-\s*)?' +
+          _urlPattern +
+          r'\s*\))?)';
   static const String _groupPattern = r'([ \t]*)' +
       _singleAtomPattern +
       r'(?:\s*[,;]?\s*' +
@@ -103,7 +107,7 @@ class CitationSyntax extends md.InlineSyntax {
     final entries = <Map<String, String>>[];
     for (final item in _singleCitationRegex.allMatches(raw)) {
       final text = (item.group(1) ?? item.group(3) ?? '').trim();
-      final url = (item.group(2) ?? '').trim();
+      final url = (item.group(2) ?? item.group(4) ?? '').trim();
       if (text.isNotEmpty) {
         entries.add({'text': text, 'url': url});
       }

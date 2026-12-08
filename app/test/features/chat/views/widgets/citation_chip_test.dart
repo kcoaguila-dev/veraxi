@@ -772,4 +772,124 @@ void main() {
       expect(output, contains('```\n<br>\n```'));
     });
   });
+
+  group('Perplexity-style pill labels & mobile overflow regression', () {
+    testWidgets('replaces Result N labels with domain name and keeps +N suffix',
+        (tester) async {
+      final msg = ChatMessage(
+        role: 'assistant',
+        content:
+            'Huang appeared before panels 【Result 1】 and spoke publicly 【Result 1; Result 2】.',
+        toolEvents: [
+          ToolEvent(
+            id: 't-res',
+            name: 'web_search',
+            isComplete: true,
+            result: [
+              {
+                'title': 'Nvidia Coverage - Reuters',
+                'url': 'https://www.reuters.com/technology/nvidia',
+                'content': 'Jensen Huang spoke before congressional panels.',
+              },
+              {
+                'title': 'AI News - Bloomberg',
+                'url': 'https://www.bloomberg.com/news/nvidia',
+                'content': 'Huang spoke publicly about AI and AGI.',
+              },
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(_wrapMarkdown(msg.content, msg));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CitationChip), findsNWidgets(2));
+      expect(find.text('Reuters'), findsNWidgets(2));
+      expect(find.text('+1'), findsOneWidget);
+      expect(find.textContaining('Result 1'), findsNothing);
+      expect(find.textContaining('Result 2'), findsNothing);
+    });
+
+    testWidgets(
+        'parses fullwidth 【5】(https://...) as a single domain pill without literal brackets or raw URL',
+        (tester) async {
+      final msg = ChatMessage(
+        role: 'assistant',
+        content:
+            'Tied to AI and chip technology 【5】(https://www.mercurynews.com/2026/01/01/nvidia-chip-policy).',
+        toolEvents: const [],
+      );
+
+      await tester.pumpWidget(_wrapMarkdown(msg.content, msg));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CitationChip), findsOneWidget);
+      expect(find.text('Mercurynews'), findsOneWidget);
+      expect(find.textContaining('【5】'), findsNothing);
+      expect(find.textContaining('https://'), findsNothing);
+    });
+
+    testWidgets(
+        'bare URL link pill displays domain name and does not overflow narrow mobile widths',
+        (tester) async {
+      final msg = ChatMessage(
+        role: 'assistant',
+        content: '',
+        toolEvents: const [],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: Scaffold(
+            body: SizedBox(
+              width: 160,
+              child: CitationChip(
+                text:
+                    'https://www.mercurynews.com/2026/01/01/very-long-article-slug-that-overflows',
+                url:
+                    'https://www.mercurynews.com/2026/01/01/very-long-article-slug-that-overflows',
+                message: msg,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Mercurynews'), findsOneWidget);
+      expect(find.textContaining('https://'), findsNothing);
+    });
+
+    testWidgets('long non-URL label does not overflow narrow mobile widths',
+        (tester) async {
+      final msg = ChatMessage(
+        role: 'assistant',
+        content: '',
+        toolEvents: const [],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: Scaffold(
+            body: SizedBox(
+              width: 160,
+              child: CitationChip(
+                text:
+                    'A Very Long Citation Title That Would Exceed Narrow Mobile Widths',
+                url: 'https://example.com/article',
+                message: msg,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

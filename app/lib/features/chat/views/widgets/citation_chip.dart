@@ -942,9 +942,25 @@ class _CitationChipState extends State<CitationChip> {
     return full.isNotEmpty ? full : _extractItemFallbackSnippet(item);
   }
 
+  static final RegExp _genericNumberedLabelRegex = RegExp(
+    r'^(?:(?:result|source|citation|ref|doc)\s*#?\s*\d+|#\d+)$',
+    caseSensitive: false,
+  );
+
+  bool _isGenericCitationLabel(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return true;
+    if (int.tryParse(trimmed) != null) return true;
+    if (_genericNumberedLabelRegex.hasMatch(trimmed)) return true;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return true;
+    }
+    return false;
+  }
+
   String _displayTextFor(_ResolvedSource source) {
     var text = source.rawText;
-    if (int.tryParse(text) != null) {
+    if (_isGenericCitationLabel(text)) {
       if (source.effectiveUrl.startsWith('http')) {
         text = _domainLabelFor(source);
       } else {
@@ -1107,21 +1123,23 @@ class _CitationChipState extends State<CitationChip> {
                     ),
                     const SizedBox(width: 4),
                   ],
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 220),
-                    child: Text(
-                      // Compact code pill: just the file name (the
-                      // +N suffix below still counts extra sources).
-                      codeTarget != null
-                          ? codeTarget.path.split('/').last
-                          : _displayTextFor(primarySource),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFFCCCCCC),
-                        fontWeight: FontWeight.w500,
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 220),
+                      child: Text(
+                        // Compact code pill: just the file name (the
+                        // +N suffix below still counts extra sources).
+                        codeTarget != null
+                            ? codeTarget.path.split('/').last
+                            : _displayTextFor(primarySource),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFFCCCCCC),
+                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   if (extraCount > 0) ...[
