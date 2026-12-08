@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'dart:convert';
 import 'package:cross_file/cross_file.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
@@ -562,7 +563,41 @@ class _ChatInputState extends State<ChatInput> {
     }
   }
 
+  static const int _maxAttachments = 10;
+
+  bool _addAttachments(List<PlatformFile> incoming) {
+    if (incoming.isEmpty) return false;
+    final remaining = _maxAttachments - _attachedFiles.length;
+    if (remaining <= 0) {
+      _showAttachmentLimitNotice();
+      return false;
+    }
+    final toAdd = incoming.take(remaining).toList();
+    setState(() {
+      _attachedFiles.addAll(toAdd);
+    });
+    if (incoming.length > remaining) {
+      _showAttachmentLimitNotice();
+    }
+    return true;
+  }
+
+  void _showAttachmentLimitNotice() {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(
+        content:
+            Text('You can attach up to $_maxAttachments files per message.'),
+        duration: Duration(seconds: 3),
+      ),
+    );
+  }
+
   Future<void> _pickFiles() async {
+    if (_attachedFiles.length >= _maxAttachments) {
+      _showAttachmentLimitNotice();
+      return;
+    }
     try {
       final result = await FilePicker.pickFiles(
         type: FileType.custom,
@@ -577,14 +612,17 @@ class _ChatInputState extends State<ChatInput> {
           'ppt',
           'pptx',
           'xls',
-          'xlsx'
+          'xlsx',
+          'png',
+          'jpg',
+          'jpeg',
+          'webp',
+          'gif',
         ],
       );
 
       if (result.isNotEmpty) {
-        setState(() {
-          _attachedFiles.addAll(result);
-        });
+        _addAttachments(result);
       }
     } catch (e, st) {
       Sentry.captureException(e, stackTrace: st);
@@ -613,12 +651,61 @@ class _ChatInputState extends State<ChatInput> {
   /// chips across Web/Desktop/Mobile, falling back to plain-text paste.
   Future<void> _handleClipboardPaste() async {
     if (widget.isLoading) return;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      final textData = await Clipboard.getData(Clipboard.kTextPlain);
+      if ((textData?.text ?? '').isNotEmpty) {
+        await _pastePlainText(prefetched: Future.value(textData));
+        return;
+      }
+      await _tryAttachAndroidClipboardImage();
+      return;
+    }
     final attachedImage = await _tryAttachClipboardImage();
     if (attachedImage || !mounted) return;
     await _pastePlainText();
   }
 
+  static const MethodChannel _androidClipboardChannel =
+      MethodChannel('veraxi/clipboard');
+
+  Future<bool> _tryAttachAndroidClipboardImage() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return false;
+    }
+    try {
+      final res =
+          await _androidClipboardChannel.invokeMapMethod<String, dynamic>(
+        'readImage',
+      );
+      if (res == null || !mounted) return false;
+      final bytes = res['bytes'];
+      if (bytes is! Uint8List || bytes.isEmpty) return false;
+      final mime = (res['mimeType'] as String? ?? 'image/png').toLowerCase();
+      final ext = switch (mime) {
+        'image/jpeg' || 'image/jpg' => 'jpg',
+        'image/webp' => 'webp',
+        'image/gif' => 'gif',
+        _ => 'png',
+      };
+      final idx = _attachedFiles.length + 1;
+      _addAttachments([
+        _MemoryPlatformFile(
+          name: 'pasted-image-$idx.$ext',
+          bytes: bytes,
+          mimeType: mime,
+        ),
+      ]);
+      return true;
+    } catch (e) {
+      debugPrint('[ChatInput] Android clipboard image read skipped: $e');
+      return false;
+    }
+  }
+
   Future<bool> _tryAttachClipboardImage() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return _tryAttachAndroidClipboardImage();
+    }
     try {
       final reader = await ClipboardReader.readClipboard();
       for (final entry in _clipboardImageFormats) {
@@ -626,13 +713,13 @@ class _ChatInputState extends State<ChatInput> {
         final bytes = await reader.readValue<Uint8List>(entry.format);
         if (bytes == null || bytes.isEmpty || !mounted) continue;
         final idx = _attachedFiles.length + 1;
-        setState(() {
-          _attachedFiles.add(_MemoryPlatformFile(
+        _addAttachments([
+          _MemoryPlatformFile(
             name: 'pasted-image-$idx.${entry.ext}',
             bytes: bytes,
             mimeType: entry.mime,
-          ));
-        });
+          ),
+        ]);
         return true;
       }
     } catch (e) {
@@ -641,8 +728,29 @@ class _ChatInputState extends State<ChatInput> {
     return false;
   }
 
-  Future<void> _pastePlainText() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
+  void _handleInsertedContent(KeyboardInsertedContent content) {
+    if (widget.isLoading || !content.hasData) return;
+    final bytes = content.data;
+    if (bytes == null || bytes.isEmpty) return;
+    final mime = content.mimeType.toLowerCase();
+    final ext = switch (mime) {
+      'image/jpeg' || 'image/jpg' => 'jpg',
+      'image/webp' => 'webp',
+      'image/gif' => 'gif',
+      _ => 'png',
+    };
+    final idx = _attachedFiles.length + 1;
+    _addAttachments([
+      _MemoryPlatformFile(
+        name: 'pasted-image-$idx.$ext',
+        bytes: bytes,
+        mimeType: mime.isNotEmpty ? mime : 'image/png',
+      ),
+    ]);
+  }
+
+  Future<void> _pastePlainText({Future<ClipboardData?>? prefetched}) async {
+    final data = await (prefetched ?? Clipboard.getData(Clipboard.kTextPlain));
     final pasted = data?.text;
     if (pasted == null || pasted.isEmpty || !mounted) return;
     final current = _effectiveController.text;
@@ -871,7 +979,37 @@ class _ChatInputState extends State<ChatInput> {
                       controller: _effectiveController,
                       focusNode: _focusNode,
                       minLines: 1,
-                      maxLines: _isExpanded ? 20 : 1,
+                      maxLines: _isExpanded ? 20 : 8,
+                      contentInsertionConfiguration:
+                          ContentInsertionConfiguration(
+                        allowedMimeTypes: const [
+                          'image/png',
+                          'image/jpeg',
+                          'image/webp',
+                          'image/gif',
+                        ],
+                        onContentInserted: _handleInsertedContent,
+                      ),
+                      contextMenuBuilder: (context, editableTextState) {
+                        final items = editableTextState.contextMenuButtonItems
+                            .map((item) {
+                          if (item.type == ContextMenuButtonType.paste) {
+                            return ContextMenuButtonItem(
+                              label: item.label,
+                              type: item.type,
+                              onPressed: () {
+                                ContextMenuController.removeAny();
+                                _handleClipboardPaste();
+                              },
+                            );
+                          }
+                          return item;
+                        }).toList();
+                        return AdaptiveTextSelectionToolbar.buttonItems(
+                          anchors: editableTextState.contextMenuAnchors,
+                          buttonItems: items,
+                        );
+                      },
                       style: TextStyle(color: Colors.white, fontSize: 16),
                       cursorColor: Colors.white,
                       decoration: InputDecoration(

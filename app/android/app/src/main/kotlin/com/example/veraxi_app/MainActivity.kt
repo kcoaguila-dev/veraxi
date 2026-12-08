@@ -1,5 +1,7 @@
 package com.example.veraxi_app
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import io.flutter.embedding.android.FlutterActivity
@@ -9,6 +11,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
 
     private val CHANNEL = "veraxi/termux_bridge"
+    private val CLIPBOARD_CHANNEL = "veraxi/clipboard"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -35,6 +38,43 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CLIPBOARD_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "readImage" -> readClipboardImage(result)
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun readClipboardImage(result: MethodChannel.Result) {
+        try {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val clip = clipboard?.primaryClip
+            if (clip == null || clip.itemCount == 0) {
+                result.success(null)
+                return
+            }
+            val uri = clip.getItemAt(0).uri
+            if (uri == null) {
+                result.success(null)
+                return
+            }
+            val mimeType = contentResolver.getType(uri) ?: "image/png"
+            if (!mimeType.startsWith("image/")) {
+                result.success(null)
+                return
+            }
+            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            if (bytes == null || bytes.isEmpty()) {
+                result.success(null)
+                return
+            }
+            result.success(mapOf("bytes" to bytes, "mimeType" to mimeType))
+        } catch (e: Exception) {
+            result.error("CLIPBOARD_IMAGE_ERROR", e.message, null)
+        }
     }
 
     /**
