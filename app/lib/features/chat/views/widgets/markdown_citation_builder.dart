@@ -20,12 +20,14 @@ class CitationElementBuilder extends MarkdownElementBuilder {
     if (element.tag == 'a') {
       final text = element.textContent;
       final href = element.attributes['href'];
-      return CitationChip(
-        text: text,
-        url: href ?? '',
-        claimText: claimText,
-        message: message,
-        onInspectSources: onInspectSources,
+      return _wrapInlineChip(
+        CitationChip(
+          text: text,
+          url: href ?? '',
+          claimText: claimText,
+          message: message,
+          onInspectSources: onInspectSources,
+        ),
       );
     } else if (element.tag == 'cite') {
       final citations = _decodeCitations(element.attributes['citations']);
@@ -35,16 +37,30 @@ class CitationElementBuilder extends MarkdownElementBuilder {
       final firstUrl = (citations != null && citations.isNotEmpty)
           ? citations.first.url
           : (element.attributes['href'] ?? '');
-      return CitationChip(
-        text: firstText,
-        url: firstUrl,
-        citations: citations,
-        claimText: claimText,
-        message: message,
-        onInspectSources: onInspectSources,
+      return _wrapInlineChip(
+        CitationChip(
+          text: firstText,
+          url: firstUrl,
+          citations: citations,
+          claimText: claimText,
+          message: message,
+          onInspectSources: onInspectSources,
+        ),
       );
     }
     return null;
+  }
+
+  /// Wraps [CitationChip] in a `Text.rich(WidgetSpan(...))` so
+  /// `flutter_markdown_plus` merges it directly into the surrounding
+  /// paragraph's [TextSpan] instead of breaking it onto a new `Wrap` row.
+  Widget _wrapInlineChip(Widget chip) {
+    return Text.rich(
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: chip,
+      ),
+    );
   }
 
   List<CitationEntry>? _decodeCitations(String? rawJson) {
