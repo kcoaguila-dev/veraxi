@@ -23,8 +23,8 @@ dependencies = [
     "qdrant-client",
     "mcp>=2.3.0",
     "openai",
-    "fastapi>=0.165.0",
-    "uvicorn>=0.54.0",
+    "fastapi>=0.167.0",
+    "uvicorn>=0.56.0",
     "sentry-sdk[fastapi]",
     "emoji",
     "python-multipart",
@@ -73,7 +73,7 @@ dependencies = [
 # installed. Optional (not core) so a plain backend install does not
 # pull linter tooling; pinned to match the dev extra.
 lint = [
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "mypy==2.4.1",
 ]
 ocr = [
@@ -101,7 +101,7 @@ dev = [
     "pytest-asyncio",
     "import-linter",
     "testcontainers[neo4j,qdrant]",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "mypy==2.4.1",
 ]
 eval = [
