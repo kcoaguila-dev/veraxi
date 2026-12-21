@@ -142,6 +142,10 @@ def test_searxng_no_fallback_on_failure():
 
         # SearXNG fails, should respect user setting and return empty results without fallback
         with (
+        patch(
+            "backend.security.ssrf.validate_external_url",
+            side_effect=lambda u, **kw: u,
+        ),
             patch("urllib.request.urlopen", side_effect=Exception("SearXNG down")),
             patch.object(DuckDuckGoProvider, "search") as mock_ddg,
         ):
@@ -258,6 +262,10 @@ def test_searxng_default_engines_and_ui_tool_settings():
     }
 
     with (
+        patch(
+            "backend.security.ssrf.validate_external_url",
+            side_effect=lambda u, **kw: u,
+        ),
         patch("urllib.request.urlopen", side_effect=_fake_urlopen),
         patch(
             "backend.mcp_server.tools.web_search.build_scraper",

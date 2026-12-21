@@ -650,7 +650,7 @@ def test_webhook_invalid_signature_rejected(monkeypatch):
     assert calls == []
 
 
-def test_webhook_without_secret_accepts_and_non_push_ignored(monkeypatch):
+def test_webhook_without_secret_fails_closed_and_non_push_ignored(monkeypatch):
     monkeypatch.delenv("GITHUB_WEBHOOK_SECRET", raising=False)
     calls: list = []
     client = _webhook_client(monkeypatch, calls)
@@ -659,17 +659,26 @@ def test_webhook_without_secret_accepts_and_non_push_ignored(monkeypatch):
         content=_push_body(),
         headers={"x-github-event": "push"},
     )
-    assert response.status_code == 200
-    assert calls == [("/srv/demo", TENANT)]
+    assert response.status_code == 503
+    assert calls == []
 
+    import hashlib
+    import hmac
+
+    monkeypatch.setenv("GITHUB_WEBHOOK_SECRET", "s3cr3t")
+    body = _push_body()
+    sig = "sha256=" + hmac.new(b"s3cr3t", body, hashlib.sha256).hexdigest()
     ignored = client.post(
         "/api/v1/code/github-webhook",
-        content=_push_body(),
-        headers={"x-github-event": "ping"},
+        content=body,
+        headers={
+            "x-github-event": "ping",
+            "x-hub-signature-256": sig,
+        },
     )
     assert ignored.status_code == 200
     assert ignored.json()["status"] == "ignored"
-    assert len(calls) == 1
+    assert calls == []
 
 
 # ---------------------------------------------------------------------------

@@ -158,8 +158,10 @@ def test_vuln_report_with_fake_client():
     assert fake.calls == [("t", ["widgetlib"])]
 
 
-def test_mcp_tool_with_fake_client_and_repo_path(tmp_path):
+def test_mcp_tool_with_fake_client_and_repo_path(tmp_path, monkeypatch):
     from backend.mcp_server.tools.vuln_tools import tool_schemas, vuln_report as tool
+
+    monkeypatch.setenv("VERAXI_CODE_ROOTS", str(tmp_path))
 
     assert {d["function"]["name"] for d in tool_schemas()} == {"vuln_report"}
     fake = FakeVulnGraphClient(AFFECTED_INDEX)

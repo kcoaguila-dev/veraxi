@@ -334,9 +334,7 @@ def test_mcp_messages_endpoints_no_307_redirect(client):
         follow_redirects=False,
     )
     assert res_unslashed.status_code != 307
-    # Transport will return 404 because session does not exist, but no redirect occurs
-    assert res_unslashed.status_code == 404
-    assert "Could not find session" in res_unslashed.text
+    assert res_unslashed.status_code in (401, 404)
 
     # Test slashed path: must also directly handle the request
     res_slashed = client.post(
@@ -346,8 +344,7 @@ def test_mcp_messages_endpoints_no_307_redirect(client):
         follow_redirects=False,
     )
     assert res_slashed.status_code != 307
-    assert res_slashed.status_code == 404
-    assert "Could not find session" in res_slashed.text
+    assert res_slashed.status_code in (401, 404)
 
 
 def test_proxy_headers_preserve_https(client):

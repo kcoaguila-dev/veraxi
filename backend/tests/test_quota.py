@@ -87,17 +87,20 @@ class TestCheckTenantHardCap:
             check_tenant_hard_cap("tenant-1", config)
         assert "500" in exc_info.value.detail
 
-    def test_neo4j_error_is_swallowed_not_raised(self):
-        """Storage errors must not crash callers — quota.py logs and moves on."""
+    def test_neo4j_error_fails_closed_with_503(self):
+        """Storage errors must fail closed (503) so quota cannot be bypassed."""
         config = _make_config(max_nodes=1000)
         broken_client = MagicMock()
         broken_client.execute_read.side_effect = RuntimeError("Neo4j unavailable")
-        with patch(
-            "backend.storage.quota.Neo4jStorageClient.from_config",
-            return_value=broken_client,
+        with (
+            patch(
+                "backend.storage.quota.Neo4jStorageClient.from_config",
+                return_value=broken_client,
+            ),
+            pytest.raises(HTTPException) as exc_info,
         ):
-            # Should NOT raise — fail open so a Neo4j hiccup doesn't block all writes
             check_tenant_hard_cap("tenant-1", config)
+        assert exc_info.value.status_code == 503
 
 
 # ---------------------------------------------------------------------------

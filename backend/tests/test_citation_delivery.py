@@ -15,7 +15,15 @@ from backend.mcp_server.handlers.tool_registry import (
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    import backend.api_gateway as gw
+
+    cfg = get_config()
+    orig = (cfg.auth_enabled, gw.config.auth_enabled)
+    cfg.auth_enabled = gw.config.auth_enabled = False
+    try:
+        yield TestClient(app)
+    finally:
+        cfg.auth_enabled, gw.config.auth_enabled = orig
 
 
 @pytest.fixture

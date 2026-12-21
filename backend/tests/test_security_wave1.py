@@ -38,14 +38,15 @@ async def test_acp_broker_blocks_cross_tenant_permission_cancel_close():
 
 
 def test_sandbox_pause_delete_approve_reject_cross_tenant_idor():
-    from backend.api_gateway import app
+    import backend.api_gateway as gw
     from backend.config import get_config
 
     cfg = get_config()
-    orig_auth = cfg.auth_enabled
-    orig_internal = cfg.internal_service_key
-    cfg.auth_enabled = True
-    cfg.internal_service_key = "wave1-internal-key"
+    gw_cfg = gw.config
+    orig_auth = (cfg.auth_enabled, gw_cfg.auth_enabled)
+    orig_internal = (cfg.internal_service_key, gw_cfg.internal_service_key)
+    cfg.auth_enabled = gw_cfg.auth_enabled = True
+    cfg.internal_service_key = gw_cfg.internal_service_key = "wave1-internal-key"
 
     fake_info = MagicMock(tenant_id="tenant-a")
     fake_provider = MagicMock()
@@ -63,7 +64,7 @@ def test_sandbox_pause_delete_approve_reject_cross_tenant_idor():
         with (
             patch("backend.routes.sandboxes.SandboxManager", return_value=fake_mgr),
             patch("backend.routes.sandboxes.store.get_session", return_value=None),
-            TestClient(app, raise_server_exceptions=False) as client,
+            TestClient(gw.app, raise_server_exceptions=False) as client,
         ):
             r1 = client.post("/api/v1/sandboxes/sessions/s1/pause", headers=headers_b)
             r2 = client.delete("/api/v1/sandboxes/sessions/s1", headers=headers_b)
@@ -79,23 +80,24 @@ def test_sandbox_pause_delete_approve_reject_cross_tenant_idor():
             fake_mgr.stop_session.assert_not_awaited()
             fake_mgr.approve_session.assert_not_called()
     finally:
-        cfg.auth_enabled = orig_auth
-        cfg.internal_service_key = orig_internal
+        cfg.auth_enabled, gw_cfg.auth_enabled = orig_auth
+        cfg.internal_service_key, gw_cfg.internal_service_key = orig_internal
 
 
 def test_delete_thread_requires_tenant_ownership():
-    from backend.api_gateway import app
+    import backend.api_gateway as gw
     from backend.config import get_config
 
     cfg = get_config()
-    orig_auth = cfg.auth_enabled
-    orig_internal = cfg.internal_service_key
-    cfg.auth_enabled = True
-    cfg.internal_service_key = "wave1-internal-key"
+    gw_cfg = gw.config
+    orig_auth = (cfg.auth_enabled, gw_cfg.auth_enabled)
+    orig_internal = (cfg.internal_service_key, gw_cfg.internal_service_key)
+    cfg.auth_enabled = gw_cfg.auth_enabled = True
+    cfg.internal_service_key = gw_cfg.internal_service_key = "wave1-internal-key"
     try:
         with (
             patch("backend.routes.chat._delete_postgres_checkpoints", new=AsyncMock()) as mock_del,
-            TestClient(app, raise_server_exceptions=False) as client,
+            TestClient(gw.app, raise_server_exceptions=False) as client,
         ):
             resp = client.delete(
                 "/api/chat/threads/victim-thread-123",
@@ -107,21 +109,22 @@ def test_delete_thread_requires_tenant_ownership():
             assert resp.status_code == 404
             mock_del.assert_not_awaited()
     finally:
-        cfg.auth_enabled = orig_auth
-        cfg.internal_service_key = orig_internal
+        cfg.auth_enabled, gw_cfg.auth_enabled = orig_auth
+        cfg.internal_service_key, gw_cfg.internal_service_key = orig_internal
 
 
 def test_tts_get_audio_rejects_glob_wildcard():
-    from backend.api_gateway import app
+    import backend.api_gateway as gw
     from backend.config import get_config
 
     cfg = get_config()
-    orig_auth = cfg.auth_enabled
-    orig_internal = cfg.internal_service_key
-    cfg.auth_enabled = True
-    cfg.internal_service_key = "wave1-internal-key"
+    gw_cfg = gw.config
+    orig_auth = (cfg.auth_enabled, gw_cfg.auth_enabled)
+    orig_internal = (cfg.internal_service_key, gw_cfg.internal_service_key)
+    cfg.auth_enabled = gw_cfg.auth_enabled = True
+    cfg.internal_service_key = gw_cfg.internal_service_key = "wave1-internal-key"
     try:
-        with TestClient(app, raise_server_exceptions=False) as client:
+        with TestClient(gw.app, raise_server_exceptions=False) as client:
             resp = client.get(
                 "/api/chat/audio/*",
                 headers={
@@ -131,8 +134,8 @@ def test_tts_get_audio_rejects_glob_wildcard():
             )
             assert resp.status_code in (400, 404)
     finally:
-        cfg.auth_enabled = orig_auth
-        cfg.internal_service_key = orig_internal
+        cfg.auth_enabled, gw_cfg.auth_enabled = orig_auth
+        cfg.internal_service_key, gw_cfg.internal_service_key = orig_internal
 
 
 def test_qdrant_backpropagate_and_hydrate_ignore_foreign_tenant_points():

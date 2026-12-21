@@ -133,24 +133,36 @@ def test_010_rls_hardening_migration_exists_and_revokes_tables():
 
 @pytest.fixture
 def auth_client(monkeypatch):
-    from backend.api_gateway import app
+    import backend.api_gateway as gw
     from backend.config import get_config
 
     cfg = get_config()
-    orig_auth = cfg.auth_enabled
-    orig_ent = cfg.is_enterprise
-    orig_internal = cfg.internal_service_key
-    cfg.auth_enabled = True
-    cfg.is_enterprise = True
-    cfg.internal_service_key = "test-internal-only-key"
+    gw_cfg = gw.config
+    orig_vals = (
+        cfg.auth_enabled,
+        cfg.is_enterprise,
+        cfg.internal_service_key,
+        gw_cfg.auth_enabled,
+        gw_cfg.is_enterprise,
+        gw_cfg.internal_service_key,
+    )
+    for c in (cfg, gw_cfg):
+        c.auth_enabled = True
+        c.is_enterprise = True
+        c.internal_service_key = "test-internal-only-key"
     monkeypatch.delenv("GITHUB_WEBHOOK_SECRET", raising=False)
     try:
-        with TestClient(app, raise_server_exceptions=False) as client:
+        with TestClient(gw.app, raise_server_exceptions=False) as client:
             yield client
     finally:
-        cfg.auth_enabled = orig_auth
-        cfg.is_enterprise = orig_ent
-        cfg.internal_service_key = orig_internal
+        (
+            cfg.auth_enabled,
+            cfg.is_enterprise,
+            cfg.internal_service_key,
+            gw_cfg.auth_enabled,
+            gw_cfg.is_enterprise,
+            gw_cfg.internal_service_key,
+        ) = orig_vals
 
 
 def test_mcp_streamable_rejects_unauthenticated_x_tenant_id(auth_client):
