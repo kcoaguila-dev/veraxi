@@ -96,7 +96,13 @@ async def lifespan(app: FastAPI):
 
         app.state.redis = InMemoryRedisPool()
     else:
-        app.state.redis = await create_pool(RedisSettings.from_dsn(config.redis_url))
+        from backend.worker import _json_job_deserializer, _json_job_serializer
+
+        app.state.redis = await create_pool(
+            RedisSettings.from_dsn(config.redis_url),
+            job_serializer=_json_job_serializer,
+            job_deserializer=_json_job_deserializer,
+        )
 
     verify_task: asyncio.Task[None] | None = None
     if "pytest" not in sys.modules:

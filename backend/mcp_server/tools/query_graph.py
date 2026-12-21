@@ -118,7 +118,9 @@ _SHARED_PATH_TAIL = """
 """
 
 
-def _rows_to_graph_hits(config, results: list[dict]) -> list[GraphHit]:
+def _rows_to_graph_hits(
+    config, results: list[dict], tenant_id: str | None = None
+) -> list[GraphHit]:
     """Convert raw Neo4j traversal rows into deduplicated, hydrated GraphHit objects."""
     hits: list[GraphHit] = []
     seen: set[str] = set()
@@ -160,7 +162,7 @@ def _rows_to_graph_hits(config, results: list[dict]) -> list[GraphHit]:
             payload["graph_path"] = graph_path
         hits.append(GraphHit(id=q_id, payload=payload))
 
-    _hydrate_graph_hits_from_qdrant(config, hits)
+    _hydrate_graph_hits_from_qdrant(config, hits, tenant_id=tenant_id)
     return hits
 
 
@@ -255,7 +257,7 @@ def query_graph(
 
     results = neo4j.execute_read(query, params)
     neo4j.close()
-    return _rows_to_graph_hits(config, results)
+    return _rows_to_graph_hits(config, results, tenant_id=tenant_id)
 
 
 def query_graph_by_node_ids(
@@ -303,7 +305,7 @@ def query_graph_by_node_ids(
 
     results = neo4j.execute_read(query, params)
     neo4j.close()
-    return _rows_to_graph_hits(config, results)
+    return _rows_to_graph_hits(config, results, tenant_id=tenant_id)
 
 
 def extract_seed_entity_candidates(v_hits: list, query_text: str = "") -> list[str]:

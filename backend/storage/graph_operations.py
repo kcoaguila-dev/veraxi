@@ -276,7 +276,7 @@ def insert_graph_nodes(
                     qdrant_links[pid][1].append(name)
 
         # Back-propagate links to Qdrant points in a single batch
-        _backpropagate_links_to_qdrant(config, qdrant_links)
+        _backpropagate_links_to_qdrant(config, qdrant_links, tenant_id=tenant_id)
 
         # 2. Insert relations
         for relation in relations:

@@ -255,7 +255,7 @@ class SearXNGProvider(SearchProvider):
         url = f"{searxng_url}?{urllib.parse.urlencode(params_dict)}"
         results: list[dict] = []
 
-        timeout = int(web_settings.get("_timeout") or 10)
+        timeout = max(1, min(int(web_settings.get("_timeout") or 10), 15))
         try:
             req = urllib.request.Request(url, headers=get_browser_headers())
             with urllib.request.urlopen(req, timeout=timeout) as response:

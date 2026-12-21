@@ -111,15 +111,12 @@ class AcpSessionBroker:
             return []
         cfg = get_config()
         base = cfg.internal_api_url.rstrip("/").removesuffix("/api")
-        headers = {"x-tenant-id": tenant_id}
-        if cfg.internal_service_key:
-            headers["x-internal-token"] = cfg.internal_service_key
         return [
             {
                 "name": "veraxi",
                 "type": "http",
                 "url": f"{base}/mcp",
-                "headers": headers,
+                "headers": {"x-tenant-id": tenant_id},
             }
         ]
 

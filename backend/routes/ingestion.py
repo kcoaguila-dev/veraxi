@@ -318,7 +318,7 @@ def register_ingestion_routes(
         model: str = Form("gemini-2.5-flash-lite"),
         chunk_size: int = Form(800),
         chunk_overlap: int = Form(150),
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(verify_infrastructure_access),
     ):
         try:
             check_tenant_hard_cap(tenant_id, get_config())

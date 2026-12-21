@@ -69,9 +69,10 @@ async def execute_code(
                 exit_code=-1,
             )
 
+        max_out = 65_536
         return CodeExecutionResponse(
-            stdout=stdout_b.decode("utf-8", errors="replace"),
-            stderr=stderr_b.decode("utf-8", errors="replace"),
+            stdout=stdout_b[:max_out].decode("utf-8", errors="replace"),
+            stderr=stderr_b[:max_out].decode("utf-8", errors="replace"),
             exit_code=proc.returncode or 0,
         )
     except HTTPException:
