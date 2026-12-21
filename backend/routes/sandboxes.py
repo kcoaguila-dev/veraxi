@@ -258,7 +258,7 @@ def register_sandbox_routes(app_router, get_tenant_id, _get_supabase, config=Non
         row = None
         if sb is not None:
             row = await asyncio.to_thread(store.get_session, sb, tenant_id, session_id)
-        if entry is None and row is None and sb is not None:
+        if entry is None and row is None:
             raise HTTPException(status_code=404, detail="Sandbox session not found")
         if entry is not None:
             await mgr.stop_session(session_id)
@@ -281,7 +281,7 @@ def register_sandbox_routes(app_router, get_tenant_id, _get_supabase, config=Non
         row = None
         if sb is not None:
             row = await asyncio.to_thread(store.get_session, sb, tenant_id, session_id)
-        if entry is None and row is None and sb is not None:
+        if entry is None and row is None:
             raise HTTPException(status_code=404, detail="Sandbox session not found")
         result = mgr.approve_session(session_id, payload.approve, payload.tool_name)
         return {"status": "approved" if payload.approve else "rejected", **result}

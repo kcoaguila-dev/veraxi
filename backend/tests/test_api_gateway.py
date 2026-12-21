@@ -172,7 +172,7 @@ def test_chat_threads_endpoint(client, mock_redis):
 
 
 @patch("backend.api_gateway._ensure_schema_exists")
-@patch("backend.api_gateway.check_tenant_hard_cap")
+@patch("backend.routes.ingestion.check_tenant_hard_cap")
 def test_ingest_memory(mock_check_cap, mock_ensure_schema, client, mock_redis):
     mock_redis.enqueue_job.return_value = MagicMock(job_id="test_job_id")
 
