@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:veraxi_app/core/router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:veraxi_app/core/theme_provider.dart';
@@ -85,7 +86,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // but we can also react here just in case.
     ref.listen(authViewModelProvider, (previous, next) {
       if (next.hasValue && next.value != null) {
-        context.go('/chat');
+        final nextParam = GoRouterState.of(context).uri.queryParameters['next'];
+        context.go(resolvePostLoginRedirect(nextParam));
       } else if (next.hasError && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

@@ -23,10 +23,21 @@ def auth_enabled_cfg():
 
 
 def test_guest_header_rejected_on_protected_routes(auth_enabled_cfg):
+    from backend.api_gateway import _path_allows_guest
+
     client = TestClient(app, raise_server_exceptions=False)
     for path in ("/api/v1/code/repos", "/api/user/api-keys", "/api/chat/files"):
         resp = client.get(path, headers={"X-Guest": "true"})
         assert resp.status_code == 401, f"Expected 401 on {path}, got {resp.status_code}"
+
+    # Normalized path traversal / double-slash bypasses must be rejected by _path_allows_guest
+    assert _path_allows_guest("/api/chat/files") is False
+    assert _path_allows_guest("/api/chat//files") is False
+    assert _path_allows_guest("/api/chat/./files") is False
+    assert _path_allows_guest("/api/chat/files/..") is False
+    assert _path_allows_guest("/api/chat/upload_attachment") is False
+    assert _path_allows_guest("/api/chat//upload_attachment") is False
+    assert _path_allows_guest("/api/chat") is True
 
 
 def test_jwt_decode_disallows_hs256():

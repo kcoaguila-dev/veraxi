@@ -1421,11 +1421,12 @@ def main():
                 run_xray_index_generate_scip(args.target, endpoint=endpoint, key=key, tenant=tenant_id, as_json=args.json, lang=getattr(args, "lang", "auto"), incremental=getattr(args, "incremental", False))
             elif getattr(args, "scip", None):
                 run_xray_index_scip(args.scip, endpoint=endpoint, key=key, tenant=tenant_id, as_json=args.json)
-            elif not args.target:
+            elif not args.target and not getattr(args, "offline", False):
                 parser.parse_args(["xray", "index", "--help"])
                 sys.exit(0)
             else:
-                run_xray_index(args.target, endpoint=endpoint, key=key, tenant=tenant_id, as_json=args.json, local=getattr(args, "local", False), update=getattr(args, "update", False), offline=getattr(args, "offline", False), graph_file=getattr(args, "graph_file", None))
+                target = args.target or "."
+                run_xray_index(target, endpoint=endpoint, key=key, tenant=tenant_id, as_json=args.json, local=getattr(args, "local", False), update=getattr(args, "update", False), offline=getattr(args, "offline", False), graph_file=getattr(args, "graph_file", None))
         elif args.xray_command == "symbol":
             run_xray_symbol(args.target, endpoint=endpoint, key=key, tenant=tenant_id, as_json=args.json, resolved_only=getattr(args, "resolved_only", False), offline=getattr(args, "offline", False), graph_file=getattr(args, "graph_file", None))
         else:

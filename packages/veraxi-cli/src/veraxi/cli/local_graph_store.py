@@ -133,6 +133,21 @@ def _call_target_name(node: ast.Call) -> str | None:
     return None
 
 
+def _resolve_relative_import(
+    mod_qn: str, rel_path: str, level: int, module: str | None
+) -> str:
+    """Resolve a Python relative import (level > 0) to a qualified module name."""
+    parts = mod_qn.split(".") if mod_qn else []
+    is_pkg_init = rel_path.replace("\\", "/").endswith("/__init__.py") or rel_path == "__init__.py"
+    # For a regular module `a.b.c`, level=1 refers to package `a.b` (drop 1).
+    # For `__init__.py` (`a.b`), level=1 refers to `a.b` itself (drop 0).
+    drops = max(0, level - (1 if is_pkg_init else 0))
+    base_parts = parts[: len(parts) - drops] if drops < len(parts) else []
+    if module:
+        return ".".join([*base_parts, module])
+    return ".".join(base_parts)
+
+
 def _extract_python_file(
     rel_path: str, source: str
 ) -> tuple[list[dict[str, Any]], list[tuple[str, str, str]]]:
@@ -153,21 +168,46 @@ def _extract_python_file(
                 bound = alias.asname or alias.name.split(".")[0]
                 import_map[bound] = alias.name
                 edges.append((mod_qn, alias.name, "IMPORTS"))
-        elif isinstance(stmt, ast.ImportFrom) and stmt.module:
-            edges.append((mod_qn, stmt.module, "IMPORTS"))
+        elif isinstance(stmt, ast.ImportFrom):
+            resolved_mod = (
+                _resolve_relative_import(mod_qn, rel_path, stmt.level, stmt.module)
+                if stmt.level > 0
+                else (stmt.module or "")
+            )
+            if resolved_mod:
+                edges.append((mod_qn, resolved_mod, "IMPORTS"))
             for alias in stmt.names:
                 bound = alias.asname or alias.name
-                import_map[bound] = f"{stmt.module}.{alias.name}"
+                import_map[bound] = (
+                    f"{resolved_mod}.{alias.name}" if resolved_mod else alias.name
+                )
+        elif isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.Name):
+            target_qn = import_map.get(stmt.value.id, f"{mod_qn}.{stmt.value.id}")
+            for tgt in stmt.targets:
+                if isinstance(tgt, ast.Name):
+                    import_map[tgt.id] = target_qn
 
-    def _record_calls(owner_qn: str, body_nodes: list[ast.stmt]) -> None:
+    def _record_calls(
+        owner_qn: str, body_nodes: list[ast.stmt], class_qn: str | None = None
+    ) -> None:
         for stmt in body_nodes:
             for sub in ast.walk(stmt):
-                if isinstance(sub, ast.Call):
-                    callee = _call_target_name(sub)
-                    if not callee:
-                        continue
-                    target = import_map.get(callee, f"{mod_qn}.{callee}")
-                    edges.append((owner_qn, target, "CALLS"))
+                if not isinstance(sub, ast.Call):
+                    continue
+                func = sub.func
+                if (
+                    class_qn
+                    and isinstance(func, ast.Attribute)
+                    and isinstance(func.value, ast.Name)
+                    and func.value.id == "self"
+                ):
+                    edges.append((owner_qn, f"{class_qn}.{func.attr}", "CALLS"))
+                    continue
+                callee = _call_target_name(sub)
+                if not callee:
+                    continue
+                target = import_map.get(callee, f"{mod_qn}.{callee}")
+                edges.append((owner_qn, target, "CALLS"))
 
     for stmt in tree.body:
         if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -214,7 +254,7 @@ def _extract_python_file(
                         }
                     )
                     edges.append((cqn, mqn, "DEFINES"))
-                    _record_calls(mqn, child.body)
+                    _record_calls(mqn, child.body, class_qn=cqn)
 
     return symbols, edges
 
@@ -413,10 +453,28 @@ class LocalGraphStore:
                 (src_qn, dst_qn, kind, res_mode, conf_mode),
             )
         sym_names = " ".join(s["name"] for s in symbols)
-        conn.execute(
-            "INSERT INTO chunks_fts(file_path, symbol_name, tokens, content) VALUES (?, ?, ?, ?)",
-            (rel_path, sym_names, _split_identifiers(f"{rel_path} {sym_names} {text[:4000]}"), text[:4000]),
-        )
+        capped = text[:262144]
+        chunk_size = 4000
+        step = 3600
+        if not capped:
+            conn.execute(
+                "INSERT INTO chunks_fts(file_path, symbol_name, tokens, content) VALUES (?, ?, ?, ?)",
+                (rel_path, sym_names, _split_identifiers(f"{rel_path} {sym_names}"), ""),
+            )
+        else:
+            for offset in range(0, len(capped), step):
+                chunk = capped[offset : offset + chunk_size]
+                conn.execute(
+                    "INSERT INTO chunks_fts(file_path, symbol_name, tokens, content) VALUES (?, ?, ?, ?)",
+                    (
+                        rel_path,
+                        sym_names,
+                        _split_identifiers(f"{rel_path} {sym_names} {chunk}"),
+                        chunk,
+                    ),
+                )
+                if offset + chunk_size >= len(capped):
+                    break
 
     def import_scip_json(self, scip_json_path: Path | str) -> dict[str, int]:
         """Import ``scip print --json`` output with ``resolution='scip'``, ``confidence='high'``."""
@@ -588,15 +646,25 @@ class LocalGraphStore:
                 ORDER BY rank
                 LIMIT ?
                 """,
-                (fts_query, limit),
+                (fts_query, max(limit * 3, limit)),
             ).fetchall()
-        return [dict(r) for r in rows]
+        deduped: list[dict[str, Any]] = []
+        seen_files: set[str] = set()
+        for r in rows:
+            fp = r["file_path"]
+            if fp in seen_files:
+                continue
+            seen_files.add(fp)
+            deduped.append(dict(r))
+            if len(deduped) >= limit:
+                break
+        return deduped
 
     def read_lines(
         self, file_path: str, start_line: int = 1, end_line: int = 80
     ) -> dict[str, Any]:
         target = (self.repo_root / file_path).resolve()
-        if not str(target).startswith(str(self.repo_root)):
+        if not target.is_relative_to(self.repo_root):
             raise ValueError("Path escapes repository root.")
         if not target.is_file():
             raise FileNotFoundError(f"File not found: {file_path}")
@@ -611,20 +679,37 @@ class LocalGraphStore:
             "content": "\n".join(lines[s - 1 : e]),
         }
 
-    def diff_blast_radius(self, base_ref: str = "HEAD") -> dict[str, Any]:
-        """Compute blast radius for symbols in files changed vs ``base_ref``."""
-        res = subprocess.run(
-            ["git", "-C", str(self.repo_root), "diff", "--name-only", base_ref],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-        changed = [
+    def _changed_files_vs_base(self, base_ref: str) -> list[str]:
+        """Return changed code files using three-dot merge-base diff when possible."""
+        stdout = ""
+        if base_ref != "HEAD":
+            three_dot = subprocess.run(
+                ["git", "-C", str(self.repo_root), "diff", "--name-only", f"{base_ref}...HEAD"],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+            if three_dot.returncode == 0 and three_dot.stdout.strip():
+                stdout = three_dot.stdout
+        if not stdout:
+            two_dot = subprocess.run(
+                ["git", "-C", str(self.repo_root), "diff", "--name-only", base_ref],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+            stdout = two_dot.stdout
+        return [
             line.strip()
-            for line in res.stdout.splitlines()
+            for line in stdout.splitlines()
             if line.strip() and Path(line.strip()).suffix in _LANG_BY_EXT
         ]
+
+    def diff_blast_radius(self, base_ref: str = "HEAD") -> dict[str, Any]:
+        """Compute blast radius for symbols in files changed vs ``base_ref``."""
+        changed = self._changed_files_vs_base(base_ref)
         impacted: list[dict[str, Any]] = []
         with self._connect() as conn:
             for rel in changed:

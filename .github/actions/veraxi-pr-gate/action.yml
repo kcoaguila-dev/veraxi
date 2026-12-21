@@ -21,6 +21,10 @@ inputs:
     description: "GITHUB_TOKEN used to post the PR blast-radius comment"
     required: false
     default: ${{ github.token }}
+  require-license:
+    description: "Require a valid Veraxi Pro/Team license on private repositories"
+    required: false
+    default: "false"
 
 runs:
   using: "composite"
@@ -29,23 +33,41 @@ runs:
       shell: bash
       env:
         VERAXI_LICENSE_KEY: ${{ inputs.license-key }}
+        VERAXI_REQUIRE_LICENSE_ON_PRIVATE: ${{ inputs.require-license }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
         BASE_REF: ${{ inputs.base-ref }}
         SCIP_JSON: ${{ inputs.scip-json }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        BASE_BRANCH: ${{ github.base_ref }}
+        REPO_PRIVATE: ${{ github.event.repository.private }}
       run: |
-        python3 -m pip install --quiet --no-deps ./packages/veraxi-cli || true
-        PYTHONPATH="./packages/veraxi-cli/src:${PYTHONPATH:-}" python3 -c '
+        if ! git rev-parse --verify "$BASE_REF" >/dev/null 2>&1; then
+          if [ -n "${BASE_BRANCH:-}" ]; then
+            git fetch --no-tags --depth=50 origin "$BASE_BRANCH" || true
+          fi
+          if ! git rev-parse --verify "$BASE_REF" >/dev/null 2>&1 && [ -n "${BASE_SHA:-}" ]; then
+            git fetch --no-tags --depth=50 origin "$BASE_SHA" || true
+            BASE_REF="$BASE_SHA"
+          fi
+        fi
+        export BASE_REF
+        PYTHONPATH="${{ github.action_path }}/../../../packages/veraxi-cli/src:${PYTHONPATH:-}" python3 -c '
         import os
         from veraxi.cli.pr_gate import run_pr_gate, post_github_pr_comment
+        repo_private = os.environ.get("REPO_PRIVATE", "").lower() == "true"
+        require_lic = os.environ.get("VERAXI_REQUIRE_LICENSE_ON_PRIVATE", "").lower() == "true"
         res = run_pr_gate(
             ".",
             base_ref=os.environ.get("BASE_REF", "HEAD"),
             scip_json=os.environ.get("SCIP_JSON") or None,
             output_md="veraxi-pr-report.md",
             repo_name=os.environ.get("GITHUB_REPOSITORY"),
+            repo_private=repo_private,
+            require_license=require_lic,
         )
         print(res["markdown"])
-        pr_num = os.environ.get("GITHUB_PR_NUMBER")
+        pr_num = os.environ.get("PR_NUMBER") or os.environ.get("GITHUB_PR_NUMBER")
         token = os.environ.get("GITHUB_TOKEN")
         repo = os.environ.get("GITHUB_REPOSITORY")
         if pr_num and token and repo:

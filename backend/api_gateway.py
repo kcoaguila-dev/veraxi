@@ -338,9 +338,18 @@ _GUEST_BLOCKED_PREFIXES = ("/api/chat/files", "/api/chat/upload_attachment")
 
 
 def _path_allows_guest(path: str) -> bool:
-    if any(path.startswith(b) for b in _GUEST_BLOCKED_PREFIXES):
+    import posixpath
+    import re
+
+    collapsed = re.sub(r"/+", "/", path)
+    if ".." in collapsed.split("/"):
         return False
-    return any(path.startswith(p) for p in _GUEST_ALLOWED_PREFIXES)
+    normalized = posixpath.normpath(collapsed)
+    if not normalized.startswith("/"):
+        normalized = "/" + normalized
+    if any(normalized.startswith(b) for b in _GUEST_BLOCKED_PREFIXES):
+        return False
+    return any(normalized.startswith(p) for p in _GUEST_ALLOWED_PREFIXES)
 
 
 def get_tenant_id(
@@ -403,9 +412,10 @@ async def verify_infrastructure_access(
     if tenant_id.startswith("ephemeral_"):
         return tenant_id
 
-    if not config.is_enterprise or not config.auth_enabled:
+    active_config = get_config()
+    if not active_config.is_enterprise or not active_config.auth_enabled:
         return tenant_id
-    admin_ids = config.admin_tenant_ids
+    admin_ids = active_config.admin_tenant_ids
     if (
         tenant_id in admin_ids
         or tenant_id.replace("user_", "") in admin_ids

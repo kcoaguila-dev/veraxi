@@ -13,7 +13,21 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .ed25519_verify import parse_ed25519_public_key_pem, verify_ed25519
+
 TOKEN_PREFIX = "vxlic"
+
+# Production Ed25519 public key (overrideable via VERAXI_LICENSE_PUBLIC_KEY_PEM).
+DEFAULT_PUBLIC_KEY_PEM: bytes | None = (
+    b"-----BEGIN PUBLIC KEY-----\n"
+    b"MCowBQYDK2VwAyEAksX5VifYScKLzitiaAisypbV/Q0UwPh4/CgwbI03Lz0=\n"
+    b"-----END PUBLIC KEY-----\n"
+)
+
+# Explicitly block RFC 8032 Test Vector #1 (publicly known private key).
+_RFC8032_TEST_PUBKEY_BYTES = bytes.fromhex(
+    "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+)
 
 
 def _license_file() -> Path:
@@ -21,16 +35,54 @@ def _license_file() -> Path:
     return base / "license.key"
 
 
-def _decode_payload_unverified(token: str) -> dict[str, Any] | None:
+def _resolve_public_key_pem(public_key_pem: bytes | None = None) -> bytes | None:
+    if public_key_pem is not None:
+        return public_key_pem
+    env_pem = os.environ.get("VERAXI_LICENSE_PUBLIC_KEY_PEM", "").strip()
+    if env_pem:
+        return env_pem.replace("\\n", "\n").encode("utf-8")
+    return DEFAULT_PUBLIC_KEY_PEM
+
+
+def _b64u_decode(text: str) -> bytes:
+    padding = "=" * (-len(text) % 4)
+    return base64.urlsafe_b64decode(text + padding)
+
+
+def verify_token(
+    token: str, public_key_pem: bytes | None = None
+) -> tuple[dict[str, Any] | None, str]:
+    """Cryptographically verify a ``vxlic.<payload>.<sig>`` token.
+
+    Returns ``(payload_dict, "ok")`` when the Ed25519 signature and JSON payload
+    are valid, or ``(None, reason)`` otherwise.
+    """
     parts = token.strip().split(".")
     if len(parts) != 3 or parts[0] != TOKEN_PREFIX:
-        return None
+        return None, "malformed_token"
     try:
-        padding = "=" * (-len(parts[1]) % 4)
-        raw = base64.urlsafe_b64decode(parts[1] + padding)
-        return json.loads(raw.decode("utf-8"))
+        raw_payload = _b64u_decode(parts[1])
+        signature = _b64u_decode(parts[2])
     except Exception:
-        return None
+        return None, "invalid_encoding"
+    pem = _resolve_public_key_pem(public_key_pem)
+    if not pem:
+        return None, "public_key_not_configured"
+    try:
+        pub_key_32 = parse_ed25519_public_key_pem(pem)
+    except Exception:
+        return None, "invalid_public_key"
+    if pub_key_32 == _RFC8032_TEST_PUBKEY_BYTES:
+        return None, "disallowed_test_public_key"
+    if not verify_ed25519(pub_key_32, raw_payload, signature):
+        return None, "invalid_signature"
+    try:
+        payload = json.loads(raw_payload.decode("utf-8"))
+    except Exception:
+        return None, "invalid_payload"
+    if not isinstance(payload, dict):
+        return None, "invalid_payload"
+    return payload, "ok"
 
 
 def get_active_license_token() -> str | None:
@@ -43,12 +95,16 @@ def get_active_license_token() -> str | None:
     return None
 
 
-def activate_license(token: str) -> dict[str, Any]:
-    """Persist a ``vxlic.*`` license key locally with 0600 permissions."""
+def activate_license(
+    token: str, *, public_key_pem: bytes | None = None
+) -> dict[str, Any]:
+    """Verify and persist a ``vxlic.*`` license key locally with 0600 permissions."""
     cleaned = token.strip()
-    payload = _decode_payload_unverified(cleaned)
+    payload, reason = verify_token(cleaned, public_key_pem=public_key_pem)
     if payload is None:
-        raise ValueError("Invalid license format. Expected 'vxlic.<payload>.<signature>'.")
+        raise ValueError(
+            f"Invalid license token ({reason}). Expected a validly signed 'vxlic.<payload>.<signature>'."
+        )
     lic_path = _license_file()
     lic_path.parent.mkdir(parents=True, exist_ok=True)
     lic_path.write_text(cleaned + "\n", encoding="utf-8")
@@ -75,14 +131,16 @@ def deactivate_license() -> dict[str, Any]:
     return {"deactivated": True, "removed_file": removed, "path": str(lic_path)}
 
 
-def license_status(now: int | None = None) -> dict[str, Any]:
+def license_status(
+    now: int | None = None, *, public_key_pem: bytes | None = None
+) -> dict[str, Any]:
     """Inspect active license tier and expiry (env var or local file)."""
     token = get_active_license_token()
     if not token:
         return {"active": False, "tier": "community", "reason": "no_license_configured"}
-    payload = _decode_payload_unverified(token)
+    payload, reason = verify_token(token, public_key_pem=public_key_pem)
     if payload is None:
-        return {"active": False, "tier": "community", "reason": "malformed_token"}
+        return {"active": False, "tier": "community", "reason": reason}
     current_ts = int(time.time()) if now is None else int(now)
     exp = int(payload.get("exp", 0))
     grace_days = int(payload.get("grace_days", 14))

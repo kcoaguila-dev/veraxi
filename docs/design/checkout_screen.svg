@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 720" width="1120" height="720">
+  <rect width="1120" height="720" fill="#09090B"/>
+  <rect x="0" y="0" width="1120" height="60" fill="#121216"/>
+  <line x1="0" y1="60" x2="1120" y2="60" stroke="#27272A"/>
+  <text x="32" y="37" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="16" font-weight="600">← Upgrade &amp; Billing</text>
+
+  <!-- Left Column: Plan Selection -->
+  <text x="56" y="116" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="24" font-weight="600">Choose your plan</text>
+  <text x="56" y="142" fill="#A1A1AA" font-family="Inter, sans-serif" font-size="14">Flat, predictable pricing. Zero per-seat traps. Checkout handled securely by Stripe.</text>
+
+  <!-- Card 1: Pro Indie -->
+  <rect x="56" y="172" width="310" height="156" rx="12" fill="#1A1625" stroke="#8B5CF6" stroke-width="2"/>
+  <text x="78" y="206" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="17" font-weight="600">Pro Indie</text>
+  <text x="275" y="206" fill="#A78BFA" font-family="Inter, sans-serif" font-size="12" font-weight="600">POPULAR</text>
+  <text x="78" y="242" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="28" font-weight="700">$99</text>
+  <text x="136" y="242" fill="#A1A1AA" font-family="Inter, sans-serif" font-size="13">/ year (offline Ed25519 key)</text>
+  <text x="78" y="274" fill="#A1A1AA" font-family="Inter, sans-serif" font-size="12">• SCIP + Live LSP · 5 repos</text>
+  <text x="78" y="296" fill="#A1A1AA" font-family="Inter, sans-serif" font-size="12">• OpenVEX reachability reports</text>
+
+  <!-- Card 2: Team CI Monthly -->
+  <rect x="386" y="172" width="310" height="156" rx="12" fill="#121216" stroke="#27272A"/>
+  <text x="408" y="206" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="17" font-weight="600">Team CI Monthly</text>
+  <text x="408" y="242" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="28" font-weight="700">$49</text>
+  <text x="466" y="242" fill="#A1A1AA" font-family="Inter, sans-serif" font-size="13">/ month flat (5 repos)</text>
+  <text x="408" y="274" fill="#A1A1AA" font-family="Inter, sans-serif" font-size="12">• Unlimited devs — zero per-seat tax</text>
+  <text x="408" y="296" fill="#A1A1AA" font-family="Inter, sans-serif" font-size="12">• Private-repo PR Gate + SCIP cache</text>
+
+  <!-- Card 3: Team CI Annual -->
+  <rect x="56" y="346" width="640" height="88" rx="12" fill="#121216" stroke="#27272A"/>
+  <text x="78" y="380" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="16" font-weight="600">Team CI Annual — $490 / year (Save 17%)</text>
+  <text x="78" y="406" fill="#A1A1AA" font-family="Inter, sans-serif" font-size="13">2 months free · Unlimited developers · 5 private repos</text>
+
+  <!-- Stripe Hosted Checkout Security Notice (Zero local card inputs) -->
+  <rect x="56" y="456" width="640" height="86" rx="10" fill="#121216" stroke="#27272A"/>
+  <text x="78" y="488" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="14" font-weight="600">Secured by Stripe Hosted Checkout</text>
+  <text x="78" y="514" fill="#A1A1AA" font-family="Inter, sans-serif" font-size="13">Payment details are entered directly on Stripe. Veraxi never touches or stores card numbers.</text>
+
+  <!-- Right Column: Summary + Actions -->
+  <rect x="736" y="116" width="332" height="460" rx="16" fill="#121216" stroke="#27272A"/>
+  <text x="764" y="160" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="22" font-weight="700">Order Summary</text>
+  <text x="764" y="204" fill="#A1A1AA" font-family="Inter, sans-serif" font-size="14">Pro Indie Annual</text>
+  <text x="990" y="204" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="14" font-weight="600">$99.00</text>
+  <line x1="764" y1="226" x2="1040" y2="226" stroke="#27272A"/>
+  <text x="764" y="256" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="15" font-weight="600">Total due today</text>
+  <text x="980" y="256" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="15" font-weight="700">$99.00</text>
+
+  <rect x="764" y="294" width="276" height="46" rx="8" fill="#8B5CF6"/>
+  <text x="814" y="323" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="14" font-weight="600">Continue to Stripe Checkout</text>
+
+  <rect x="764" y="356" width="276" height="42" rx="8" fill="transparent" stroke="#3F3F46"/>
+  <text x="822" y="382" fill="#E4E4E7" font-family="Inter, sans-serif" font-size="13" font-weight="500">Manage Billing (Stripe Portal)</text>
+
+  <rect x="764" y="414" width="276" height="42" rx="8" fill="transparent" stroke="#3F3F46"/>
+  <text x="802" y="440" fill="#22C55E" font-family="Inter, sans-serif" font-size="13" font-weight="500">Copy Offline CLI License Key</text>
+</svg>
