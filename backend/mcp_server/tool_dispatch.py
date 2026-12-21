@@ -869,6 +869,16 @@ def _execute_single_tool(
                 data = None
 
         if data is None:
+            if getattr(config, "is_enterprise", False):
+                class CodeUnavailableHit:
+                    def __init__(self) -> None:
+                        self.id = "code_err"
+                        self.payload = {
+                            "error": "Isolated code interpreter is unavailable in enterprise mode."
+                        }
+                        self.sources = ["Python Sandbox Error"]
+
+                return [CodeUnavailableHit()], []
             try:
                 data = execute_python_code(code_to_run)
                 source_label = "Python Sandbox (Zero-Trust)"

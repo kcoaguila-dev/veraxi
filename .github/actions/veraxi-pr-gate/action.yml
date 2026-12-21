@@ -52,7 +52,7 @@ runs:
           fi
         fi
         export BASE_REF
-        PYTHONPATH="${{ github.action_path }}/../../../packages/veraxi-cli/src:${PYTHONPATH:-}" python3 -c '
+        PYTHONPATH="${{ github.action_path }}/../../../packages/veraxi-cli/src:${PYTHONPATH:-}" python3 -P -c '
         import os
         from veraxi.cli.pr_gate import run_pr_gate, post_github_pr_comment
         repo_private = os.environ.get("REPO_PRIVATE", "").lower() == "true"

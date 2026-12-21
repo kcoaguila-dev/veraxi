@@ -59,7 +59,11 @@ def register_file_routes(
     """Register all file routes with injected auth dependencies."""
 
     @app_router.api_route("/api/documents/raw", methods=["GET", "HEAD"])
-    async def view_raw_document(path: str, request: Request):
+    async def view_raw_document(
+        path: str,
+        request: Request,
+        tenant_id: str = Depends(get_tenant_id),
+    ):
         """Streams an on-disk document for inline browser/webview viewing.
 
         Enforces directory whitelisting, detects PDF headers for extensionless files,
@@ -86,16 +90,9 @@ def register_file_routes(
         try:
             from backend.mcp_server.handlers.tool_registry import (
                 _resolve_inside_allowed_dirs,
-                _resolve_pdf_path,
             )
 
             resolved_path = _resolve_inside_allowed_dirs(path, allowed_candidates)
-            if resolved_path is None and not _is_traversal_attempt(path):
-                cand = _resolve_pdf_path(path)
-                if cand:
-                    resolved_path = _resolve_inside_allowed_dirs(
-                        cand, allowed_candidates
-                    )
         except Exception as e:
             logger.debug(f"Document resolution failed for {path}: {e}")
 
@@ -120,7 +117,6 @@ def register_file_routes(
             media_type=media_type,
             headers={
                 "Content-Disposition": f'inline; filename="{filename}"',
-                "Access-Control-Allow-Origin": "*",
             },
         )
 

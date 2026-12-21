@@ -21,7 +21,7 @@ def update_document_metadata(
 
     pt = points[0]
     existing_payload = pt.get("payload", {}) if isinstance(pt, dict) else getattr(pt, "payload", {})
-    if existing_payload.get("tenant_id") and existing_payload.get("tenant_id") != tenant_id:
+    if existing_payload.get("tenant_id") != tenant_id:
         return f"Unauthorized: Document ID '{document_id}' does not belong to tenant '{tenant_id}'."
 
     # Strip reserved internal link properties to prevent corrupting graph/vector mapping

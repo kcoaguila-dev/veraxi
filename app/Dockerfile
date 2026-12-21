@@ -3,7 +3,7 @@
 # Do NOT go back to ghcr.io/cirruslabs/flutter:stable: that image is
 # stalled at Flutter 3.44.0 (Dart 3.12.0), below the pubspec.lock floor
 # (Dart >=3.13.0, Flutter >=3.47.0), so `flutter pub get` fails there.
-FROM ubuntu:24.04 AS build-env
+FROM --platform=linux/amd64 ubuntu:24.04 AS build-env
 
 ARG FLUTTER_VERSION=3.50.1
 ARG FLUTTER_SHA256=4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678

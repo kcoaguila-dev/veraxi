@@ -310,9 +310,25 @@ async def sync_public_attack_intel_task(ctx):
         return {"status": "error", "message": str(exc)}
 
 
+def _json_job_serializer(data: dict) -> bytes:
+    """Safe JSON serializer for ARQ jobs (replaces unsafe default pickle)."""
+    import json as _json
+
+    return _json.dumps(data, default=str).encode("utf-8")
+
+
+def _json_job_deserializer(raw: bytes) -> dict:
+    """Safe JSON deserializer for ARQ jobs (eliminates pickle RCE)."""
+    import json as _json
+
+    return _json.loads(raw.decode("utf-8"))
+
+
 class WorkerSettings:
     config = get_config()
     redis_settings = RedisSettings.from_dsn(config.redis_url)
+    job_serializer = _json_job_serializer
+    job_deserializer = _json_job_deserializer
     job_timeout = 900  # 15 min: full-repo GitHub App indexing can exceed ARQ's 300s default.
     functions = [  # noqa: RUF012
         process_ingestion_task,

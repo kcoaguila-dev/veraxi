@@ -118,7 +118,9 @@ def test_webhook_activates_and_revokes_synchronously(client):
             content=b"{}",
         )
     assert resp.status_code == HTTPStatus.OK
-    mock_sb.table.return_value.update.assert_called_with({"is_subscribed": False})
+    mock_sb.table.return_value.update.assert_called_with(
+        {"is_subscribed": False, "subscription_tier": "community"}
+    )
 
 
 def test_webhook_returns_500_when_db_update_fails_so_stripe_retries(client):

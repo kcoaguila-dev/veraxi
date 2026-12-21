@@ -426,7 +426,27 @@ def register_payment_routes(
                 )
 
             if event_type == "checkout.session.completed":
-                logger.info("Stripe checkout completed for tenant: %s", tenant_id)
+                payment_status = obj.get("payment_status")
+                if payment_status is not None and payment_status != "paid":
+                    logger.info(
+                        "Deferring activation for unpaid checkout session (tenant=%s, payment_status=%s)",
+                        tenant_id,
+                        payment_status,
+                    )
+                else:
+                    logger.info("Stripe checkout completed for tenant: %s", tenant_id)
+                    await _set_tenant_subscription(
+                        tenant_id,
+                        True,
+                        active_config,
+                        redis,
+                        stripe_customer_id=obj.get("customer"),
+                        subscription_tier=tier,
+                        subscription_status=status_str,
+                        current_period_end=period_end,
+                    )
+            elif event_type == "checkout.session.async_payment_succeeded":
+                logger.info("Stripe async payment succeeded for tenant: %s", tenant_id)
                 await _set_tenant_subscription(
                     tenant_id,
                     True,
@@ -455,11 +475,15 @@ def register_payment_routes(
                 logger.info(
                     "Revoking subscription for tenant %s on %s", tenant_id, event_type
                 )
+                revoked_tier = (
+                    "community" if event_type == "customer.subscription.deleted" else None
+                )
                 await _set_tenant_subscription(
                     tenant_id,
                     False,
                     active_config,
                     redis,
+                    subscription_tier=revoked_tier,
                     subscription_status=status_str,
                     current_period_end=period_end,
                 )

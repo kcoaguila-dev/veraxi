@@ -84,19 +84,15 @@ class _StreamableHttpApp:
                 v = headers.get(k)
                 return v.decode("latin-1") if v else None
 
-            tenant_id = None
-            if _get_h(b"x-tenant-id"):
-                tenant_id = _get_h(b"x-tenant-id")
-            else:
-                auth = _get_h(b"authorization")
-                creds = None
-                if auth and auth.startswith("Bearer "):
-                    from fastapi.security import HTTPAuthorizationCredentials
+            auth = _get_h(b"authorization")
+            creds = None
+            if auth and auth.startswith("Bearer "):
+                from fastapi.security import HTTPAuthorizationCredentials
 
-                    creds = HTTPAuthorizationCredentials(
-                        scheme="Bearer", credentials=auth[7:]
-                    )
-                tenant_id = await self._resolve_tenant(scope, creds)
+                creds = HTTPAuthorizationCredentials(
+                    scheme="Bearer", credentials=auth[7:]
+                )
+            tenant_id = await self._resolve_tenant(scope, creds)
 
             if not tenant_id:
                 res = Response(
@@ -107,13 +103,20 @@ class _StreamableHttpApp:
                 await res(scope, receive, send)
                 return
 
-            tenant_context.set(tenant_id)
+            ctx_token = tenant_context.set(tenant_id)
 
             # Ensure Accept header includes application/json
             if b"accept" not in headers or not headers[b"accept"]:
                 new_headers = list(scope.get("headers", []))
                 new_headers.append((b"accept", b"application/json, text/event-stream"))
                 scope["headers"] = new_headers
+
+            try:
+                session_manager = get_streamable_session_manager()
+                await session_manager.handle_request(scope, receive, send)
+            finally:
+                tenant_context.reset(ctx_token)
+            return
 
         session_manager = get_streamable_session_manager()
         await session_manager.handle_request(scope, receive, send)
@@ -158,30 +161,50 @@ def register_mcp_transport_routes(
 
         async def __call__(self, scope, receive, send):
             if scope["type"] == "http":
+                if scope.get("method") == "OPTIONS":
+                    response = Response(status_code=204)
+                    await response(scope, receive, send)
+                    return
+
+                headers = dict(scope.get("headers", []))
+
+                def _get_h(k: bytes) -> str | None:
+                    v = headers.get(k)
+                    return v.decode("latin-1") if v else None
+
+                auth = _get_h(b"authorization")
+                creds = None
+                if auth and auth.startswith("Bearer "):
+                    from fastapi.security import HTTPAuthorizationCredentials
+
+                    creds = HTTPAuthorizationCredentials(
+                        scheme="Bearer", credentials=auth[7:]
+                    )
+                tenant_id = None
                 try:
-                    headers = dict(scope.get("headers", []))
+                    import inspect
 
-                    def _get_h(k: bytes) -> str | None:
-                        v = headers.get(k)
-                        return v.decode("latin-1") if v else None
-
-                    auth = _get_h(b"authorization")
-                    tenant_id = None
-                    if auth and auth.startswith("Bearer "):
-                        from fastapi.security import HTTPAuthorizationCredentials
-
-                        creds = HTTPAuthorizationCredentials(
-                            scheme="Bearer", credentials=auth[7:]
-                        )
-                        dummy_req = Request(scope)
-                        tenant_id = get_tenant_id(dummy_req, creds)
-                    elif _get_h(b"x-tenant-id"):
-                        tenant_id = _get_h(b"x-tenant-id")
-
-                    if tenant_id:
-                        tenant_context.set(tenant_id)
+                    dummy_req = Request(scope)
+                    res = get_tenant_id(dummy_req, creds)
+                    tenant_id = await res if inspect.isawaitable(res) else res
                 except Exception as e:
-                    logger.debug(f"Could not extract tenant for /messages: {e}")
+                    logger.debug(f"Tenant resolution failed for /messages: {e}")
+
+                if not tenant_id:
+                    res = Response(
+                        content='{"jsonrpc":"2.0","error":{"code":-32000,"message":"Unauthorized: Missing or invalid credentials"}}',
+                        status_code=401,
+                        media_type="application/json",
+                    )
+                    await res(scope, receive, send)
+                    return
+
+                ctx_token = tenant_context.set(tenant_id)
+                try:
+                    await sse.handle_post_message(scope, receive, send)
+                finally:
+                    tenant_context.reset(ctx_token)
+                return
 
             await sse.handle_post_message(scope, receive, send)
 

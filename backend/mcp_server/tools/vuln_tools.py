@@ -79,11 +79,29 @@ def vuln_report(
     try:
         deps = dependencies
         if deps is None and repo_path:
+            import os
+
             from backend.ingestion.dependencies import (
                 extract_dependencies_from_repo,
             )
+            from backend.services.repo_files import allowed_code_roots
 
-            deps = extract_dependencies_from_repo(repo_path)
+            resolved_repo = os.path.realpath(repo_path)
+            allowed = False
+            for root in allowed_code_roots():
+                try:
+                    if os.path.commonpath([resolved_repo, root]) == root:
+                        allowed = True
+                        break
+                except ValueError:
+                    continue
+            if not allowed:
+                return {
+                    "tenant_id": tenant_id,
+                    "dependencies_checked": 0,
+                    "error": "repo_path is outside allowed code roots",
+                }
+            deps = extract_dependencies_from_repo(resolved_repo)
         deps = deps or []
         return _vuln_report(
             deps,

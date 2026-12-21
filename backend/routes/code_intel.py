@@ -74,10 +74,11 @@ logger = logging.getLogger(__name__)
 
 def _allowed_roots() -> list[str]:
     """Directories a repo_path may live under (files.py roots + env)."""
-    roots = [
-        os.getcwd(),
-        "/app/data",
-    ]
+    from backend.config import get_config
+
+    roots: list[str] = ["/app/data"]
+    if not get_config().is_enterprise:
+        roots.insert(0, os.getcwd())
     custom_dir = os.environ.get("DOCUMENTS_DIR")
     if custom_dir:
         roots.append(custom_dir)
@@ -701,21 +702,20 @@ def register_code_intel_routes(
         """
         payload_bytes = await request.body()
         secret = os.environ.get("GITHUB_WEBHOOK_SECRET")
-        if secret:
-            signature = request.headers.get("x-hub-signature-256") or ""
-            expected = (
-                "sha256="
-                + hmac.new(
-                    secret.encode("utf-8"), payload_bytes, hashlib.sha256
-                ).hexdigest()
+        if not secret:
+            raise HTTPException(
+                status_code=503,
+                detail="GitHub webhook secret is not configured",
             )
-            if not hmac.compare_digest(signature, expected):
-                raise HTTPException(status_code=401, detail="Invalid webhook signature")
-        else:
-            logger.warning(
-                "GITHUB_WEBHOOK_SECRET is not configured; "
-                "accepting an unsigned GitHub webhook payload"
-            )
+        signature = request.headers.get("x-hub-signature-256") or ""
+        expected = (
+            "sha256="
+            + hmac.new(
+                secret.encode("utf-8"), payload_bytes, hashlib.sha256
+            ).hexdigest()
+        )
+        if not hmac.compare_digest(signature, expected):
+            raise HTTPException(status_code=401, detail="Invalid webhook signature")
         event = request.headers.get("x-github-event")
         if event != "push":
             return {"status": "ignored", "event": event}
@@ -740,8 +740,15 @@ def register_code_intel_routes(
                 },
             )
         after = payload.get("after")
+        safe_after: str | None = None
+        if after:
+            import re as _re
+
+            if not _re.fullmatch(r"[0-9a-fA-F]{40}", str(after)):
+                raise HTTPException(status_code=400, detail="Invalid 'after' commit SHA")
+            safe_after = str(after)
         pull = await asyncio.to_thread(
-            git_pull_ff_only, checkout, str(after) if after else None
+            git_pull_ff_only, checkout, safe_after
         )
         client = _default_neo4j_client()
         metas = await asyncio.to_thread(find_index_meta_for_root, client, checkout)
@@ -845,9 +852,20 @@ def register_code_intel_routes(
         """
         raw_body = await request.body()
         if request.headers.get("content-encoding") == "gzip":
+            import zlib as _zlib
+
+            _max_uncompressed = 50 * 1024 * 1024  # 50 MB hard cap against gzip bombs
             try:
-                raw_body = gzip.decompress(raw_body)
-            except OSError as e:
+                decompressor = _zlib.decompressobj(16 + _zlib.MAX_WBITS)
+                raw_body = decompressor.decompress(raw_body, _max_uncompressed + 1)
+                if len(raw_body) > _max_uncompressed or decompressor.unconsumed_tail:
+                    raise HTTPException(
+                        status_code=413,
+                        detail="Decompressed SCIP payload exceeds 50 MB limit",
+                    )
+            except HTTPException:
+                raise
+            except (OSError, _zlib.error) as e:
                 raise HTTPException(
                     status_code=400, detail="Invalid gzip request body"
                 ) from e

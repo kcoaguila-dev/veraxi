@@ -21,12 +21,18 @@ from backend.storage.entity_keys import (
 )
 
 _MAX_CACHE_SIZE = 32
+_PINNED_DRIVERS: dict[tuple[str, str, str], Any] = {}
 _DRIVER_CACHE: OrderedDict[tuple[str, str, str], Any] = OrderedDict()
 _ENSURED_LABELS_CACHE: set[tuple[str, str]] = set()
 
 
-def _cache_put_driver(cache_key: tuple[str, str, str], driver: Any) -> None:
-    """Insert into bounded LRU driver cache, closing the oldest evicted driver."""
+def _cache_put_driver(
+    cache_key: tuple[str, str, str], driver: Any, *, pinned: bool = False
+) -> None:
+    """Insert into bounded LRU driver cache (or pinned hosted map)."""
+    if pinned:
+        _PINNED_DRIVERS[cache_key] = driver
+        return
     _DRIVER_CACHE[cache_key] = driver
     _DRIVER_CACHE.move_to_end(cache_key)
     while len(_DRIVER_CACHE) > _MAX_CACHE_SIZE:
@@ -39,11 +45,12 @@ def _cache_put_driver(cache_key: tuple[str, str, str], driver: Any) -> None:
 
 def close_all_neo4j_drivers():
     """Explicitly close all cached Neo4j drivers (e.g., during app shutdown)."""
-    for driver in list(_DRIVER_CACHE.values()):
+    for driver in list(_PINNED_DRIVERS.values()) + list(_DRIVER_CACHE.values()):
         try:
             driver.close()
         except Exception as err:
             logger.debug("Failed closing cached Neo4j driver: %s", err)
+    _PINNED_DRIVERS.clear()
     _DRIVER_CACHE.clear()
     _ENSURED_LABELS_CACHE.clear()
 
@@ -78,14 +85,25 @@ class Neo4jStorageClient:
 
         cache_key = (uri, user, password)
 
-        if not is_mock and cache_key in _DRIVER_CACHE:
+        if not is_mock and cache_key in _PINNED_DRIVERS:
+            self.driver = _PINNED_DRIVERS[cache_key]
+            self._is_pooled = True
+        elif not is_mock and cache_key in _DRIVER_CACHE:
             self.driver = _DRIVER_CACHE[cache_key]
             _DRIVER_CACHE.move_to_end(cache_key)
             self._is_pooled = True
         else:
             self.driver = GraphDatabase.driver(uri, auth=(user, password))
             if not is_mock:
-                _cache_put_driver(cache_key, self.driver)
+                from backend.config import get_config as _get_cfg
+
+                _cfg = _get_cfg()
+                is_hosted = (
+                    uri == _cfg.neo4j_uri
+                    and user == _cfg.neo4j_user
+                    and password == _cfg.neo4j_password
+                )
+                _cache_put_driver(cache_key, self.driver, pinned=is_hosted)
                 self._is_pooled = True
             else:
                 self._is_pooled = False

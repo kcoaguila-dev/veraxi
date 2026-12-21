@@ -27,7 +27,8 @@ async def _adispatch(tool_name: str, args: dict) -> str:
 @mcp_server.resource("veraxi://schema")
 def handle_read_schema() -> str:
     """The current schema of node labels and relationship types in the Neo4j Graph."""
-    results = get_graph_schema()
+    tenant_id = tenant_context.get()
+    results = get_graph_schema(tenant_id=tenant_id)
     return json.dumps(results)
 
 

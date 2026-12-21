@@ -1599,8 +1599,12 @@ def register_chat_routes(
         chat_request: ChatRequest,
         tenant_id: str = Depends(get_tenant_id),
     ):
-        logger.warning(
-            f"Received question: {chat_request.question} for tenant: {tenant_id} | tool_settings: {chat_request.tool_settings}"
+        logger.debug(
+            "Received chat request for tenant: %s (tool_settings keys: %s)",
+            tenant_id,
+            sorted(chat_request.tool_settings.keys())
+            if isinstance(chat_request.tool_settings, dict)
+            else [],
         )
         is_acp_runtime = chat_request.agent_runtime == "antigravity_acp"
         if is_acp_runtime:
@@ -2160,12 +2164,11 @@ def register_chat_routes(
         tenant_id: str = Depends(get_tenant_id),
     ):
         try:
-            if tenant_id != "local_guest":
-                is_owner = await request.app.state.redis.sismember(
-                    f"tenant:{tenant_id}:threads", payload.thread_id
-                )
-                if not is_owner:
-                    raise HTTPException(status_code=404, detail="Thread not found")
+            is_owner = await request.app.state.redis.sismember(
+                f"tenant:{tenant_id}:threads", payload.thread_id
+            )
+            if not is_owner:
+                raise HTTPException(status_code=404, detail="Thread not found")
 
             from backend.config import get_config as _get_config
             from langgraph.checkpoint.redis.aio import AsyncRedisSaver
@@ -2600,6 +2603,11 @@ def register_chat_routes(
     async def delete_thread(
         thread_id: str, request: Request, tenant_id: str = Depends(get_tenant_id)
     ):
+        is_owner = await request.app.state.redis.sismember(
+            f"tenant:{tenant_id}:threads", thread_id
+        )
+        if not is_owner:
+            raise HTTPException(status_code=404, detail="Thread not found")
         await asyncio.gather(
             request.app.state.redis.srem(f"tenant:{tenant_id}:threads", thread_id),
             request.app.state.redis.hdel(f"tenant:{tenant_id}:thread_titles", thread_id),

@@ -4,7 +4,7 @@
 # Supports: Linux (Ubuntu/Debian/Fedora/Arch), macOS, and Android (Termux)
 # ==============================================================================
 
-set -e
+set -euo pipefail
 
 BOLD="\033[1m"
 CYAN="\033[36m"
@@ -66,9 +66,12 @@ $PYTHON_CMD -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' |
 }
 
 # 3. Installation (PEP 668-safe cascade on Linux/macOS; native pip on Termux)
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
+SCRIPT_DIR=""
+if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
+fi
 
-if [ -f "${SCRIPT_DIR}/packages/veraxi-cli/pyproject.toml" ]; then
+if [ -n "$SCRIPT_DIR" ] && [ -f "${SCRIPT_DIR}/packages/veraxi-cli/pyproject.toml" ]; then
     echo -e "${CYAN}→${RESET} Installing from local repository..."
     PKG_SPEC="${SCRIPT_DIR}/packages/veraxi-cli"
 else

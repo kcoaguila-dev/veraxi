@@ -20,12 +20,18 @@ from backend.storage.scope import scope_filter_values
 logger = logging.getLogger(__name__)
 
 _MAX_CACHE_SIZE = 32
+_PINNED_CLIENTS: dict[tuple[str, str | None], Any] = {}
 _CLIENT_CACHE: OrderedDict[tuple[str, str | None], Any] = OrderedDict()
 _INITIALIZED_COLLECTIONS: set[tuple[str, str, int]] = set()
 
 
-def _cache_put_client(cache_key: tuple[str, str | None], client: Any) -> None:
-    """Insert into bounded LRU client cache, closing the oldest evicted client."""
+def _cache_put_client(
+    cache_key: tuple[str, str | None], client: Any, *, pinned: bool = False
+) -> None:
+    """Insert into bounded LRU client cache (or pinned hosted map)."""
+    if pinned:
+        _PINNED_CLIENTS[cache_key] = client
+        return
     _CLIENT_CACHE[cache_key] = client
     _CLIENT_CACHE.move_to_end(cache_key)
     while len(_CLIENT_CACHE) > _MAX_CACHE_SIZE:

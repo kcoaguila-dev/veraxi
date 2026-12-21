@@ -226,6 +226,8 @@ def register_sandbox_routes(app_router, get_tenant_id, _get_supabase, config=Non
         sb = _get_supabase()
         mgr = _manager(sb)
         entry = mgr.get_session(session_id)
+        if entry is not None and getattr(entry[1], "tenant_id", None) != tenant_id:
+            entry = None
         row = None
         if sb is not None:
             row = await asyncio.to_thread(store.get_session, sb, tenant_id, session_id)
@@ -251,6 +253,8 @@ def register_sandbox_routes(app_router, get_tenant_id, _get_supabase, config=Non
         sb = _get_supabase()
         mgr = _manager(sb)
         entry = mgr.get_session(session_id)
+        if entry is not None and getattr(entry[1], "tenant_id", None) != tenant_id:
+            entry = None
         row = None
         if sb is not None:
             row = await asyncio.to_thread(store.get_session, sb, tenant_id, session_id)
@@ -272,6 +276,8 @@ def register_sandbox_routes(app_router, get_tenant_id, _get_supabase, config=Non
         sb = _get_supabase()
         mgr = _manager(sb)
         entry = mgr.get_session(session_id)
+        if entry is not None and getattr(entry[1], "tenant_id", None) != tenant_id:
+            entry = None
         row = None
         if sb is not None:
             row = await asyncio.to_thread(store.get_session, sb, tenant_id, session_id)

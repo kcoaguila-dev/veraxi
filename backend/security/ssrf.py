@@ -58,13 +58,28 @@ _ALWAYS_BLOCKED_HOSTS = frozenset(
 )
 
 
+_CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
+_NAT64_NET = ipaddress.ip_network("64:ff9b::/96")
+
+
+def _unwrap_ip(ip_text: str):
+    ip = ipaddress.ip_address(ip_text)
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        return ip.ipv4_mapped
+    return ip
+
+
 def _is_always_blocked_ip(ip_text: str) -> bool:
     try:
-        ip = ipaddress.ip_address(ip_text)
+        ip = _unwrap_ip(ip_text)
     except ValueError:
         return True  # Unparseable resolver output: fail closed.
     if ip.is_loopback:
         return False
+    if isinstance(ip, ipaddress.IPv4Address) and ip in _CGNAT_NET:
+        return True
+    if isinstance(ip, ipaddress.IPv6Address) and ip in _NAT64_NET:
+        return True
     return bool(
         ip.is_link_local
         or ip.is_multicast
@@ -75,9 +90,11 @@ def _is_always_blocked_ip(ip_text: str) -> bool:
 
 def _is_blocked_ip(ip_text: str) -> bool:
     try:
-        ip = ipaddress.ip_address(ip_text)
+        ip = _unwrap_ip(ip_text)
     except ValueError:
         return True  # Unparseable resolver output: fail closed.
+    if not ip.is_global:
+        return True
     return bool(ip.is_loopback or ip.is_private or _is_always_blocked_ip(ip_text))
 
 
@@ -99,7 +116,7 @@ def validate_external_url(url: str, *, allow_private: bool | None = None) -> str
     hostname = parsed.hostname
     if not hostname:
         raise SsrfBlockedError("URL must include a hostname.")
-    if hostname.lower() in _ALWAYS_BLOCKED_HOSTS:
+    if hostname.rstrip(".").lower() in _ALWAYS_BLOCKED_HOSTS:
         raise SsrfBlockedError(f"URL host {hostname!r} is disallowed.")
     if allow_private is None:
         allow_private = _allow_private()
@@ -162,7 +179,7 @@ def _validate_byod_uri(
     hostname = parsed.hostname
     if not hostname:
         raise SsrfBlockedError("BYOD URI must include a hostname.")
-    if hostname.lower() in _ALWAYS_BLOCKED_HOSTS:
+    if hostname.rstrip(".").lower() in _ALWAYS_BLOCKED_HOSTS:
         raise SsrfBlockedError(f"BYOD host {hostname!r} is disallowed.")
     if not allow_private and hostname.lower() == "localhost":
         raise SsrfBlockedError("Loopback BYOD host is disallowed.")

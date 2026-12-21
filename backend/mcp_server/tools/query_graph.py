@@ -42,7 +42,9 @@ def _build_query_graph_params(
     }
 
 
-def _hydrate_graph_hits_from_qdrant(config, hits: list[GraphHit]) -> None:
+def _hydrate_graph_hits_from_qdrant(
+    config, hits: list[GraphHit], tenant_id: str | None = None
+) -> None:
     """Hydrate GraphHits with document chunk text, page_number, and source from Qdrant."""
     if not hits:
         return
@@ -53,11 +55,17 @@ def _hydrate_graph_hits_from_qdrant(config, hits: list[GraphHit]) -> None:
         q_ids = [h.id for h in hits if not h.id.startswith("neo4j:")]
         if q_ids:
             q_points = qdrant.get_points(config.qdrant_collection_name, q_ids)
-            q_map = {
-                p["id"]: p.get("payload", {})
-                for p in q_points
-                if isinstance(p, dict) and "id" in p
-            }
+            q_map = {}
+            for p in q_points:
+                if not isinstance(p, dict) or "id" not in p:
+                    continue
+                payload = p.get("payload", {})
+                if tenant_id is not None and payload.get("tenant_id") not in (
+                    tenant_id,
+                    "public",
+                ):
+                    continue
+                q_map[p["id"]] = payload
             for h in hits:
                 if h.id in q_map:
                     for k, v in q_map[h.id].items():

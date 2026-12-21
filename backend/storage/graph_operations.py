@@ -72,7 +72,9 @@ def _find_existing_node_id(
 
 
 def _backpropagate_links_to_qdrant(
-    config, qdrant_links: dict[str, tuple[list[str], list[str]]]
+    config,
+    qdrant_links: dict[str, tuple[list[str], list[str]]],
+    tenant_id: str | None = None,
 ) -> None:
     """Batch updates Qdrant points with new neo4j_node_ids and entity_names."""
     if not qdrant_links:
@@ -90,8 +92,10 @@ def _backpropagate_links_to_qdrant(
             pt_id = pt.get("id")
             if not pt_id or pt_id not in qdrant_links:
                 continue
-            add_nids, add_names = qdrant_links[pt_id]
             pt_payload = pt.get("payload", {})
+            if tenant_id is not None and pt_payload.get("tenant_id") != tenant_id:
+                continue
+            add_nids, add_names = qdrant_links[pt_id]
             merged_nids = list(
                 dict.fromkeys(pt_payload.get("neo4j_node_ids", []) + add_nids)
             )
@@ -310,13 +314,12 @@ def purge_cooccurrence_relationships(
     ]
     try:
         query = """
-        MATCH ()-[r]->()
-        WHERE (r.tenant_id = $tenant_id OR r.tenant_id IS NULL)
-          AND type(r) IN $types_to_purge
+        MATCH (a {tenant_id: $tenant_id})-[r]->(b {tenant_id: $tenant_id})
+        WHERE type(r) IN $types_to_purge
         DELETE r
         RETURN count(r) AS deleted_count
         """
-        results = neo4j_client.execute_read(
+        results = neo4j_client.execute_write(
             query, {"tenant_id": tenant_id, "types_to_purge": types_to_purge}
         )
         count = results[0]["deleted_count"] if results else 0

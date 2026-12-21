@@ -3,20 +3,22 @@ api.veraxi.me {
         output stdout
     }
 
-    # Route all backend endpoints (REST API, MCP transports, and OpenAPI docs)
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), geolocation=(), payment=()"
+        -Server
+    }
+
+    # Route backend endpoints (REST API and MCP transports; OpenAPI docs disabled publicly)
     reverse_proxy /api/* backend:8000
     reverse_proxy /sse* backend:8000
     reverse_proxy /messages* backend:8000
     reverse_proxy /mcp* backend:8000
-    reverse_proxy /docs* backend:8000
-    reverse_proxy /openapi.json backend:8000
-    
+
     # Route /app/* to the Flutter Web (Nginx) workbench container
-    @bare_app_query {
-        path /app
-        expression `{query} != ""`
-    }
-    redir @bare_app_query /app/?{query} 308
     redir /app /app/ 308
     handle_path /app/* {
         reverse_proxy web:80
@@ -28,13 +30,4 @@ api.veraxi.me {
         try_files {path} /index.html
         file_server
     }
-}
-
-# Android emulator viewer — ws-scrcpy streams the Redroid container to the browser
-android.veraxi.me {
-    log {
-        output stdout
-    }
-
-    reverse_proxy localhost:8081
 }

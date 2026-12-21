@@ -319,7 +319,7 @@ $escapedCode
     mermaid.initialize({
       startOnLoad: true,
       theme: 'dark',
-      securityLevel: 'loose'
+      securityLevel: 'strict'
     });
   </script>
 </body>

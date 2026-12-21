@@ -129,7 +129,10 @@ app = FastAPI(
 def get_auth_token_key(request: Request) -> str:
     auth = request.headers.get("Authorization")
     if auth and auth.startswith("Bearer "):
-        return auth[7:]
+        import hashlib
+
+        digest = hashlib.sha256(auth[7:].encode("utf-8")).hexdigest()
+        return f"bearer:{digest}"
     return get_remote_address(request)
 
 
@@ -141,10 +144,11 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # ty
 # ---------------------------------------------------------------------------
 # CORS
 # ---------------------------------------------------------------------------
+_cors_origins = [o.strip() for o in config.cors_origins.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=config.cors_origins.split(","),
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    allow_credentials="*" not in _cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -245,11 +249,16 @@ security = HTTPBearer(auto_error=False)
 def _get_jwt_payload(token: str) -> dict:
     try:
         signing_key = jwks_client.get_signing_key_from_jwt(token)
+        decode_kwargs: dict[str, Any] = {
+            "algorithms": ["RS256", "ES256"],
+            "audience": "authenticated",
+        }
+        if config.supabase_url:
+            decode_kwargs["issuer"] = f"{config.supabase_url.rstrip('/')}/auth/v1"
         return jwt.decode(
             token,
             signing_key.key,
-            algorithms=["RS256", "ES256"],
-            audience="authenticated",
+            **decode_kwargs,
         )
     except jwt.ExpiredSignatureError as e:
         logger.warning(f"JWT Expired: {e}")

@@ -1239,23 +1239,20 @@ def should_continue(state: AgentState) -> str:
 
 
 def _apply_observability_settings(tool_settings: dict | None):
+    """Per-request observability hook.
+
+    Process-global ``os.environ`` MUST NOT be mutated per request because
+    ``LANGCHAIN_API_KEY`` / ``LANGCHAIN_TRACING_V2`` are shared across all
+    concurrent tenants in the worker process. Server-wide tracing is configured
+    solely via deployment environment variables.
+    """
     if not tool_settings:
         return
-
-    obs = tool_settings.get("observability", {})
-    enabled = obs.get("langsmith_enabled", False)
-    api_key = obs.get("langsmith_api_key", "")
-
-    if enabled and api_key:
-        if os.environ.get("LANGCHAIN_TRACING_V2") != "true":
-            os.environ["LANGCHAIN_TRACING_V2"] = "true"
-        if os.environ.get("LANGCHAIN_API_KEY") != api_key:
-            os.environ["LANGCHAIN_API_KEY"] = api_key
-        if os.environ.get("LANGCHAIN_PROJECT") != "Veraxi":
-            os.environ["LANGCHAIN_PROJECT"] = "Veraxi"
-    else:
-        if os.environ.get("LANGCHAIN_TRACING_V2") != "false":
-            os.environ["LANGCHAIN_TRACING_V2"] = "false"
+    obs = tool_settings.get("observability")
+    if isinstance(obs, dict) and obs.get("langsmith_enabled") and obs.get("langsmith_api_key"):
+        logger.debug(
+            "Ignoring per-request langsmith_api_key to prevent cross-tenant env mutation."
+        )
 
 
 def route_evaluation(state: AgentState) -> str:

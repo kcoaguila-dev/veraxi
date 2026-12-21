@@ -61,6 +61,7 @@ def register_acp_routes(app_router, get_tenant_id, _get_supabase=None, config=No
         tenant_id: str = Depends(get_tenant_id),
     ):
         """Terminate an ACP session subprocess."""
-        del tenant_id
-        await get_acp_broker().close_session(session_id)
+        closed = await get_acp_broker().close_session(session_id, tenant_id=tenant_id)
+        if not closed:
+            raise HTTPException(status_code=404, detail="ACP session not found.")
         return {"closed": True}

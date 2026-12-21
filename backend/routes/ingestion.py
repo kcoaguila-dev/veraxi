@@ -393,6 +393,13 @@ def register_ingestion_routes(
         url_request: UrlIngestRequest,
         tenant_id: str = Depends(verify_infrastructure_access),
     ):
+        from backend.security.ssrf import SsrfBlockedError, validate_external_url
+
+        try:
+            validate_external_url(url_request.url)
+        except SsrfBlockedError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
         try:
             check_tenant_hard_cap(tenant_id, get_config())
             logger.info(
@@ -488,7 +495,16 @@ def register_ingestion_routes(
         return {"status": "success"}
 
     @app_router.post("/api/admin/schema/auto-generate")
-    async def auto_generate_schema(data: AutoGenerateSchemaRequest):
+    @limiter.limit(config.rate_limit_ingest)
+    async def auto_generate_schema(
+        request: Request,
+        data: AutoGenerateSchemaRequest,
+        tenant_id: str = Depends(verify_infrastructure_access),
+    ):
+        if len(data.description) > 20_000:
+            raise HTTPException(
+                status_code=400, detail="Description exceeds maximum allowed length"
+            )
         config = get_config()
         from openai import AsyncOpenAI
 
