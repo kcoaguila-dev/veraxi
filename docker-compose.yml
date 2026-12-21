@@ -140,6 +140,7 @@ services:
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./docs/site:/srv/site:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
@@ -176,6 +177,7 @@ services:
         - AUTH_ENABLED=${AUTH_ENABLED:-true}
         - IS_ENTERPRISE=${IS_ENTERPRISE:-true}
         - API_URL=${API_URL:-https://api.veraxi.me/api}
+        - BASE_HREF=${WEB_BASE_HREF:-/app/}
     depends_on:
       - backend
 

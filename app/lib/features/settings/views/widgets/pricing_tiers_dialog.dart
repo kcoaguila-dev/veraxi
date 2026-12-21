@@ -1,5 +1,5 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:veraxi_app/features/knowledge_hub/views/checkout_screen.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
 
 class PricingTiersDialog extends StatefulWidget {
@@ -161,18 +161,18 @@ class _PricingTiersDialogState extends State<PricingTiersDialog> {
                           SizedBox(width: 24),
                           _buildPricingCard(
                             context,
-                            title: 'Pro',
-                            subtitle: 'Fully Cloud Hosted',
-                            price: '\$19',
-                            priceSubtext: 'USD / month',
-                            buttonText: 'Coming Soon',
-                            isDisabled: true,
+                            title: 'Pro Indie',
+                            subtitle: 'Offline Ed25519 Key · 5 Repos',
+                            price: '\$99',
+                            priceSubtext: 'USD / year',
+                            buttonText: 'Get Pro License',
+                            planId: 'pro_annual',
                             isPrimary: true,
                             features: [
-                              'We host the AI models & Databases',
-                              'Advanced Agentic Workflows & Cowork',
-                              '50MB file upload limit',
-                              '2GB Total Knowledge Base Storage',
+                              'Compiler-grade SCIP + Live LSP sidecar',
+                              'Multi-repo local workspace graphs',
+                              'OpenVEX & client-ready reachability reports',
+                              'Zero-Docker SQLite WAL + vx mcp serve',
                               'Priority support and early access',
                             ],
                           ),
@@ -180,18 +180,18 @@ class _PricingTiersDialogState extends State<PricingTiersDialog> {
                       : [
                           _buildPricingCard(
                             context,
-                            title: 'Team',
-                            subtitle: 'Secure Collaborative Workspace',
-                            price: '\$25',
-                            priceSubtext: 'USD / user / mo',
-                            buttonText: 'Coming Soon',
-                            isDisabled: true,
+                            title: 'Team CI',
+                            subtitle: 'Flat Pricing · Unlimited Devs',
+                            price: '\$49',
+                            priceSubtext: 'USD / month flat (5 repos)',
+                            buttonText: 'Start Team CI',
+                            planId: 'team_monthly',
                             isPrimary: true,
                             features: [
-                              'Everything in Pro',
-                              'Centralized Admin Console & Billing',
-                              'Collaborative Agent Workspaces',
-                              'Zero data retention for training',
+                              'Everything in Pro Indie',
+                              'Unlimited developers — zero per-seat tax',
+                              'GitHub Action PR Blast-Radius + CVE Gate',
+                              'Shared SCIP cache & Git triage ledger',
                             ],
                           ),
                           SizedBox(width: 24),
@@ -227,6 +227,7 @@ class _PricingTiersDialogState extends State<PricingTiersDialog> {
     String? priceSubtext,
     required String buttonText,
     required bool isPrimary,
+    String? planId,
     bool isDisabled = false,
     required List<String> features,
   }) {
@@ -307,10 +308,10 @@ class _PricingTiersDialogState extends State<PricingTiersDialog> {
                   ? null
                   : () {
                       Navigator.of(context).pop(); // Close dialog
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (context) => const CheckoutScreen()),
-                      );
+                      final target = planId != null
+                          ? '/checkout?plan=$planId'
+                          : '/checkout';
+                      context.go(target);
                     },
               child: Text(
                 buttonText,

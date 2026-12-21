@@ -12,7 +12,8 @@ api.veraxi.me {
     reverse_proxy /openapi.json backend:8000
     
     # Route /app/* to the Flutter Web (Nginx) workbench container
-    handle /app* {
+    redir /app /app/ 308
+    handle_path /app/* {
         reverse_proxy web:80
     }
 

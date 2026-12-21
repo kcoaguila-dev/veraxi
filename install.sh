@@ -65,15 +65,34 @@ $PYTHON_CMD -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' |
     exit 1
 }
 
-# 3. Installation
+# 3. Installation (PEP 668-safe cascade on Linux/macOS; native pip on Termux)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
 
 if [ -f "${SCRIPT_DIR}/packages/veraxi-cli/pyproject.toml" ]; then
     echo -e "${CYAN}→${RESET} Installing from local repository..."
-    $PYTHON_CMD -m pip install --upgrade --no-warn-script-location "${SCRIPT_DIR}/packages/veraxi-cli"
+    PKG_SPEC="${SCRIPT_DIR}/packages/veraxi-cli"
 else
     echo -e "${CYAN}→${RESET} Installing from GitHub repository..."
-    $PYTHON_CMD -m pip install --upgrade --no-warn-script-location "git+https://github.com/kcoaguila-dev/veraxi.git#subdirectory=packages/veraxi-cli"
+    PKG_SPEC="git+https://github.com/kcoaguila-dev/veraxi.git#subdirectory=packages/veraxi-cli"
+fi
+
+if [ "$IS_TERMUX" = true ]; then
+    $PYTHON_CMD -m pip install --upgrade --no-warn-script-location "$PKG_SPEC"
+elif command -v uv &> /dev/null; then
+    echo -e "${DIM}  Using uv tool install (isolated environment)...${RESET}"
+    uv tool install --upgrade "$PKG_SPEC"
+elif command -v pipx &> /dev/null; then
+    echo -e "${DIM}  Using pipx install (isolated environment)...${RESET}"
+    pipx install --force "$PKG_SPEC"
+else
+    VERAXI_VENV="$HOME/.veraxi/venv"
+    echo -e "${DIM}  Using isolated virtualenv at ${VERAXI_VENV} (PEP 668 safe)...${RESET}"
+    if [ ! -x "${VERAXI_VENV}/bin/python" ]; then
+        $PYTHON_CMD -m venv "$VERAXI_VENV"
+    fi
+    "${VERAXI_VENV}/bin/pip" install --upgrade --no-warn-script-location "$PKG_SPEC"
+    mkdir -p "$HOME/.local/bin"
+    ln -sf "${VERAXI_VENV}/bin/vx" "$HOME/.local/bin/vx"
 fi
 
 # 4. PATH Verification & Symlink
@@ -114,10 +133,10 @@ echo -e "\n${BOLD}${GREEN}======================================================
 echo -e "${BOLD}${GREEN}  Veraxi Developer CLI (vx) installed successfully!${RESET}"
 echo -e "${BOLD}${GREEN}================================================================${RESET}\n"
 
-echo -e "Quickstart Guide:"
-echo -e "  1. Set your API Key:        ${CYAN}vx config set api_key <your_api_key>${RESET}"
-echo -e "  2. Explore AI Models:       ${CYAN}vx models list${RESET}"
-echo -e "  3. Select Default Model:    ${CYAN}vx models set gemini-2.0-flash${RESET}"
+echo -e "Quickstart Guide (Zero-Docker Code Graph & MCP):"
+echo -e "  1. Start MCP Server:        ${CYAN}vx mcp serve --repo .${RESET}"
+echo -e "  2. Index Repo Offline:      ${CYAN}vx xray index . --offline${RESET}"
+echo -e "  3. Check License Status:    ${CYAN}vx license status${RESET}"
 echo -e "  4. Check Environment:       ${CYAN}vx doctor${RESET}"
 echo -e "  5. Ask Knowledge Assistant: ${CYAN}vx chat${RESET}\n"
 

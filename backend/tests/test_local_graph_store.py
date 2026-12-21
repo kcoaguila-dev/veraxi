@@ -139,3 +139,109 @@ def test_polyglot_ts_and_go_symbol_and_call_extraction(tmp_path: Path):
 
     impact = store.impact_analysis("verifyJwt", max_depth=2)
     assert any(c["name"] == "handleApi" for c in impact["callers"])
+
+
+def test_read_lines_rejects_sibling_prefix_path_traversal(tmp_path: Path):
+    import pytest
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "ok.py").write_text("x = 1\n", encoding="utf-8")
+
+    sibling = tmp_path / "repo_secret"
+    sibling.mkdir()
+    (sibling / "leak.py").write_text("SECRET = 'top-secret'\n", encoding="utf-8")
+
+    store = LocalGraphStore(repo)
+    with pytest.raises(ValueError, match="escapes repository root"):
+        store.read_lines("../repo_secret/leak.py", 1, 5)
+
+
+def test_fts5_indexes_symbols_beyond_4000_chars(tmp_path: Path):
+    padding = "# filler line to push symbol past 4000 chars\n" * 120
+    (tmp_path / "large.py").write_text(
+        padding + "\ndef deep_tail_needle_fn():\n    return 42\n",
+        encoding="utf-8",
+    )
+    store = LocalGraphStore(tmp_path)
+    store.index_repo()
+
+    hits = store.search_code("deep_tail_needle_fn", limit=5)
+    assert any("large.py" in h["file_path"] for h in hits)
+
+
+def test_python_ast_resolves_relative_imports_self_methods_and_aliases(tmp_path: Path):
+    pkg = tmp_path / "my_pkg"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("", encoding="utf-8")
+    (pkg / "helpers.py").write_text(
+        "def target_fn(x):\n    return x * 2\n",
+        encoding="utf-8",
+    )
+    (pkg / "service.py").write_text(
+        "from .helpers import target_fn\n"
+        "aliased_target = target_fn\n\n"
+        "class Worker:\n"
+        "    def step_two(self, v):\n"
+        "        return aliased_target(v)\n\n"
+        "    def step_one(self, v):\n"
+        "        return self.step_two(v)\n",
+        encoding="utf-8",
+    )
+
+    store = LocalGraphStore(tmp_path)
+    store.index_repo()
+
+    impact = store.impact_analysis("target_fn", max_depth=4)
+    caller_names = {c["name"] for c in impact["callers"]}
+    assert "step_two" in caller_names
+    assert "step_one" in caller_names
+
+
+def test_fts5_search_deduplicates_multi_chunk_files(tmp_path: Path):
+    big_chunk = "def needle_shared_token():\n    return 1\n" + ("# needle_shared_token pad\n" * 200)
+    (tmp_path / "big.py").write_text(big_chunk + big_chunk, encoding="utf-8")
+    (tmp_path / "small.py").write_text("def needle_shared_token():\n    return 2\n", encoding="utf-8")
+
+    store = LocalGraphStore(tmp_path)
+    store.index_repo()
+
+    hits = store.search_code("needle_shared_token", limit=2)
+    files = [h["file_path"] for h in hits]
+    assert len(files) == 2
+    assert set(files) == {"big.py", "small.py"}
+
+
+def test_diff_blast_radius_uses_three_dot_merge_base_to_exclude_main_commits(tmp_path: Path):
+    import subprocess
+
+    def _git(*args: str) -> None:
+        subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True)
+
+    _git("init", "-b", "main")
+    _git("config", "user.email", "ci@example.com")
+    _git("config", "user.name", "CI")
+
+    (tmp_path / "core.py").write_text("def core_fn():\n    return 1\n", encoding="utf-8")
+    (tmp_path / "other.py").write_text("def other_fn():\n    return 1\n", encoding="utf-8")
+    _git("add", ".")
+    _git("commit", "-m", "base")
+
+    # Branch off main and modify core.py
+    _git("checkout", "-b", "feat")
+    (tmp_path / "core.py").write_text("def core_fn():\n    return 2\n", encoding="utf-8")
+    _git("add", "core.py")
+    _git("commit", "-m", "feat change")
+
+    # Advance main with an unrelated commit to other.py
+    _git("checkout", "main")
+    (tmp_path / "other.py").write_text("def other_fn():\n    return 99\n", encoding="utf-8")
+    _git("add", "other.py")
+    _git("commit", "-m", "unrelated main change")
+
+    # Switch back to feat and compute blast radius vs main
+    _git("checkout", "feat")
+    store = LocalGraphStore(tmp_path)
+    store.index_repo()
+    blast = store.diff_blast_radius(base_ref="main")
+    assert blast["changed_files"] == ["core.py"]

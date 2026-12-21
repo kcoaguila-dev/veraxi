@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:veraxi_app/features/auth/views/login_screen.dart';
 import 'package:veraxi_app/features/chat/views/chat_screen.dart';
 import 'package:veraxi_app/features/chat/views/shared_chat_screen.dart';
+import 'package:veraxi_app/features/knowledge_hub/views/checkout_screen.dart';
 import 'package:veraxi_app/features/knowledge_hub/views/knowledge_hub_screen.dart';
 import 'package:veraxi_app/features/docs/views/docs_screen.dart';
 import 'package:veraxi_app/features/landing/views/landing_screen.dart';
@@ -22,6 +23,19 @@ const bool isSelfHosted =
 const bool skipLanding = !kIsWeb || isSelfHosted;
 
 bool? mockIsAuth;
+
+/// Validates a post-login `?next=` redirect path to prevent open redirects and loops.
+String resolvePostLoginRedirect(String? rawNext) {
+  if (rawNext == null || rawNext.isEmpty) {
+    return '/chat';
+  }
+  if (!rawNext.startsWith('/') ||
+      rawNext.startsWith('//') ||
+      rawNext.startsWith('/login')) {
+    return '/chat';
+  }
+  return rawNext;
+}
 
 final goRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
@@ -52,11 +66,15 @@ final goRouter = GoRouter(
     }
 
     if (!isAuth && !isLoggingIn && !isLanding && !isDocs && !isShared) {
+      final target = state.uri.toString();
+      if (target.startsWith('/checkout') || target.startsWith('/admin')) {
+        return '/login?next=${Uri.encodeQueryComponent(target)}';
+      }
       return '/login';
     }
 
     if (isAuth && (isLoggingIn || isLanding)) {
-      return '/chat';
+      return resolvePostLoginRedirect(state.uri.queryParameters['next']);
     }
 
     return null;
@@ -93,6 +111,29 @@ final goRouter = GoRouter(
       path: '/knowledge-hub',
       builder: (BuildContext context, GoRouterState state) =>
           const KnowledgeHubScreen(),
+    ),
+    GoRoute(
+      path: '/checkout',
+      builder: (BuildContext context, GoRouterState state) {
+        final q = state.uri.queryParameters;
+        return CheckoutScreen(
+          initialPlan: q['plan'],
+          checkoutSuccess: q['success'] == 'true',
+          checkoutCanceled: q['canceled'] == 'true',
+        );
+      },
+    ),
+    GoRoute(
+      path: '/admin',
+      redirect: (BuildContext context, GoRouterState state) {
+        final q = state.uri.queryParameters;
+        if (q.containsKey('plan') ||
+            q.containsKey('success') ||
+            q.containsKey('canceled')) {
+          return Uri(path: '/checkout', queryParameters: q).toString();
+        }
+        return '/knowledge-hub';
+      },
     ),
   ],
 );

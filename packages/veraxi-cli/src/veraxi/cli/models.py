@@ -11,8 +11,7 @@ from __future__ import annotations
 import json
 import os
 import sys
-
-import httpx
+import urllib.request
 
 from veraxi.cli.config import load_cli_config, set_config_value
 
@@ -39,15 +38,14 @@ def _fetch_server_catalog(
         return None
     base = endpoint.rstrip("/")
     url = f"{base}/api/models/catalog" if not base.endswith("/api") else f"{base}/models/catalog"
+    if force_refresh:
+        url = f"{url}?refresh=true"
     try:
-        resp = httpx.get(
-            url,
-            params={"refresh": "true"} if force_refresh else None,
-            timeout=5.0,
-        )
-        if resp.status_code != 200:
-            return None
-        payload = resp.json()
+        req = urllib.request.Request(url, headers={"Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=5.0) as resp:
+            if resp.status != 200:
+                return None
+            payload = json.loads(resp.read().decode("utf-8"))
         providers = payload.get("providers")
         if not isinstance(providers, dict):
             return None
