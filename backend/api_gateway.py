@@ -342,6 +342,8 @@ def _path_allows_guest(path: str) -> bool:
     import re
 
     collapsed = re.sub(r"/+", "/", path)
+    if ".." in collapsed.split("/"):
+        return False
     normalized = posixpath.normpath(collapsed)
     if not normalized.startswith("/"):
         normalized = "/" + normalized

@@ -96,29 +96,20 @@ else
 fi
 
 # 4. PATH Verification & Symlink
-BIN_LOCATIONS=(
-    "$HOME/.local/bin"
-    "$PREFIX/bin"
-    "/usr/local/bin"
-)
+TARGET_BIN_DIR="$HOME/.local/bin"
+if [ "$IS_TERMUX" = true ] && [ -n "${PREFIX:-}" ]; then
+    TARGET_BIN_DIR="$PREFIX/bin"
+fi
 
-FOUND_PATH=false
-for DIR in "${BIN_LOCATIONS[@]}"; do
-    if [[ ":$PATH:" == *":$DIR:"* ]]; then
-        FOUND_PATH=true
-        break
-    fi
-done
-
-if [ "$FOUND_PATH" = false ]; then
+if [[ ":$PATH:" != *":$TARGET_BIN_DIR:"* ]]; then
     USER_SHELL="$(basename "$SHELL" 2>/dev/null || echo "bash")"
     RC_FILE="$HOME/.bashrc"
     if [ "$USER_SHELL" = "zsh" ]; then
         RC_FILE="$HOME/.zshrc"
     fi
-    echo -e "${YELLOW}!${RESET} Adding ~/.local/bin to your PATH in ${RC_FILE}..."
-    echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$RC_FILE"
-    export PATH="$HOME/.local/bin:$PATH"
+    echo -e "${YELLOW}!${RESET} Adding ${TARGET_BIN_DIR} to your PATH in ${RC_FILE}..."
+    echo "export PATH=\"${TARGET_BIN_DIR}:\$PATH\"" >> "$RC_FILE"
+    export PATH="${TARGET_BIN_DIR}:$PATH"
 fi
 
 # 5. Shell Auto-Completion Setup

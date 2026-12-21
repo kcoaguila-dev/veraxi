@@ -34,6 +34,7 @@ def test_guest_header_rejected_on_protected_routes(auth_enabled_cfg):
     assert _path_allows_guest("/api/chat/files") is False
     assert _path_allows_guest("/api/chat//files") is False
     assert _path_allows_guest("/api/chat/./files") is False
+    assert _path_allows_guest("/api/chat/files/..") is False
     assert _path_allows_guest("/api/chat/upload_attachment") is False
     assert _path_allows_guest("/api/chat//upload_attachment") is False
     assert _path_allows_guest("/api/chat") is True
