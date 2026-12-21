@@ -333,24 +333,26 @@ def _resolve_authenticated_tenant_id(
     return _decode_and_validate_jwt(token)
 
 
+_GUEST_ALLOWED_PREFIXES = ("/api/chat", "/api/artifacts")
+_GUEST_BLOCKED_PREFIXES = ("/api/chat/files", "/api/chat/upload_attachment")
+
+
+def _path_allows_guest(path: str) -> bool:
+    if any(path.startswith(b) for b in _GUEST_BLOCKED_PREFIXES):
+        return False
+    return any(path.startswith(p) for p in _GUEST_ALLOWED_PREFIXES)
+
+
 def get_tenant_id(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(security),  # noqa: B008
 ) -> str:
-    """Strictly authenticate the caller; rejects anonymous guest headers."""
-    return _resolve_authenticated_tenant_id(request, credentials)
-
-
-def get_tenant_id_or_guest(
-    request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(security),  # noqa: B008
-) -> str:
-    """Allow unauthenticated BYOK guest sessions on explicitly guest-aware routes."""
+    """Authenticate caller; allow BYOK guest header only on guest-aware routes."""
     is_guest_request = (
         request.headers.get("x-guest") == "true"
         or request.query_params.get("guest") == "true"
     )
-    if is_guest_request and not credentials:
+    if is_guest_request and not credentials and _path_allows_guest(request.url.path):
         return "local_guest"
     return _resolve_authenticated_tenant_id(request, credentials)
 
@@ -449,17 +451,8 @@ from backend.routes.sync import register_sync_routes
 from backend.routes.tts import register_tts_routes
 from backend.routes.usage import register_usage_routes
 
-async def verify_infrastructure_access_or_guest(
-    request: Request,
-    tenant_id: str = Depends(get_tenant_id_or_guest),
-) -> str:
-    if tenant_id == "local_guest":
-        return tenant_id
-    return await verify_infrastructure_access(request, tenant_id)
-
-
 register_chat_routes(
-    app, get_tenant_id_or_guest, verify_infrastructure_access_or_guest, limiter, config
+    app, get_tenant_id, verify_infrastructure_access, limiter, config
 )
 register_ingestion_routes(
     app, get_tenant_id, verify_infrastructure_access, limiter, config
@@ -474,7 +467,7 @@ register_project_routes(
 )
 register_file_routes(app, get_tenant_id, verify_infrastructure_access, limiter, config)
 register_artifact_routes(
-    app, get_tenant_id_or_guest, verify_infrastructure_access_or_guest, limiter, config
+    app, get_tenant_id, verify_infrastructure_access, limiter, config
 )
 register_api_key_routes(app, get_tenant_id, _get_supabase)
 register_integration_routes(app, get_tenant_id, _get_supabase, config)
