@@ -28,7 +28,7 @@ dependencies = [
     "sentry-sdk[fastapi]",
     "emoji",
     "python-multipart",
-    "pypdf>=7.1.1",
+    "pypdf>=7.2.0",
     "python-docx",
     "openpyxl",
     "python-pptx",
