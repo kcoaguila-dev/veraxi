@@ -333,7 +333,7 @@ def _resolve_authenticated_tenant_id(
     return _decode_and_validate_jwt(token)
 
 
-_GUEST_ALLOWED_PREFIXES = ("/api/chat", "/api/artifacts")
+_GUEST_ALLOWED_PREFIXES = ("/api/chat", "/api/artifacts", "/api/models/discover")
 _GUEST_BLOCKED_PREFIXES = ("/api/chat/files", "/api/chat/upload_attachment")
 
 
