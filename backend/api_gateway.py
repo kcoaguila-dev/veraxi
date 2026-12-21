@@ -249,16 +249,17 @@ security = HTTPBearer(auto_error=False)
 def _get_jwt_payload(token: str) -> dict:
     try:
         signing_key = jwks_client.get_signing_key_from_jwt(token)
-        decode_kwargs: dict[str, object] = {
-            "algorithms": ["RS256", "ES256"],
-            "audience": "authenticated",
-        }
-        if config.supabase_url:
-            decode_kwargs["issuer"] = f"{config.supabase_url.rstrip('/')}/auth/v1"
+        issuer = (
+            f"{config.supabase_url.rstrip('/')}/auth/v1"
+            if config.supabase_url
+            else None
+        )
         return jwt.decode(
             token,
             signing_key.key,
-            **decode_kwargs,
+            algorithms=["RS256", "ES256"],
+            audience="authenticated",
+            issuer=issuer,
         )
     except jwt.ExpiredSignatureError as e:
         logger.warning(f"JWT Expired: {e}")
