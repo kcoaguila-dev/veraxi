@@ -80,12 +80,12 @@ ocr = [
     "docling",
 ]
 browser = [
-    "browser-use>=1.0.8",
+    "browser-use>=1.0.9",
     "playwright>=1.65.2",
 ]
 full = [
     "docling",
-    "browser-use>=1.0.8",
+    "browser-use>=1.0.9",
     "playwright>=1.65.2",
     "opentimelineio",
     "stripe",
