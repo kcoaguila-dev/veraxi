@@ -322,7 +322,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         ..._planOptions.map(
           (plan) => Padding(
             padding: const EdgeInsets.only(bottom: 14),
-            child: _buildPlanCard(plan, cardBg: cardBg, border: border, muted: muted),
+            child: _buildPlanCard(plan,
+                cardBg: cardBg, border: border, muted: muted),
           ),
         ),
         const SizedBox(height: 12),
@@ -336,7 +337,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.lock_outline, color: Color(0xFF8B5CF6), size: 20),
+              const Icon(Icons.lock_outline,
+                  color: Color(0xFF8B5CF6), size: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -501,7 +503,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(plan.title, style: TextStyle(color: muted, fontSize: 14)),
+                child: Text(plan.title,
+                    style: TextStyle(color: muted, fontSize: 14)),
               ),
               const SizedBox(width: 8),
               Text(

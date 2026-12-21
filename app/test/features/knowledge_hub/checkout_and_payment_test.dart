@@ -12,7 +12,8 @@ class _MockApiClient extends Mock implements ApiClient {}
 
 class _FakePaymentViewModel extends PaymentViewModel {
   String? lastPlan;
-  _FakePaymentViewModel() : super(PaymentRepository(apiClient: _MockApiClient()));
+  _FakePaymentViewModel()
+      : super(PaymentRepository(apiClient: _MockApiClient()));
 
   @override
   Future<String?> startCheckout(String plan) async {
@@ -35,9 +36,10 @@ void main() {
     final mockApi = _MockApiClient();
     when(() => mockApi.post('/v1/payments/create-checkout-session',
             body: {'plan': 'pro_annual'}))
-        .thenAnswer((_) async => {'checkout_url': 'https://checkout.stripe.com/1'});
-    when(() => mockApi.post('/v1/payments/portal', body: {}))
-        .thenAnswer((_) async => {'portal_url': 'https://billing.stripe.com/1'});
+        .thenAnswer(
+            (_) async => {'checkout_url': 'https://checkout.stripe.com/1'});
+    when(() => mockApi.post('/v1/payments/portal', body: {})).thenAnswer(
+        (_) async => {'portal_url': 'https://billing.stripe.com/1'});
     when(() => mockApi.get('/v1/payments/status')).thenAnswer((_) async => {
           'is_subscribed': true,
           'tier': 'pro',
@@ -50,14 +52,16 @@ void main() {
     final repo = PaymentRepository(apiClient: mockApi);
     expect(await repo.createCheckoutSession(plan: 'pro_annual'),
         'https://checkout.stripe.com/1');
-    expect(await repo.createBillingPortalSession(), 'https://billing.stripe.com/1');
+    expect(await repo.createBillingPortalSession(),
+        'https://billing.stripe.com/1');
     final status = await repo.fetchBillingStatus();
     expect(status.isSubscribed, isTrue);
     expect(status.tier, 'pro');
     expect(await repo.issueOfflineLicenseKey(), 'vxlic.abc.def');
   });
 
-  testWidgets('CheckoutScreen preselects team_monthly and has no local card fields',
+  testWidgets(
+      'CheckoutScreen preselects team_monthly and has no local card fields',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -88,7 +92,9 @@ void main() {
     expect(fakeVm.lastPlan, 'team_monthly');
   });
 
-  test('resolvePostLoginRedirect preserves safe relative paths and blocks open redirects', () {
+  test(
+      'resolvePostLoginRedirect preserves safe relative paths and blocks open redirects',
+      () {
     expect(resolvePostLoginRedirect('/checkout?plan=pro_annual'),
         '/checkout?plan=pro_annual');
     expect(resolvePostLoginRedirect('https://evil.com'), '/chat');
