@@ -19,9 +19,7 @@ def _resolve_pdf_path(source: str) -> str | None:
         return os.path.abspath(source)
 
     search_dirs = [
-        "/home/ubuntu/Documents/book",
-        os.path.expanduser("~/Documents/book"),
-        os.getcwd(),
+        d for d in (os.environ.get("DOCUMENTS_DIR"), os.getcwd()) if d
     ]
     norm_source = re.sub(r"[^a-zA-Z0-9]", "", source.lower())
     for d in search_dirs:

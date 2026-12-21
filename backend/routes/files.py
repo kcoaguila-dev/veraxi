@@ -77,8 +77,6 @@ def register_file_routes(
             os.path.join(os.getcwd(), "uploads"),
             os.path.join(os.getcwd(), "seed"),
             "/app/data",
-            os.path.expanduser("~/Documents/book"),
-            "/home/ubuntu/Documents/book",
         ]
         custom_dir = os.environ.get("DOCUMENTS_DIR")
         if custom_dir:

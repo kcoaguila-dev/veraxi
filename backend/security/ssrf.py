@@ -119,3 +119,94 @@ def validate_external_url(url: str, *, allow_private: bool | None = None) -> str
                 f"URL host {hostname!r} resolves to a disallowed address ({address})."
             )
     return url
+
+
+_NEO4J_SCHEMES = frozenset(
+    {"bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc"}
+)
+_QDRANT_SCHEMES = frozenset({"http", "https"})
+
+
+def _check_literal_ip(hostname: str, *, allow_private: bool) -> bool:
+    """If hostname is a literal IP, validate it and return True; else False."""
+    try:
+        ipaddress.ip_address(hostname)
+    except ValueError:
+        return False
+    checker = _is_always_blocked_ip if allow_private else _is_blocked_ip
+    if checker(hostname):
+        raise SsrfBlockedError(
+            f"URL host {hostname!r} is a disallowed IP address."
+        )
+    return True
+
+
+def _validate_byod_uri(
+    raw_uri: str,
+    *,
+    allowed_schemes: frozenset[str],
+    allow_private: bool,
+    resolve_dns: bool,
+) -> str:
+    """Validate a tenant-supplied BYOD database URI against SSRF & path escapes."""
+    if not raw_uri or not isinstance(raw_uri, str):
+        raise SsrfBlockedError("BYOD URI is required.")
+    cleaned = raw_uri.strip()
+    if cleaned.startswith(("/", "./", "../", ":")) or cleaned.lower().startswith("file:"):
+        raise SsrfBlockedError("Local filesystem paths are not allowed for BYOD URIs.")
+    parsed = urlparse(cleaned)
+    if parsed.scheme.lower() not in allowed_schemes:
+        raise SsrfBlockedError(
+            f"Disallowed BYOD URI scheme {parsed.scheme!r}."
+        )
+    hostname = parsed.hostname
+    if not hostname:
+        raise SsrfBlockedError("BYOD URI must include a hostname.")
+    if hostname.lower() in _ALWAYS_BLOCKED_HOSTS:
+        raise SsrfBlockedError(f"BYOD host {hostname!r} is disallowed.")
+    if not allow_private and hostname.lower() == "localhost":
+        raise SsrfBlockedError("Loopback BYOD host is disallowed.")
+
+    is_literal = _check_literal_ip(hostname, allow_private=allow_private)
+    if is_literal or not resolve_dns or allow_private:
+        return cleaned
+
+    try:
+        addresses = _resolve(hostname)
+    except OSError as e:
+        sentry_sdk.capture_exception(e)
+        raise SsrfBlockedError(
+            f"Hostname {hostname!r} could not be resolved."
+        ) from e
+    if not addresses:
+        raise SsrfBlockedError(f"Hostname {hostname!r} could not be resolved.")
+    for address in addresses:
+        if _is_blocked_ip(address):
+            raise SsrfBlockedError(
+                f"BYOD host {hostname!r} resolves to a disallowed address ({address})."
+            )
+    return cleaned
+
+
+def validate_byod_qdrant_url(
+    url: str, *, allow_private: bool = False, resolve_dns: bool = True
+) -> str:
+    """Validate a tenant-supplied BYOD Qdrant URL (http/https only, no local paths)."""
+    return _validate_byod_uri(
+        url,
+        allowed_schemes=_QDRANT_SCHEMES,
+        allow_private=allow_private,
+        resolve_dns=resolve_dns,
+    )
+
+
+def validate_byod_neo4j_uri(
+    uri: str, *, allow_private: bool = False, resolve_dns: bool = True
+) -> str:
+    """Validate a tenant-supplied BYOD Neo4j URI (bolt/neo4j schemes only)."""
+    return _validate_byod_uri(
+        uri,
+        allowed_schemes=_NEO4J_SCHEMES,
+        allow_private=allow_private,
+        resolve_dns=resolve_dns,
+    )

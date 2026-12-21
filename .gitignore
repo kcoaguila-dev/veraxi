@@ -59,6 +59,8 @@ backend/tts/cache/
 *.wav
 
 .deepeval/
+.codex/
+.impeccable/
 *.patch
 analyze.txt
 test_out.txt

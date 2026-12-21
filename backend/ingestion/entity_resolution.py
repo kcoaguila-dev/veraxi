@@ -1,40 +1,17 @@
 from typing import Any
 
-import unicodedata
 import re
 
 import numpy as np
 
 from backend.ingestion.chunk_embed import embed_text, get_embedding_model
-
-
-GENERIC_SUFFIXES = {
-    # Academic / analytical suffixes
-    "model",
-    "formula",
-    "equation",
-    "theory",
-    "method",
-    "algorithm",
-    "framework",
-    "approach",
-    # Corporate / legal suffixes
-    "inc",
-    "incorporated",
-    "corp",
-    "corporation",
-    "ltd",
-    "limited",
-    "llc",
-    "plc",
-    "co",
-    "company",
-    "group",
-    "holdings",
-    # Institutional / organizational structure suffixes
-    "system",
-    "board",
-}
+from backend.storage.entity_keys import (
+    GENERIC_SUFFIXES,  # noqa: F401
+    acronym_of,  # noqa: F401
+    entity_key,  # noqa: F401
+    normalize_name,
+    strip_generic_suffix,
+)
 
 _PARENTHETICAL_RE = re.compile(
     r"(?:([A-Z][A-Za-z0-9\-]+(?:\s+[A-Z][A-Za-z0-9\-]+)*)|(?:^|[\s,;])([A-Za-z0-9\-]+))\s*\(\s*(?:also\s+known\s+as\s+|commonly\s+called\s+|hereafter\s+|or\s+)?([A-Za-z][A-Za-z0-9\-\s]{1,35}?)\s*\)"
@@ -283,35 +260,6 @@ def extract_in_text_aliases(text: str) -> dict[str, set[str]]:
     return alias_map
 
 
-def normalize_name(name: str) -> str:
-    """Casefold, NFKC, replace `_`, `-`, `.`, `'` with space, collapse whitespace, strip."""
-    norm = unicodedata.normalize("NFKC", name).casefold()
-    norm = re.sub(r"[_\-\.']", " ", norm)
-    norm = re.sub(r"\s+", " ", norm).strip()
-    return norm
-
-
-def strip_generic_suffix(norm: str) -> str:
-    """Strips leading articles ('the', 'a', 'an') and trailing generic/corporate/institutional suffixes."""
-    words = norm.split()
-    if len(words) > 1 and words[0] in {"the", "a", "an"}:
-        words = words[1:]
-
-    while len(words) > 1 and words[-1] in GENERIC_SUFFIXES:
-        words = words[:-1]
-
-    return " ".join(words)
-
-
-def acronym_of(norm: str) -> str | None:
-    """Returns initials for phrases with >= 2 words after suffix stripping (e.g. "black scholes merton" -> "bsm")."""
-    stripped = strip_generic_suffix(norm)
-    words = stripped.split()
-    if len(words) >= 2:
-        return "".join(w[0] for w in words if w)
-    return None
-
-
 def acronym_candidates(norm: str) -> set[str]:
     """Returns possible acronyms for a phrase (both with and without generic suffix stripping)."""
     candidates = set()
@@ -365,12 +313,6 @@ def is_acronym_match(a: str, b: str) -> bool:
             or tokens_b[0] in acronym_candidates(stripped_a)
         )
     )
-
-
-def entity_key(tenant_id: str, label: str, name: str) -> str:
-    """Formatted as `{tenant_id}::{label}::{strip_generic_suffix(normalize_name(name))}`."""
-    norm = strip_generic_suffix(normalize_name(name))
-    return f"{tenant_id}::{label}::{norm}"
 
 
 def _find_matching_cluster(

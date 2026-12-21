@@ -45,7 +45,7 @@ echo "-> Running Flutter Integration Test..."
 cd app
 set +e # Don't exit immediately if test fails so we can teardown
 adb reverse tcp:$PORT tcp:$PORT || true
-xvfb-run /home/ubuntu/development/flutter/bin/flutter test integration_test/true_e2e_test.dart --dart-define=API_URL=http://127.0.0.1:$PORT/api
+xvfb-run "${FLUTTER_BIN:-flutter}" test integration_test/true_e2e_test.dart --dart-define=API_URL=http://127.0.0.1:$PORT/api
 TEST_EXIT_CODE=$?
 set -e
 cleanup() {

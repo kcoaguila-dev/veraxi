@@ -360,7 +360,7 @@ def _count_tokens(model_name: str | None, text: str) -> int:
     import litellm
 
     try:
-        return int(litellm.token_counter(model=model_name, text=text))
+        return int(litellm.token_counter(model=model_name or "gpt-4o", text=text))
     except Exception:
         return int(litellm.token_counter(model="gpt-4o", text=text))
 

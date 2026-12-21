@@ -5,7 +5,7 @@
 
 set -e
 
-WORKSPACE_DIR="/home/ubuntu/src/ai/veraxi"
+WORKSPACE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$WORKSPACE_DIR"
 
 echo "1. Generating 150-question stratified benchmark corpus..."

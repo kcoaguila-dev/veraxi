@@ -640,6 +640,17 @@ def main():
     )
     mcp_subparsers = mcp_parser.add_subparsers(dest="command", help="MCP actions")
 
+    # `veraxi mcp serve ...` (Zero-Docker SQLite WAL + FTS5 stdio MCP server)
+    serve_parser = mcp_subparsers.add_parser(
+        "serve",
+        help="Run zero-Docker local SQLite code-graph MCP server over stdio",
+    )
+    serve_parser.add_argument(
+        "--repo",
+        default=".",
+        help="Path to the repository root to index and serve (default: .)",
+    )
+
     # `veraxi mcp install ...`
     install_parser = mcp_subparsers.add_parser(
         "install", help="1-Click automatic MCP configuration"
@@ -688,6 +699,16 @@ def main():
     query_parser.add_argument(
         "--json", action="store_true", help="Output raw JSON for pipeline integration"
     )
+
+    # --- license ---
+    lic_parser = subparsers.add_parser(
+        "license", help="Manage offline Ed25519 Pro/Team license keys"
+    )
+    lic_sub = lic_parser.add_subparsers(dest="license_command", help="License actions")
+    lic_act = lic_sub.add_parser("activate", help="Activate a vxlic.* license key")
+    lic_act.add_argument("token", help="Signed vxlic.<payload>.<signature> token")
+    lic_sub.add_parser("status", help="Show active license tier and expiry")
+    lic_sub.add_parser("deactivate", help="Remove the locally stored license key")
 
     # --- config ---
     config_parser = subparsers.add_parser(
@@ -1255,10 +1276,28 @@ def main():
             endpoint=endpoint,
         )
 
+    elif args.subcommand == "license":
+        import json as _json
+
+        from .license_cmd import activate_license, deactivate_license, license_status
+
+        if args.license_command == "activate":
+            print(_json.dumps(activate_license(args.token), indent=2))
+        elif args.license_command == "deactivate":
+            print(_json.dumps(deactivate_license(), indent=2))
+        else:
+            print(_json.dumps(license_status(), indent=2))
+        sys.exit(0)
+
     elif args.subcommand == "mcp":
         if not args.command:
             mcp_parser.print_help()
             sys.exit(0)
+
+        if args.command == "serve":
+            from .mcp_stdio import run_mcp_stdio
+
+            sys.exit(run_mcp_stdio(repo_path=args.repo))
 
         if args.command == "install":
             key, endpoint = resolve_credentials(args.key, args.endpoint)

@@ -11,8 +11,17 @@ api.veraxi.me {
     reverse_proxy /docs* backend:8000
     reverse_proxy /openapi.json backend:8000
     
-    # Route everything else to the Flutter Web (Nginx) container
-    reverse_proxy /* web:80
+    # Route /app/* to the Flutter Web (Nginx) workbench container
+    handle /app* {
+        reverse_proxy web:80
+    }
+
+    # Serve fast, SEO-indexable static HTML landing & docs on /
+    handle {
+        root * /srv/site
+        try_files {path} /index.html
+        file_server
+    }
 }
 
 # Android emulator viewer — ws-scrcpy streams the Redroid container to the browser

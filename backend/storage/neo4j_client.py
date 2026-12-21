@@ -1,3 +1,4 @@
+from collections import OrderedDict
 from datetime import UTC, datetime
 import logging
 import uuid
@@ -7,19 +8,33 @@ from unittest.mock import Mock
 from neo4j import GraphDatabase
 
 from backend import context as byod_context
+from backend.security.ssrf import validate_byod_neo4j_uri
 
 logger = logging.getLogger(__name__)
 
 
-from backend.ingestion.entity_resolution import (
+from backend.storage.entity_keys import (
     acronym_of,
     entity_key,
     normalize_name,
     strip_generic_suffix,
 )
 
-_DRIVER_CACHE: dict[tuple[str, str, str], Any] = {}
+_MAX_CACHE_SIZE = 32
+_DRIVER_CACHE: OrderedDict[tuple[str, str, str], Any] = OrderedDict()
 _ENSURED_LABELS_CACHE: set[tuple[str, str]] = set()
+
+
+def _cache_put_driver(cache_key: tuple[str, str, str], driver: Any) -> None:
+    """Insert into bounded LRU driver cache, closing the oldest evicted driver."""
+    _DRIVER_CACHE[cache_key] = driver
+    _DRIVER_CACHE.move_to_end(cache_key)
+    while len(_DRIVER_CACHE) > _MAX_CACHE_SIZE:
+        _, evicted = _DRIVER_CACHE.popitem(last=False)
+        try:
+            evicted.close()
+        except Exception as err:
+            logger.debug("Failed closing evicted Neo4j driver: %s", err)
 
 
 def close_all_neo4j_drivers():
@@ -65,11 +80,12 @@ class Neo4jStorageClient:
 
         if not is_mock and cache_key in _DRIVER_CACHE:
             self.driver = _DRIVER_CACHE[cache_key]
+            _DRIVER_CACHE.move_to_end(cache_key)
             self._is_pooled = True
         else:
             self.driver = GraphDatabase.driver(uri, auth=(user, password))
             if not is_mock:
-                _DRIVER_CACHE[cache_key] = self.driver
+                _cache_put_driver(cache_key, self.driver)
                 self._is_pooled = True
             else:
                 self._is_pooled = False
@@ -120,6 +136,12 @@ class Neo4jStorageClient:
         request_uri = byod_context.request_neo4j_uri.get()
         request_user = byod_context.request_neo4j_user.get()
         request_pass = byod_context.request_neo4j_pass.get()
+
+        if request_uri:
+            allow_private = not bool(getattr(config, "is_enterprise", False))
+            request_uri = validate_byod_neo4j_uri(
+                request_uri, allow_private=allow_private
+            )
 
         uri = request_uri if request_uri else config.neo4j_uri
         user = request_user if request_user else config.neo4j_user

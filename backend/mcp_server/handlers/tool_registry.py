@@ -37,8 +37,6 @@ def _document_search_dirs() -> list[str]:
     """Returns the server-controlled directories documents may be resolved from."""
     candidates = [
         os.environ.get("DOCUMENTS_DIR"),
-        os.path.expanduser("~/Documents/book"),
-        "/home/ubuntu/Documents/book",
         "/app/data",
         os.path.join(os.getcwd(), "uploads"),
         os.path.join(os.getcwd(), "seed"),
