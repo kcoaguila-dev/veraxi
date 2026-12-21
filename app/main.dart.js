@@ -47791,23 +47791,24 @@ ih:function ih(){},
 YA:function YA(a,b,c){this.a=a
 this.b=b
 this.c=c},
-bfj(a,b){var s=0,r=A.p(t.bW),q,p,o,n,m,l,k,j,i
+bfj(a,b){var s=0,r=A.p(t.bW),q,p,o,n,m,l,k,j,i,h
 var $async$bfj=A.l(function(c,d){if(c===1)return A.m(d,r)
-for(;;)switch(s){case 0:n=v.G
-m=n.window.screenX
-l=B.i.bb(n.window.outerWidth-600,2)
-k=n.window.screenY
-j=B.i.bb(n.window.outerHeight-720,2)
-i=n.window.open(a,"veraxi_oauth","popup=yes,width=600,height=720,left="+A.u(m+l)+",top="+A.u(k+j))
-if(i==null){q=null
+for(;;)switch(s){case 0:m=v.G
+l=m.window.screenX
+k=B.i.bb(m.window.outerWidth-600,2)
+j=m.window.screenY
+i=B.i.bb(m.window.outerHeight-720,2)
+h=m.window.open(a,"veraxi_oauth","popup=yes,width=600,height=720,left="+A.u(l+k)+",top="+A.u(j+i))
+if(h==null){q=null
 s=1
-break}m=new A.ar($.as,t.BP)
+break}l=new A.ar($.as,t.BP)
 p=A.cH()
 o=A.cH()
-l=new A.cI7(new A.b_(m,t.NI),p,o)
-p.sei(A.Sq(n.window,"message",new A.cI5(b,l),!1,t.o))
-o.sei(A.a3P(B.eN,new A.cI6(i,l)))
-q=m
+k=new A.cI7(new A.b_(l,t.NI),p,o)
+n=m.window.location.origin
+p.sei(A.Sq(m.window,"message",new A.cI5(h,n,b,k),!1,t.o))
+o.sei(A.a3P(B.eN,new A.cI6(h,k)))
+q=l
 s=1
 break
 case 1:return A.n(q,r)}})
@@ -47825,8 +47826,11 @@ return new A.YA(!1,!1,q!=null&&q.length!==0?q:"oauth_failed")},
 cI7:function cI7(a,b,c){this.a=a
 this.b=b
 this.c=c},
-cI5:function cI5(a,b){this.a=a
-this.b=b},
+cI5:function cI5(a,b,c,d){var _=this
+_.a=a
+_.b=b
+_.c=c
+_.d=d},
 cI6:function cI6(a,b){this.a=a
 this.b=b},
 auI:function auI(){},
@@ -50540,7 +50544,7 @@ switch(a){case"svg":s="<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\
 break
 case"mermaid":s=A.by(b,"&","&amp;")
 s=A.by(s,"<","&lt;")
-s="<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <script src=\"https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js\"></script>\n<script>\n(function () {\n  var pending = {};\n  var counter = 0;\n  function settle(reply) {\n    if (!reply || reply.type !== 'veraxi_storage_reply') return;\n    var entry = pending[reply.requestId];\n    if (!entry) return;\n    delete pending[reply.requestId];\n    if (reply.ok) entry.resolve(reply.data);\n    else entry.reject(new Error(reply.error || 'storage error'));\n  }\n  window.__veraxiStorageReply = settle;\n  window.addEventListener('message', function (event) {\n    var data = event.data;\n    if (typeof data === 'string') {\n      try { data = JSON.parse(data); } catch (e) { return; }\n    }\n    settle(data);\n  });\n  function send(op, key, value) {\n    return new Promise(function (resolve, reject) {\n      var requestId = 'vs_' + (++counter) + '_' + Date.now();\n      pending[requestId] = { resolve: resolve, reject: reject };\n      var msg = { type: 'veraxi_storage', requestId: requestId, op: op,\n                  key: key || null, value: value === undefined ? null : value };\n      var raw = JSON.stringify(msg);\n      setTimeout(function () {\n        if (pending[requestId]) {\n          delete pending[requestId];\n          reject(new Error('veraxiStorage: host did not reply'));\n        }\n      }, 10000);\n      if (typeof VeraxiStorage !== 'undefined' && VeraxiStorage.postMessage) {\n        VeraxiStorage.postMessage(raw);\n      } else if (typeof VeraxiRunner !== 'undefined' && VeraxiRunner.postMessage) {\n        VeraxiRunner.postMessage(raw);\n      } else {\n        window.parent.postMessage(raw, '*');\n      }\n    });\n  }\n  var api = {\n    get: function (key) { return send('get', key); },\n    set: function (key, value) { return send('set', key, String(value)); },\n    delete: function (key) { return send('delete', key); },\n    list: function (prefix) { return send('list', prefix || ''); }\n  };\n  window.veraxiStorage = api;\n  window.storage = api;\n})();\n</script>\n  <style>\n    body {\n      margin: 0;\n      padding: 24px;\n      background: #141416;\n      color: #E2E8F0;\n      display: flex;\n      justify-content: center;\n      align-items: center;\n      min-height: 85vh;\n      font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif;\n    }\n    .mermaid {\n      display: flex;\n      justify-content: center;\n      width: 100%;\n    }\n  </style>\n</head>\n<body>\n  <pre class=\"mermaid\">\n"+A.by(s,">","&gt;")+"\n  </pre>\n  <script>\n    mermaid.initialize({\n      startOnLoad: true,\n      theme: 'dark',\n      securityLevel: 'loose'\n    });\n  </script>\n</body>\n</html>\n"
+s="<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <script src=\"https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js\"></script>\n<script>\n(function () {\n  var pending = {};\n  var counter = 0;\n  function settle(reply) {\n    if (!reply || reply.type !== 'veraxi_storage_reply') return;\n    var entry = pending[reply.requestId];\n    if (!entry) return;\n    delete pending[reply.requestId];\n    if (reply.ok) entry.resolve(reply.data);\n    else entry.reject(new Error(reply.error || 'storage error'));\n  }\n  window.__veraxiStorageReply = settle;\n  window.addEventListener('message', function (event) {\n    var data = event.data;\n    if (typeof data === 'string') {\n      try { data = JSON.parse(data); } catch (e) { return; }\n    }\n    settle(data);\n  });\n  function send(op, key, value) {\n    return new Promise(function (resolve, reject) {\n      var requestId = 'vs_' + (++counter) + '_' + Date.now();\n      pending[requestId] = { resolve: resolve, reject: reject };\n      var msg = { type: 'veraxi_storage', requestId: requestId, op: op,\n                  key: key || null, value: value === undefined ? null : value };\n      var raw = JSON.stringify(msg);\n      setTimeout(function () {\n        if (pending[requestId]) {\n          delete pending[requestId];\n          reject(new Error('veraxiStorage: host did not reply'));\n        }\n      }, 10000);\n      if (typeof VeraxiStorage !== 'undefined' && VeraxiStorage.postMessage) {\n        VeraxiStorage.postMessage(raw);\n      } else if (typeof VeraxiRunner !== 'undefined' && VeraxiRunner.postMessage) {\n        VeraxiRunner.postMessage(raw);\n      } else {\n        window.parent.postMessage(raw, '*');\n      }\n    });\n  }\n  var api = {\n    get: function (key) { return send('get', key); },\n    set: function (key, value) { return send('set', key, String(value)); },\n    delete: function (key) { return send('delete', key); },\n    list: function (prefix) { return send('list', prefix || ''); }\n  };\n  window.veraxiStorage = api;\n  window.storage = api;\n})();\n</script>\n  <style>\n    body {\n      margin: 0;\n      padding: 24px;\n      background: #141416;\n      color: #E2E8F0;\n      display: flex;\n      justify-content: center;\n      align-items: center;\n      min-height: 85vh;\n      font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif;\n    }\n    .mermaid {\n      display: flex;\n      justify-content: center;\n      width: 100%;\n    }\n  </style>\n</head>\n<body>\n  <pre class=\"mermaid\">\n"+A.by(s,">","&gt;")+"\n  </pre>\n  <script>\n    mermaid.initialize({\n      startOnLoad: true,\n      theme: 'dark',\n      securityLevel: 'strict'\n    });\n  </script>\n</body>\n</html>\n"
 break
 case"react":s=A.dzk(b,c)
 break
@@ -177776,8 +177780,11 @@ J.ag0(this.c.b4())
 s.ce(0,a)},
 $S:1148}
 A.cI5.prototype={
-$1(a){var s=A.dxD(a.data,this.a)
-if(s!=null)this.b.$1(s)},
+$1(a){var s,r=this
+if(!J.j(a.source,r.a))return
+if(!J.j(a.origin,r.b))return
+s=A.dxD(a.data,r.c)
+if(s!=null)r.d.$1(s)},
 $S:5}
 A.cI6.prototype={
 $1(a){if(this.a.closed)this.b.$1(B.cys)},
