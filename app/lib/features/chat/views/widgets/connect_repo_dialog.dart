@@ -545,7 +545,7 @@ class _LocalPathTab extends StatelessWidget {
             fontFamily: 'monospace',
             fontSize: 12.5,
           ),
-          decoration: _inputDecoration('/home/ubuntu/src/ai/veraxi'),
+          decoration: _inputDecoration('/path/to/your/repo'),
         ),
         const SizedBox(height: 12),
         if (repos.isNotEmpty) ...[

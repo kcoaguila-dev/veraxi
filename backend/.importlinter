@@ -33,3 +33,11 @@ source_modules=
     backend.ingestion
 forbidden_modules=
     backend.retrieval
+
+[importlinter:contract:5]
+name=storage must not import ingestion
+type=forbidden
+source_modules=
+    backend.storage
+forbidden_modules=
+    backend.ingestion

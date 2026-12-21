@@ -39,7 +39,7 @@ After creating the app:
 
 ## 2. Apply Supabase Database Migration
 
-Run [008_github_app.sql](file:///home/ubuntu/src/ai/veraxi/backend/migrations/008_github_app.sql) in the Supabase SQL Editor (or `psql`). This creates `github_app_installations` and `github_app_repos` with Row-Level Security enabled.
+Run [008_github_app.sql](../backend/migrations/008_github_app.sql) in the Supabase SQL Editor (or `psql`). This creates `github_app_installations` and `github_app_repos` with Row-Level Security enabled.
 
 ---
 

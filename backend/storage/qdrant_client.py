@@ -1,3 +1,4 @@
+from collections import OrderedDict
 import logging
 import uuid
 from typing import Any
@@ -13,12 +14,26 @@ from qdrant_client.models import (
 )
 
 from backend import context as byod_context
+from backend.security.ssrf import validate_byod_qdrant_url
 from backend.storage.scope import scope_filter_values
 
 logger = logging.getLogger(__name__)
 
-_CLIENT_CACHE: dict[tuple[str, str | None], Any] = {}
+_MAX_CACHE_SIZE = 32
+_CLIENT_CACHE: OrderedDict[tuple[str, str | None], Any] = OrderedDict()
 _INITIALIZED_COLLECTIONS: set[tuple[str, str, int]] = set()
+
+
+def _cache_put_client(cache_key: tuple[str, str | None], client: Any) -> None:
+    """Insert into bounded LRU client cache, closing the oldest evicted client."""
+    _CLIENT_CACHE[cache_key] = client
+    _CLIENT_CACHE.move_to_end(cache_key)
+    while len(_CLIENT_CACHE) > _MAX_CACHE_SIZE:
+        _, evicted = _CLIENT_CACHE.popitem(last=False)
+        try:
+            evicted.close()
+        except Exception as err:
+            logger.debug("Failed closing evicted Qdrant client: %s", err)
 
 
 def close_all_qdrant_clients():
@@ -40,6 +55,11 @@ class QdrantStorageClient:
             cfg = get_config()
             request_url = byod_context.request_qdrant_url.get()
             request_key = byod_context.request_qdrant_key.get()
+            if request_url:
+                allow_private = not bool(getattr(cfg, "is_enterprise", False))
+                request_url = validate_byod_qdrant_url(
+                    request_url, allow_private=allow_private
+                )
             url = request_url if request_url else cfg.qdrant_url
             if api_key is None:
                 api_key = request_key if request_key else cfg.qdrant_api_key
@@ -62,6 +82,7 @@ class QdrantStorageClient:
 
         if not is_mock and not is_memory_or_path and cache_key in _CLIENT_CACHE:
             self.client = _CLIENT_CACHE[cache_key]
+            _CLIENT_CACHE.move_to_end(cache_key)
             self._is_pooled = True
         else:
             if url == ":memory:":
@@ -76,7 +97,7 @@ class QdrantStorageClient:
                 self.client = QdrantClient(url=url)
 
             if not is_mock and not is_memory_or_path:
-                _CLIENT_CACHE[cache_key] = self.client
+                _cache_put_client(cache_key, self.client)
                 self._is_pooled = True
             else:
                 self._is_pooled = False
@@ -86,6 +107,12 @@ class QdrantStorageClient:
         # Check if BYOD context variables are set (from request headers)
         request_url = byod_context.request_qdrant_url.get()
         request_key = byod_context.request_qdrant_key.get()
+
+        if request_url:
+            allow_private = not bool(getattr(config, "is_enterprise", False))
+            request_url = validate_byod_qdrant_url(
+                request_url, allow_private=allow_private
+            )
 
         url = request_url if request_url else config.qdrant_url
         api_key = request_key if request_key else config.qdrant_api_key

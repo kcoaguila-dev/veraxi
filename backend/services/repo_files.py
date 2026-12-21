@@ -118,8 +118,6 @@ def allowed_code_roots() -> list[str]:
     roots = [
         os.getcwd(),
         "/app/data",
-        os.path.expanduser("~/Documents/book"),
-        "/home/ubuntu/Documents/book",
     ]
     custom_dir = os.environ.get("DOCUMENTS_DIR")
     if custom_dir:

@@ -6,7 +6,9 @@ provides shared auth dependencies.
 """
 
 import asyncio
+import hmac
 import logging
+import os
 import sys
 from contextlib import asynccontextmanager
 
@@ -49,8 +51,10 @@ config = get_config()
 if config.sentry_dsn:
     sentry_sdk.init(
         dsn=config.sentry_dsn,
-        traces_sample_rate=1.0,
-        profile_session_sample_rate=1.0,
+        traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.05")),
+        profile_session_sample_rate=float(
+            os.environ.get("SENTRY_PROFILES_SAMPLE_RATE", "0.0")
+        ),
         integrations=[FastApiIntegration()],
     )
 
@@ -150,27 +154,77 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 
 
+from fastapi.responses import JSONResponse
+from backend.security.ssrf import (
+    SsrfBlockedError,
+    validate_byod_neo4j_uri,
+    validate_byod_qdrant_url,
+)
+
+
 class ByodContextMiddleware:
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http":
-            headers = dict(scope.get("headers", []))
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-            def get_header(key: str) -> str | None:
-                val = headers.get(key.encode("latin-1"))
-                return val.decode("latin-1") if val else None
+        headers = dict(scope.get("headers", []))
 
-            byod_context.request_neo4j_uri.set(get_header("x-byod-neo4j-uri"))
-            byod_context.request_neo4j_user.set(get_header("x-byod-neo4j-user"))
-            byod_context.request_neo4j_pass.set(get_header("x-byod-neo4j-pass"))
-            byod_context.request_qdrant_url.set(get_header("x-byod-qdrant-url"))
-            byod_context.request_qdrant_key.set(get_header("x-byod-qdrant-key"))
-            byod_context.request_browserbase_key.set(
-                get_header("x-byod-browserbase-key")
+        def get_header(key: str) -> str | None:
+            val = headers.get(key.encode("latin-1"))
+            return val.decode("latin-1") if val else None
+
+        neo4j_uri = get_header("x-byod-neo4j-uri")
+        qdrant_url = get_header("x-byod-qdrant-url")
+        allow_private = not bool(getattr(get_config(), "is_enterprise", False))
+
+        try:
+            if neo4j_uri:
+                neo4j_uri = validate_byod_neo4j_uri(
+                    neo4j_uri, allow_private=allow_private, resolve_dns=False
+                )
+            if qdrant_url:
+                qdrant_url = validate_byod_qdrant_url(
+                    qdrant_url, allow_private=allow_private, resolve_dns=False
+                )
+        except SsrfBlockedError:
+            response = JSONResponse(
+                status_code=400,
+                content={"detail": "Disallowed BYOD database URI."},
             )
-        await self.app(scope, receive, send)
+            await response(scope, receive, send)
+            return
+
+        tokens = (
+            (byod_context.request_neo4j_uri, byod_context.request_neo4j_uri.set(neo4j_uri)),
+            (
+                byod_context.request_neo4j_user,
+                byod_context.request_neo4j_user.set(get_header("x-byod-neo4j-user")),
+            ),
+            (
+                byod_context.request_neo4j_pass,
+                byod_context.request_neo4j_pass.set(get_header("x-byod-neo4j-pass")),
+            ),
+            (byod_context.request_qdrant_url, byod_context.request_qdrant_url.set(qdrant_url)),
+            (
+                byod_context.request_qdrant_key,
+                byod_context.request_qdrant_key.set(get_header("x-byod-qdrant-key")),
+            ),
+            (
+                byod_context.request_browserbase_key,
+                byod_context.request_browserbase_key.set(
+                    get_header("x-byod-browserbase-key")
+                ),
+            ),
+        )
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            for ctx_var, token in tokens:
+                ctx_var.reset(token)
 
 
 app.add_middleware(ByodContextMiddleware)
@@ -194,7 +248,7 @@ def _get_jwt_payload(token: str) -> dict:
         return jwt.decode(
             token,
             signing_key.key,
-            algorithms=["RS256", "ES256", "HS256"],
+            algorithms=["RS256", "ES256"],
             audience="authenticated",
         )
     except jwt.ExpiredSignatureError as e:
@@ -236,33 +290,28 @@ def _get_supabase() -> "Client | None":
     return _supabase_client
 
 
-def get_tenant_id(
-    request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(security),  # noqa: B008
-) -> str:
-    # Allow unauthenticated "guest" requests through — the chat endpoint enforces
-    # that these requests MUST supply their own API key (BYOK), so the server
-    # never bears the inference cost for guest sessions.
-    is_guest_request = (
-        request.headers.get("x-guest") == "true"
-        or request.query_params.get("guest") == "true"
+def _is_valid_internal_token(request: Request) -> bool:
+    internal_token = request.headers.get("x-internal-token")
+    return bool(
+        internal_token
+        and config.internal_service_key
+        and hmac.compare_digest(internal_token, config.internal_service_key)
     )
-    if is_guest_request and not credentials:
-        return "local_guest"
 
-    if not config.auth_enabled:
+
+def _resolve_authenticated_tenant_id(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None,
+) -> str:
+    active_config = get_config()
+    if not active_config.auth_enabled:
         header_tenant = request.headers.get("x-tenant-id")
         if header_tenant:
             return header_tenant
         return "local_personal_user"
 
     # Allow authenticated internal loopback/service calls
-    internal_token = request.headers.get("x-internal-token")
-    if (
-        internal_token
-        and config.internal_service_key
-        and internal_token == config.internal_service_key
-    ):
+    if _is_valid_internal_token(request):
         header_tenant = request.headers.get("x-tenant-id")
         if header_tenant:
             return header_tenant
@@ -282,6 +331,28 @@ def get_tenant_id(
             )
         return resolve_api_key(token, sb)
     return _decode_and_validate_jwt(token)
+
+
+def get_tenant_id(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),  # noqa: B008
+) -> str:
+    """Strictly authenticate the caller; rejects anonymous guest headers."""
+    return _resolve_authenticated_tenant_id(request, credentials)
+
+
+def get_tenant_id_or_guest(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),  # noqa: B008
+) -> str:
+    """Allow unauthenticated BYOK guest sessions on explicitly guest-aware routes."""
+    is_guest_request = (
+        request.headers.get("x-guest") == "true"
+        or request.query_params.get("guest") == "true"
+    )
+    if is_guest_request and not credentials:
+        return "local_guest"
+    return _resolve_authenticated_tenant_id(request, credentials)
 
 
 async def is_tenant_subscribed(request: Request, tenant_id: str) -> bool:
@@ -324,12 +395,7 @@ async def verify_infrastructure_access(
         return tenant_id
 
     # Internal service token or ephemeral namespaces bypass subscription checks
-    internal_token = request.headers.get("x-internal-token")
-    if (
-        internal_token
-        and config.internal_service_key
-        and internal_token == config.internal_service_key
-    ):
+    if _is_valid_internal_token(request):
         return tenant_id
 
     if tenant_id.startswith("ephemeral_"):
@@ -383,7 +449,18 @@ from backend.routes.sync import register_sync_routes
 from backend.routes.tts import register_tts_routes
 from backend.routes.usage import register_usage_routes
 
-register_chat_routes(app, get_tenant_id, verify_infrastructure_access, limiter, config)
+async def verify_infrastructure_access_or_guest(
+    request: Request,
+    tenant_id: str = Depends(get_tenant_id_or_guest),
+) -> str:
+    if tenant_id == "local_guest":
+        return tenant_id
+    return await verify_infrastructure_access(request, tenant_id)
+
+
+register_chat_routes(
+    app, get_tenant_id_or_guest, verify_infrastructure_access_or_guest, limiter, config
+)
 register_ingestion_routes(
     app, get_tenant_id, verify_infrastructure_access, limiter, config
 )
@@ -397,7 +474,7 @@ register_project_routes(
 )
 register_file_routes(app, get_tenant_id, verify_infrastructure_access, limiter, config)
 register_artifact_routes(
-    app, get_tenant_id, verify_infrastructure_access, limiter, config
+    app, get_tenant_id_or_guest, verify_infrastructure_access_or_guest, limiter, config
 )
 register_api_key_routes(app, get_tenant_id, _get_supabase)
 register_integration_routes(app, get_tenant_id, _get_supabase, config)

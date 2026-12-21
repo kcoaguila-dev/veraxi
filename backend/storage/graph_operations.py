@@ -4,7 +4,7 @@ from typing import Any
 import sentry_sdk
 
 from backend.config import get_config
-from backend.ingestion.entity_resolution import (
+from backend.storage.entity_keys import (
     acronym_of,
     entity_key,
     normalize_name,

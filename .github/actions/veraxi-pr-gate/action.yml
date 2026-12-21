@@ -1,0 +1,58 @@
+name: "Veraxi Code Graph & Reachability PR Gate"
+description: "Zero-Docker deterministic PR blast-radius and CVE reachability gate powered by Veraxi SQLite + SCIP/AST."
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  base-ref:
+    description: "Git base ref to diff against (e.g. origin/main)"
+    required: false
+    default: "origin/main"
+  scip-json:
+    description: "Optional path to scip print --json output for high-confidence SCIP edges"
+    required: false
+    default: ""
+  license-key:
+    description: "Optional Veraxi Pro/Team offline Ed25519 license key (free for public OSS repos)"
+    required: false
+    default: ""
+  github-token:
+    description: "GITHUB_TOKEN used to post the PR blast-radius comment"
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run Veraxi Zero-Docker PR Gate
+      shell: bash
+      env:
+        VERAXI_LICENSE_KEY: ${{ inputs.license-key }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        BASE_REF: ${{ inputs.base-ref }}
+        SCIP_JSON: ${{ inputs.scip-json }}
+      run: |
+        python3 -m pip install --quiet --no-deps ./packages/veraxi-cli || true
+        PYTHONPATH="./packages/veraxi-cli/src:${PYTHONPATH:-}" python3 -c '
+        import os
+        from veraxi.cli.pr_gate import run_pr_gate, post_github_pr_comment
+        res = run_pr_gate(
+            ".",
+            base_ref=os.environ.get("BASE_REF", "HEAD"),
+            scip_json=os.environ.get("SCIP_JSON") or None,
+            output_md="veraxi-pr-report.md",
+            repo_name=os.environ.get("GITHUB_REPOSITORY"),
+        )
+        print(res["markdown"])
+        pr_num = os.environ.get("GITHUB_PR_NUMBER")
+        token = os.environ.get("GITHUB_TOKEN")
+        repo = os.environ.get("GITHUB_REPOSITORY")
+        if pr_num and token and repo:
+            post_github_pr_comment(
+                repo_full_name=repo,
+                pr_number=int(pr_num),
+                body=res["markdown"],
+                github_token=token,
+            )
+        '

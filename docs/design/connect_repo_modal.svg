@@ -60,7 +60,7 @@
   <!-- Local Path Input -->
   <text x="92" y="266" fill="#E4E4E7" font-family="Inter, sans-serif" font-size="12" font-weight="500">Repository Directory</text>
   <rect x="92" y="276" width="512" height="38" rx="8" fill="#0B0B0E" stroke="#32323A" stroke-width="1"/>
-  <text x="108" y="299" fill="#F4F4F5" font-family="monospace" font-size="12">/home/ubuntu/src/ai/veraxi</text>
+  <text x="108" y="299" fill="#F4F4F5" font-family="monospace" font-size="12">/path/to/your/repo</text>
 
   <!-- Already Indexed Repos List (from indexedReposProvider) -->
   <rect x="92" y="330" width="512" height="226" rx="10" fill="#0E0E12" stroke="#222227" stroke-width="1"/>
@@ -74,7 +74,7 @@
   <rect x="122" y="393" width="24" height="24" rx="6" fill="#22222A"/>
   <text x="129" y="409" fill="#E4E4E7" font-family="monospace" font-size="11" font-weight="700">V</text>
   <text x="158" y="401" fill="#F4F4F5" font-family="Inter, sans-serif" font-size="13" font-weight="600">veraxi</text>
-  <text x="158" y="420" fill="#71717A" font-family="Inter, sans-serif" font-size="11">/home/ubuntu/src/ai/veraxi · 412 files</text>
+  <text x="158" y="420" fill="#71717A" font-family="Inter, sans-serif" font-size="11">/path/to/your/repo · 412 files</text>
   <rect x="490" y="391" width="84" height="28" rx="7" fill="#14231D" stroke="#224438" stroke-width="1"/>
   <text x="502" y="409" fill="#34D399" font-family="Inter, sans-serif" font-size="11.5" font-weight="500">Use in chat</text>
 

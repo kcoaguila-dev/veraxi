@@ -76,7 +76,7 @@ class _FakeConnectRepoRepository extends ConnectRepoRepository {
       IndexedRepoItem(
         repoKey: 'veraxi',
         displayName: 'veraxi',
-        rootPath: '/home/ubuntu/src/ai/veraxi',
+        rootPath: '/path/to/your/repo',
         fileCount: 120,
         symbolCount: 450,
       ),
@@ -222,14 +222,14 @@ void main() {
 
     await tester.enterText(
       find.byType(TextField),
-      '/home/ubuntu/src/ai/veraxi',
+      '/path/to/your/repo',
     );
     await tester.ensureVisible(find.text('Connect & Index'));
     await tester.tap(find.text('Connect & Index'));
     await tester.pumpAndSettle();
 
     expect(find.text('Connect a repository'), findsNothing);
-    expect(repo.ingestedPaths, ['/home/ubuntu/src/ai/veraxi']);
+    expect(repo.ingestedPaths, ['/path/to/your/repo']);
   });
 
   testWidgets(
@@ -239,7 +239,7 @@ void main() {
     const existing = IndexedRepoItem(
       repoKey: 'veraxi',
       displayName: 'veraxi',
-      rootPath: '/home/ubuntu/src/ai/veraxi',
+      rootPath: '/path/to/your/repo',
       fileCount: 120,
       symbolCount: 450,
     );
