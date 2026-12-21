@@ -161,16 +161,23 @@ class AcpSessionBroker:
     async def resolve_permission(
         self, tenant_id: str, session_id: str, request_id: str, outcome: str
     ) -> bool:
-        del tenant_id
+        if self._session_tenants.get(session_id) != tenant_id:
+            return False
         return await self.local_driver.resolve_permission(session_id, request_id, outcome)
 
     async def cancel_session(self, tenant_id: str, session_id: str) -> bool:
-        del tenant_id
+        if self._session_tenants.get(session_id) != tenant_id:
+            return False
         return await self.local_driver.cancel_session_turn(session_id)
 
-    async def close_session(self, session_id: str) -> None:
+    async def close_session(
+        self, session_id: str, tenant_id: str | None = None
+    ) -> bool:
+        if tenant_id is not None and self._session_tenants.get(session_id) != tenant_id:
+            return False
         self._session_tenants.pop(session_id, None)
         await self.local_driver.close_session(session_id)
+        return True
 
 
 _GLOBAL_BROKER: AcpSessionBroker | None = None

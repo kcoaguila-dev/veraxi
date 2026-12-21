@@ -19,7 +19,7 @@ services:
       - redroid-data:/data
       - /dev/binderfs:/dev/binderfs
     ports:
-      - "5555:5555"
+      - "127.0.0.1:5555:5555"
     command:
       - "androidboot.redroid_gpu_mode=guest"
       - "redroid.width=1080"
@@ -29,7 +29,7 @@ services:
   ws-scrcpy:
     image: smanx/ws-scrcpy
     ports:
-      - "8081:8000"
+      - "127.0.0.1:8081:8000"
     depends_on:
       - redroid
 

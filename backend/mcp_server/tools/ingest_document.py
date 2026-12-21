@@ -47,6 +47,13 @@ def mcp_ingest_document(
 
     try:
         if file_path:
+            if os.environ.get("VERAXI_ALLOW_MCP_FILE_INGEST", "false").lower() != "true":
+                return {
+                    "error": (
+                        "Server-side file_path ingestion via MCP is disabled for security. "
+                        "Use /api/admin/ingest/upload or a public HTTPS url instead."
+                    )
+                }
             if not os.path.exists(file_path):
                 return {"error": f"File not found: {file_path}"}
 
@@ -123,6 +130,11 @@ def mcp_get_ingest_status(tenant_id: str, job_id: str) -> dict[str, Any]:
     """
     Polls the status of an active ingestion job.
     """
+    import re
+
+    if not isinstance(job_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", job_id):
+        return {"error": "Invalid job_id format"}
+
     cfg = get_config()
     api_base = cfg.internal_api_url
     headers = {

@@ -170,17 +170,31 @@ class LocalExecutor:
 
     def write_file(self, path: str, content: str) -> None:
         resolved = resolve_under_repo(self.repo, path)
+        rel_parts = resolved.relative_to(self.repo.resolve()).parts
+        if ".git" in rel_parts:
+            raise ValueError("Writing inside .git/ is forbidden")
         resolved.parent.mkdir(parents=True, exist_ok=True)
         resolved.write_text(content)
 
     async def get_diff(self) -> str:
+        safe_git = [
+            "git",
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "core.pager=cat",
+            "-c",
+            "diff.external=",
+            "-c",
+            "core.hooksPath=/dev/null",
+        ]
         proc = await asyncio.create_subprocess_exec(
-            "git", "diff", cwd=str(self.repo), env=scrubbed_env(),
+            *safe_git, "diff", "--no-ext-diff", cwd=str(self.repo), env=scrubbed_env(),
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
         )
         stdout, _stderr = await proc.communicate()
         status_proc = await asyncio.create_subprocess_exec(
-            "git", "status", "--short", cwd=str(self.repo), env=scrubbed_env(),
+            *safe_git, "status", "--short", cwd=str(self.repo), env=scrubbed_env(),
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
         )
         status_out, _ = await status_proc.communicate()

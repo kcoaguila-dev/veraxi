@@ -323,6 +323,11 @@ def register_tts_routes(
         message_id: str,
         _tenant_id: str = Depends(get_tenant_id),
     ):
+        import re as _re
+
+        if not _re.fullmatch(r"[A-Za-z0-9_-]{1,128}", message_id):
+            raise HTTPException(status_code=400, detail="Invalid message_id")
+
         cache_dir = os.path.join(
             os.path.dirname(os.path.dirname(__file__)), "tts", "cache"
         )

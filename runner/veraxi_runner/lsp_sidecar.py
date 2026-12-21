@@ -309,8 +309,18 @@ class LspSidecarManager:
                 "pending": pending,
             }
 
+        allowed_methods = {
+            "textDocument/hover",
+            "textDocument/definition",
+            "textDocument/references",
+            "textDocument/documentSymbol",
+            "textDocument/publishDiagnostics",
+        }
+        if method not in allowed_methods:
+            raise ValueError(f"Disallowed LSP method: {method}")
+
         req_params = dict(params or {})
-        req_params.setdefault("textDocument", {"uri": uri})
+        req_params["textDocument"] = {"uri": uri}
         if line is not None and character is not None:
             req_params.setdefault("position", {"line": int(line), "character": int(character)})
         if method == "textDocument/references":
@@ -319,11 +329,21 @@ class LspSidecarManager:
         return {"uri": uri, "result": result}
 
     async def notify(self, *, path: str, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        allowed_notify = {
+            "textDocument/didOpen",
+            "textDocument/didChange",
+            "textDocument/didClose",
+            "textDocument/didSave",
+        }
+        if method not in allowed_notify:
+            raise ValueError(f"Disallowed LSP notification: {method}")
         resolved = self._resolve_file(path)
         lang = language_for_path(resolved)
         await self.start(language=lang, path=path)
         session = self._sessions[(self.repo, lang)]
-        await self._send(session, {"jsonrpc": "2.0", "method": method, "params": params or {}})
+        safe_params = dict(params or {})
+        safe_params["textDocument"] = {"uri": resolved.as_uri()}
+        await self._send(session, {"jsonrpc": "2.0", "method": method, "params": safe_params})
         return {"ok": True}
 
     async def stop(self, language: str | None = None) -> dict[str, Any]:

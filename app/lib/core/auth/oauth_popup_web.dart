@@ -35,7 +35,10 @@ Future<OAuthPopupResult?> launchOAuthPopup(
     completer.complete(result);
   }
 
+  final expectedOrigin = web.window.location.origin;
   sub = web.window.onMessage.listen((event) {
+    if (event.source != popup) return;
+    if (event.origin != expectedOrigin) return;
     final parsed = _parseOAuthMessage(event.data, provider);
     if (parsed != null) {
       finish(parsed);

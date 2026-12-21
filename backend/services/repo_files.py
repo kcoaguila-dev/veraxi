@@ -113,12 +113,34 @@ def normalize_rel_path(raw_path: str) -> str:
     return cleaned
 
 
+_SECRET_BASENAME_PREFIXES = (".env",)
+_SECRET_BASENAMES = frozenset({"id_rsa", "id_ed25519", "id_ecdsa", "id_dsa"})
+_SECRET_EXTENSIONS = (".pem", ".key", ".p12", ".pfx", ".jks")
+
+
+def is_secret_file_path(raw_path: str) -> bool:
+    """Return True if ``raw_path`` targets a known secret/credential file."""
+    cleaned = normalize_rel_path(raw_path).lower()
+    if not cleaned:
+        return False
+    parts = cleaned.split("/")
+    if ".git" in parts:
+        return True
+    base = parts[-1]
+    if base in _SECRET_BASENAMES:
+        return True
+    if any(base == p or base.startswith(f"{p}.") for p in _SECRET_BASENAME_PREFIXES):
+        return True
+    return base.endswith(_SECRET_EXTENSIONS)
+
+
 def allowed_code_roots() -> list[str]:
     """Server-controlled root directories a local repo may live under."""
-    roots = [
-        os.getcwd(),
-        "/app/data",
-    ]
+    from backend.config import get_config
+
+    roots: list[str] = ["/app/data"]
+    if not get_config().is_enterprise:
+        roots.insert(0, os.getcwd())
     custom_dir = os.environ.get("DOCUMENTS_DIR")
     if custom_dir:
         roots.append(custom_dir)
@@ -507,7 +529,10 @@ async def read_repo_file(
             sentry_sdk.capture_exception(exc)
             raise RepoFileError(404, "Code file unavailable from GitHub") from exc
 
-    if content is None:
+    if is_secret_file_path(clean_path):
+        raise RepoFileError(403, "Access to sensitive file is forbidden")
+
+    if content is None and gh_repo is None:
         resolved = await asyncio.to_thread(
             resolve_code_file_on_disk,
             clean_path,

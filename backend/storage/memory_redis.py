@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import builtins
+import time
 from typing import Any
 
 
@@ -17,27 +18,60 @@ class InMemoryRedisPool:
 
     def __init__(self) -> None:
         self._kv: dict[str, bytes] = {}
+        self._expirations: dict[str, float] = {}
         self._hashes: dict[str, dict[bytes, bytes]] = {}
         self._sets: dict[str, set[bytes]] = {}
 
+    def _evict_if_expired(self, key: str) -> None:
+        exp = self._expirations.get(key)
+        if exp is not None and time.monotonic() >= exp:
+            self._expirations.pop(key, None)
+            self._kv.pop(key, None)
+            self._hashes.pop(key, None)
+            self._sets.pop(key, None)
+
     async def get(self, key: str) -> bytes | None:
+        self._evict_if_expired(key)
         return self._kv.get(key)
 
+    async def getdel(self, key: str) -> bytes | None:
+        self._evict_if_expired(key)
+        self._expirations.pop(key, None)
+        return self._kv.pop(key, None)
+
     async def set(self, key: str, value: Any, *args, **kwargs) -> bool:
+        self._evict_if_expired(key)
+        if kwargs.get("nx") and key in self._kv:
+            return False
         self._kv[key] = _to_bytes(value)
+        ex = kwargs.get("ex")
+        px = kwargs.get("px")
+        if ex is not None:
+            self._expirations[key] = time.monotonic() + float(ex)
+        elif px is not None:
+            self._expirations[key] = time.monotonic() + (float(px) / 1000.0)
+        else:
+            self._expirations.pop(key, None)
         return True
 
     async def setex(self, key: str, ttl: int, value: Any) -> bool:
         self._kv[key] = _to_bytes(value)
+        self._expirations[key] = time.monotonic() + float(ttl)
         return True
 
     async def expire(self, key: str, ttl: int) -> bool:
-        return True
+        self._evict_if_expired(key)
+        if key in self._kv or key in self._hashes or key in self._sets:
+            self._expirations[key] = time.monotonic() + float(ttl)
+            return True
+        return False
 
     async def delete(self, *keys: str) -> int:
         removed = 0
         for k in keys:
+            self._evict_if_expired(k)
             removed += int(k in self._kv or k in self._hashes or k in self._sets)
+            self._expirations.pop(k, None)
             self._kv.pop(k, None)
             self._hashes.pop(k, None)
             self._sets.pop(k, None)

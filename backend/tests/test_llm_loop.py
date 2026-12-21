@@ -455,8 +455,10 @@ def test_simple_helpers():
     from backend.mcp_server.formatter import _prepend_system_messages
     from backend.mcp_server.llm_loop import _apply_observability_settings
 
-    # Test _apply_observability_settings
-    with patch.dict(os.environ, {}):
+    # Test _apply_observability_settings must NOT mutate process-global os.environ
+    with patch.dict(os.environ, {}, clear=False):
+        os.environ.pop("LANGCHAIN_PROJECT", None)
+        os.environ.pop("LANGCHAIN_API_KEY", None)
         _apply_observability_settings(
             {
                 "observability": {
@@ -465,8 +467,7 @@ def test_simple_helpers():
                 }
             }
         )
-        assert os.environ.get("LANGCHAIN_PROJECT") == "Veraxi"
-        assert os.environ.get("LANGCHAIN_TRACING_V2") == "true"
+        assert os.environ.get("LANGCHAIN_API_KEY") is None
 
     # Test _prepend_system_messages
     msgs = [HumanMessage(content="test")]

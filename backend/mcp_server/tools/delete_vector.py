@@ -57,7 +57,7 @@ def delete_vector(document_id: str, tenant_id: str = "default") -> str:
 
     pt = points[0]
     payload = pt.get("payload", {})
-    if payload.get("tenant_id") and payload.get("tenant_id") != tenant_id:
+    if payload.get("tenant_id") != tenant_id:
         return f"Unauthorized: Document ID '{document_id}' does not belong to tenant '{tenant_id}'."
 
     qdrant.delete_points(collection_name=target_collection, point_ids=[document_id])

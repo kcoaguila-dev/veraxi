@@ -96,7 +96,13 @@ async def lifespan(app: FastAPI):
 
         app.state.redis = InMemoryRedisPool()
     else:
-        app.state.redis = await create_pool(RedisSettings.from_dsn(config.redis_url))
+        from backend.worker import _json_job_deserializer, _json_job_serializer
+
+        app.state.redis = await create_pool(
+            RedisSettings.from_dsn(config.redis_url),
+            job_serializer=_json_job_serializer,
+            job_deserializer=_json_job_deserializer,
+        )
 
     verify_task: asyncio.Task[None] | None = None
     if "pytest" not in sys.modules:
@@ -129,7 +135,10 @@ app = FastAPI(
 def get_auth_token_key(request: Request) -> str:
     auth = request.headers.get("Authorization")
     if auth and auth.startswith("Bearer "):
-        return auth[7:]
+        import hashlib
+
+        digest = hashlib.sha256(auth[7:].encode("utf-8")).hexdigest()
+        return f"bearer:{digest}"
     return get_remote_address(request)
 
 
@@ -141,10 +150,11 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # ty
 # ---------------------------------------------------------------------------
 # CORS
 # ---------------------------------------------------------------------------
+_cors_origins = [o.strip() for o in config.cors_origins.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=config.cors_origins.split(","),
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    allow_credentials="*" not in _cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -245,11 +255,17 @@ security = HTTPBearer(auto_error=False)
 def _get_jwt_payload(token: str) -> dict:
     try:
         signing_key = jwks_client.get_signing_key_from_jwt(token)
+        issuer = (
+            f"{config.supabase_url.rstrip('/')}/auth/v1"
+            if config.supabase_url
+            else None
+        )
         return jwt.decode(
             token,
             signing_key.key,
             algorithms=["RS256", "ES256"],
             audience="authenticated",
+            issuer=issuer,
         )
     except jwt.ExpiredSignatureError as e:
         logger.warning(f"JWT Expired: {e}")

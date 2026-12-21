@@ -427,20 +427,26 @@ def _route_client(monkeypatch, model, roots):
 
     monkeypatch.setattr(routes, "_default_neo4j_client", lambda: model)
     monkeypatch.setattr(routes, "_allowed_roots", lambda: [str(roots)])
-    monkeypatch.delenv("GITHUB_WEBHOOK_SECRET", raising=False)
+    monkeypatch.setenv("GITHUB_WEBHOOK_SECRET", "test-webhook-secret")
     app = FastAPI()
     routes.register_code_intel_routes(app, lambda: TENANT, lambda: None, None)
     return TestClient(app, raise_server_exceptions=False)
 
 
 def _push(client, after: str, full_name: str = "acme/demo"):
+    import hashlib
+    import hmac
+
     body = json.dumps(
         {"repository": {"full_name": full_name}, "after": after}
     ).encode("utf-8")
+    sig = "sha256=" + hmac.new(
+        b"test-webhook-secret", body, hashlib.sha256
+    ).hexdigest()
     return client.post(
         "/api/v1/code/github-webhook",
         content=body,
-        headers={"x-github-event": "push"},
+        headers={"x-github-event": "push", "x-hub-signature-256": sig},
     )
 
 

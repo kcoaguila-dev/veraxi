@@ -42,7 +42,9 @@ def _build_query_graph_params(
     }
 
 
-def _hydrate_graph_hits_from_qdrant(config, hits: list[GraphHit]) -> None:
+def _hydrate_graph_hits_from_qdrant(
+    config, hits: list[GraphHit], tenant_id: str | None = None
+) -> None:
     """Hydrate GraphHits with document chunk text, page_number, and source from Qdrant."""
     if not hits:
         return
@@ -53,11 +55,17 @@ def _hydrate_graph_hits_from_qdrant(config, hits: list[GraphHit]) -> None:
         q_ids = [h.id for h in hits if not h.id.startswith("neo4j:")]
         if q_ids:
             q_points = qdrant.get_points(config.qdrant_collection_name, q_ids)
-            q_map = {
-                p["id"]: p.get("payload", {})
-                for p in q_points
-                if isinstance(p, dict) and "id" in p
-            }
+            q_map = {}
+            for p in q_points:
+                if not isinstance(p, dict) or "id" not in p:
+                    continue
+                payload = p.get("payload", {})
+                if tenant_id is not None and payload.get("tenant_id") not in (
+                    tenant_id,
+                    "public",
+                ):
+                    continue
+                q_map[p["id"]] = payload
             for h in hits:
                 if h.id in q_map:
                     for k, v in q_map[h.id].items():
@@ -110,7 +118,9 @@ _SHARED_PATH_TAIL = """
 """
 
 
-def _rows_to_graph_hits(config, results: list[dict]) -> list[GraphHit]:
+def _rows_to_graph_hits(
+    config, results: list[dict], tenant_id: str | None = None
+) -> list[GraphHit]:
     """Convert raw Neo4j traversal rows into deduplicated, hydrated GraphHit objects."""
     hits: list[GraphHit] = []
     seen: set[str] = set()
@@ -152,7 +162,7 @@ def _rows_to_graph_hits(config, results: list[dict]) -> list[GraphHit]:
             payload["graph_path"] = graph_path
         hits.append(GraphHit(id=q_id, payload=payload))
 
-    _hydrate_graph_hits_from_qdrant(config, hits)
+    _hydrate_graph_hits_from_qdrant(config, hits, tenant_id=tenant_id)
     return hits
 
 
@@ -247,7 +257,7 @@ def query_graph(
 
     results = neo4j.execute_read(query, params)
     neo4j.close()
-    return _rows_to_graph_hits(config, results)
+    return _rows_to_graph_hits(config, results, tenant_id=tenant_id)
 
 
 def query_graph_by_node_ids(
@@ -295,7 +305,7 @@ def query_graph_by_node_ids(
 
     results = neo4j.execute_read(query, params)
     neo4j.close()
-    return _rows_to_graph_hits(config, results)
+    return _rows_to_graph_hits(config, results, tenant_id=tenant_id)
 
 
 def extract_seed_entity_candidates(v_hits: list, query_text: str = "") -> list[str]:

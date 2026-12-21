@@ -681,10 +681,26 @@ class LocalGraphStore:
 
     def _changed_files_vs_base(self, base_ref: str) -> list[str]:
         """Return changed code files using three-dot merge-base diff when possible."""
+        if (
+            not isinstance(base_ref, str)
+            or not base_ref
+            or base_ref.startswith("-")
+            or any(c.isspace() or ord(c) < 32 for c in base_ref)
+        ):
+            raise ValueError(f"Invalid git base_ref: {base_ref!r}")
         stdout = ""
         if base_ref != "HEAD":
             three_dot = subprocess.run(
-                ["git", "-C", str(self.repo_root), "diff", "--name-only", f"{base_ref}...HEAD"],
+                [
+                    "git",
+                    "-C",
+                    str(self.repo_root),
+                    "diff",
+                    "--name-only",
+                    "--end-of-options",
+                    f"{base_ref}...HEAD",
+                    "--",
+                ],
                 capture_output=True,
                 text=True,
                 timeout=10,
@@ -694,7 +710,16 @@ class LocalGraphStore:
                 stdout = three_dot.stdout
         if not stdout:
             two_dot = subprocess.run(
-                ["git", "-C", str(self.repo_root), "diff", "--name-only", base_ref],
+                [
+                    "git",
+                    "-C",
+                    str(self.repo_root),
+                    "diff",
+                    "--name-only",
+                    "--end-of-options",
+                    base_ref,
+                    "--",
+                ],
                 capture_output=True,
                 text=True,
                 timeout=10,

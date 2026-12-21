@@ -196,13 +196,27 @@ class SandboxProvider(ABC):
         """Clone ``repo_url`` onto an isolated branch; returns branch."""
         if not repo_url:
             return ""
+        cleaned_url = repo_url.strip()
+        if (
+            not cleaned_url.startswith(("https://", "git@"))
+            or any(c.isspace() for c in cleaned_url)
+            or cleaned_url.startswith("-")
+        ):
+            raise ValueError("Invalid repository URL: must be an https:// or git@ URL")
+        import shlex
+
         branch = self._branch_for(session_id) if self.settings.get("isolate_git_branch", True) else ""
-        clone_cmd = f"git clone {repo_url} repo"
+        clone_cmd = (
+            f"git -c core.hooksPath=/dev/null clone -- {shlex.quote(cleaned_url)} repo"
+        )
         async for _event in self.exec_command(session_id, clone_cmd, timeout_sec=300):
             pass
         if branch:
             async for _event in self.exec_command(
-                session_id, f"git checkout -b {branch}", cwd="repo", timeout_sec=60
+                session_id,
+                f"git checkout -b {shlex.quote(branch)}",
+                cwd="repo",
+                timeout_sec=60,
             ):
                 pass
         return branch

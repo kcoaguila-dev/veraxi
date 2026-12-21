@@ -83,3 +83,7 @@ def _enforce_cap(tenant_id: str, config: Config) -> None:
     except Exception as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"Failed to check hard cap for tenant {tenant_id}: {e}")
+        raise HTTPException(
+            status_code=503,
+            detail="Quota verification temporarily unavailable. Please retry.",
+        ) from e

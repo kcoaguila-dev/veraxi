@@ -62,7 +62,7 @@ def _audit_guard(event: str, args: tuple) -> None:
     if event in ("os.listdir", "os.scandir"):
         dir_arg = args[0] if args else "."
         if not isinstance(dir_arg, int):
-            norm_dir = os.path.realpath(str(dir_arg))
+            norm_dir = os.path.realpath(os.fsdecode(dir_arg))
             norm_sandbox = os.path.realpath(sandbox_dir)
             allowed_dir_prefixes = (
                 norm_sandbox,
@@ -72,8 +72,38 @@ def _audit_guard(event: str, args: tuple) -> None:
                 "/lib",
                 "/lib64",
             )
-            if not any(norm_dir.startswith(prefix) for prefix in allowed_dir_prefixes):
+            if not any(
+                os.path.commonpath([norm_dir, prefix]) == prefix
+                for prefix in allowed_dir_prefixes
+            ):
                 raise PermissionError(f"Directory listing outside sandbox forbidden: {dir_arg}")
+
+    # 4b. Block destructive filesystem operations outside sandbox
+    if event in (
+        "os.remove",
+        "os.unlink",
+        "os.rename",
+        "os.replace",
+        "os.symlink",
+        "os.link",
+        "os.chmod",
+        "os.chown",
+        "os.truncate",
+        "os.mkdir",
+        "os.rmdir",
+    ):
+        norm_sandbox = os.path.realpath(sandbox_dir)
+        for raw_arg in args:
+            if isinstance(raw_arg, (str, bytes, os.PathLike)):
+                target = os.path.realpath(os.fsdecode(raw_arg))
+                try:
+                    inside = os.path.commonpath([target, norm_sandbox]) == norm_sandbox
+                except ValueError:
+                    inside = False
+                if not inside:
+                    raise PermissionError(
+                        f"Filesystem mutation '{event}' outside sandbox forbidden: {target}"
+                    )
 
     # 5. Filter filesystem reads/writes
     if event == "open":
@@ -81,10 +111,12 @@ def _audit_guard(event: str, args: tuple) -> None:
         mode = args[1] if len(args) > 1 else ""
         flags = args[2] if len(args) > 2 else 0
 
-        if isinstance(path, (int, bytes)):
-            return
+        if isinstance(path, int):
+            if path in (0, 1, 2):
+                return
+            raise PermissionError(f"Raw file descriptor open forbidden: {path}")
 
-        path_str = str(path)
+        path_str = os.fsdecode(path)
         norm = os.path.realpath(path_str)
 
         # Block reading sensitive host files, credentials, and environmental secrets
@@ -109,7 +141,11 @@ def _audit_guard(event: str, args: tuple) -> None:
         )
         norm_sandbox = os.path.realpath(sandbox_dir)
         if is_write:
-            if not norm.startswith(norm_sandbox):
+            try:
+                in_sandbox = os.path.commonpath([norm, norm_sandbox]) == norm_sandbox
+            except ValueError:
+                in_sandbox = False
+            if not in_sandbox:
                 raise PermissionError(f"Write access outside sandbox forbidden: {path_str}")
         else:
             # Strict read whitelist: only allow sandbox_dir and standard Python/OS runtime libraries
@@ -126,7 +162,15 @@ def _audit_guard(event: str, args: tuple) -> None:
                 "/dev/urandom",
                 "/proc/self",
             )
-            if not any(norm.startswith(prefix) for prefix in allowed_read_prefixes):
+            allowed = False
+            for prefix in allowed_read_prefixes:
+                try:
+                    if os.path.commonpath([norm, prefix]) == prefix:
+                        allowed = True
+                        break
+                except ValueError:
+                    continue
+            if not allowed:
                 raise PermissionError(f"Read access outside sandbox forbidden: {path_str}")
 
 

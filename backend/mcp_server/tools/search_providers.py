@@ -150,7 +150,11 @@ class WikipediaProvider(SearchProvider):
     ) -> list[dict]:
         clean_query = query.strip()
         encoded = urllib.parse.quote_plus(clean_query)
-        lang_code = language.lower() if language and len(language) == 2 else "en"
+        lang_code = (
+            language.lower()
+            if language and len(language) == 2 and language.isalpha()
+            else "en"
+        )
         opensearch_url = f"https://{lang_code}.wikipedia.org/w/api.php?action=opensearch&search={encoded}&limit={max_results}&namespace=0&format=json"
 
         headers = get_browser_headers({"Accept": "application/json"})
@@ -212,9 +216,15 @@ class SearXNGProvider(SearchProvider):
         config = get_config()
         searxng_url = config.searxng_url
 
-        # Allow user to override with their own SearXNG instance
+        # Allow user to override with their own SearXNG instance (SSRF-validated)
         if web_settings.get("searxng_url"):
-            searxng_url = web_settings["searxng_url"]
+            from backend.security.ssrf import SsrfBlockedError, validate_external_url
+
+            try:
+                searxng_url = validate_external_url(str(web_settings["searxng_url"]))
+            except SsrfBlockedError as exc:
+                logger.warning("Blocked unsafe searxng_url override: %s", exc)
+                return []
 
         if not searxng_url:
             logger.error("SEARXNG_URL is not configured.")
@@ -245,7 +255,7 @@ class SearXNGProvider(SearchProvider):
         url = f"{searxng_url}?{urllib.parse.urlencode(params_dict)}"
         results: list[dict] = []
 
-        timeout = int(web_settings.get("_timeout") or 10)
+        timeout = max(1, min(int(web_settings.get("_timeout") or 10), 15))
         try:
             req = urllib.request.Request(url, headers=get_browser_headers())
             with urllib.request.urlopen(req, timeout=timeout) as response:

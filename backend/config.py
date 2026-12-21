@@ -406,7 +406,7 @@ class Config:
             == "true",
             auth_enabled=os.environ.get("AUTH_ENABLED", "true").lower() == "true",
             max_tenant_nodes=int(os.environ.get("MAX_TENANT_NODES", "1000")),
-            cors_origins=os.environ.get("CORS_ORIGINS", "*"),
+            cors_origins=os.environ.get("CORS_ORIGINS", "http://localhost:3000"),
             gpt_sovits_base_url=os.environ.get(
                 "GPT_SOVITS_BASE_URL", "http://localhost:9880"
             ),
@@ -427,9 +427,7 @@ class Config:
             internal_api_url=os.environ.get(
                 "INTERNAL_API_URL", "http://localhost:8000/api"
             ),
-            internal_service_key=os.environ.get(
-                "INTERNAL_SERVICE_KEY", os.environ.get("SUPABASE_SERVICE_KEY", "")
-            ),
+            internal_service_key=os.environ.get("INTERNAL_SERVICE_KEY", ""),
             admin_tenant_ids=[
                 t.strip()
                 for t in os.environ.get("ADMIN_TENANT_IDS", "").split(",")

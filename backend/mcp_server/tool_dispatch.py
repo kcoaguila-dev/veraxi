@@ -856,9 +856,14 @@ def _execute_single_tool(
             try:
                 import requests  # type: ignore[import-untyped]
 
+                ci_headers: dict[str, str] = {}
+                ci_secret = os.environ.get("CODE_INTERPRETER_SECRET", "")
+                if ci_secret:
+                    ci_headers["Authorization"] = f"Bearer {ci_secret}"
                 resp = requests.post(
                     config.code_interpreter_url,
                     json={"code": code_to_run},
+                    headers=ci_headers,
                     timeout=15,
                 )
                 resp.raise_for_status()
@@ -869,6 +874,16 @@ def _execute_single_tool(
                 data = None
 
         if data is None:
+            if getattr(config, "is_enterprise", False):
+                class CodeUnavailableHit:
+                    def __init__(self) -> None:
+                        self.id = "code_err"
+                        self.payload = {
+                            "error": "Isolated code interpreter is unavailable in enterprise mode."
+                        }
+                        self.sources = ["Python Sandbox Error"]
+
+                return [CodeUnavailableHit()], []
             try:
                 data = execute_python_code(code_to_run)
                 source_label = "Python Sandbox (Zero-Trust)"
