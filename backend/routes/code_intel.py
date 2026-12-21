@@ -20,7 +20,6 @@ outside the allowed roots are rejected before any filesystem walk.
 """
 
 import asyncio
-import gzip
 import hashlib
 import hmac
 import json

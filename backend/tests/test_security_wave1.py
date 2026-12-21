@@ -137,7 +137,6 @@ def test_tts_get_audio_rejects_glob_wildcard():
 
 def test_qdrant_backpropagate_and_hydrate_ignore_foreign_tenant_points():
     from backend.mcp_server.tools.query_graph import _hydrate_graph_hits_from_qdrant
-    from backend.retrieval.merge_rank import GraphHit
     from backend.storage.graph_operations import _backpropagate_links_to_qdrant
 
     fake_qdrant = MagicMock()

@@ -249,7 +249,7 @@ security = HTTPBearer(auto_error=False)
 def _get_jwt_payload(token: str) -> dict:
     try:
         signing_key = jwks_client.get_signing_key_from_jwt(token)
-        decode_kwargs: dict[str, Any] = {
+        decode_kwargs: dict[str, object] = {
             "algorithms": ["RS256", "ES256"],
             "audience": "authenticated",
         }
