@@ -3,9 +3,6 @@ FROM python:3.12-slim
 # Set working directory
 WORKDIR /app
 
-# Copy the backend source
-COPY . /app/backend/
-
 # Set Python path so `backend` module can be imported
 ENV PYTHONPATH=/app
 
@@ -22,10 +19,15 @@ RUN apt-get update && \
     fi && \
     rm -rf /var/lib/apt/lists/*
 
-# Install python dependencies statically for production
+# Install third-party python dependencies first so code edits don't invalidate the 8GB layer
+COPY pyproject.toml /app/backend/pyproject.toml
 RUN cd backend && if [ -n "$INSTALL_EXTRAS" ]; then pip install --no-cache-dir ".[${INSTALL_EXTRAS}]"; else pip install --no-cache-dir .; fi
 RUN python -m spacy download xx_ent_wiki_sm && python -m spacy download en_core_web_sm
 RUN if echo "$INSTALL_EXTRAS" | grep -Eq "browser|full"; then playwright install --with-deps chromium; fi
+
+# Copy the backend source after dependencies are cached
+COPY . /app/backend/
+RUN pip install --no-cache-dir --no-deps /app/backend
 
 # Create non-root user for security
 RUN useradd -m appuser && chown -R appuser:appuser /app
