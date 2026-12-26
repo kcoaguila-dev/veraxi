@@ -18,8 +18,9 @@ self-hosted development.
 import ipaddress
 import logging
 import socket
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse, urlunparse
 
+import httpx
 import sentry_sdk
 
 logger = logging.getLogger(__name__)
@@ -98,17 +99,14 @@ def _is_blocked_ip(ip_text: str) -> bool:
     return bool(ip.is_loopback or ip.is_private or _is_always_blocked_ip(ip_text))
 
 
-def validate_external_url(url: str, *, allow_private: bool | None = None) -> str:
-    """Validate an outbound URL and return it unchanged.
-
-    Raises :class:`SsrfBlockedError` (a ``ValueError``) when the scheme
-    is not http/https, the hostname is missing or unresolvable, or any
-    resolved address is non-public. ``allow_private`` overrides the
-    ``ALLOW_PRIVATE_MCP_URLS`` config when explicitly passed.
-    """
+def validate_external_url_and_resolve(
+    url: str, *, allow_private: bool | None = None
+) -> tuple[str, list[str]]:
+    """Validate an outbound URL and return ``(cleaned_url, resolved_ips)``."""
     if not url or not isinstance(url, str):
         raise SsrfBlockedError("URL is required.")
-    parsed = urlparse(url.strip())
+    cleaned = url.strip()
+    parsed = urlparse(cleaned)
     if parsed.scheme not in ("http", "https"):
         raise SsrfBlockedError(
             f"URL scheme must be http or https, got {parsed.scheme!r}."
@@ -135,7 +133,85 @@ def validate_external_url(url: str, *, allow_private: bool | None = None) -> str
             raise SsrfBlockedError(
                 f"URL host {hostname!r} resolves to a disallowed address ({address})."
             )
+    return cleaned, addresses
+
+
+def validate_external_url(url: str, *, allow_private: bool | None = None) -> str:
+    """Validate an outbound URL and return it unchanged.
+
+    Raises :class:`SsrfBlockedError` (a ``ValueError``) when the scheme
+    is not http/https, the hostname is missing or unresolvable, or any
+    resolved address is non-public. ``allow_private`` overrides the
+    ``ALLOW_PRIVATE_MCP_URLS`` config when explicitly passed.
+    """
+    validate_external_url_and_resolve(url, allow_private=allow_private)
     return url
+
+
+def _build_pinned_url(url: str, ip_addr: str) -> tuple[str, str, str]:
+    """Rewrite URL host to the validated IP while preserving Host header & SNI."""
+    parsed = urlparse(url)
+    hostname = parsed.hostname or ""
+    host_header = hostname
+    if parsed.port is not None:
+        host_header = f"{hostname}:{parsed.port}"
+    ip_host = f"[{ip_addr}]" if ":" in ip_addr else ip_addr
+    netloc = f"{ip_host}:{parsed.port}" if parsed.port is not None else ip_host
+    pinned = urlunparse(
+        (parsed.scheme, netloc, parsed.path, parsed.params, parsed.query, "")
+    )
+    return pinned, host_header, hostname
+
+
+def fetch_external_url_safe(
+    url: str,
+    *,
+    headers: dict[str, str] | None = None,
+    timeout: float = 15.0,
+    max_bytes: int = 50 * 1024 * 1024,
+    max_redirects: int = 5,
+    allow_private: bool | None = None,
+) -> tuple[bytes, str, str]:
+    """Fetch an external URL with IP-pinning, hop-by-hop redirect validation, and byte cap.
+
+    Returns ``(body_bytes, content_type, final_url)``.
+    """
+    current_url = url
+    req_headers = dict(headers or {})
+
+    with httpx.Client(follow_redirects=False, timeout=timeout) as client:
+        for _ in range(max_redirects + 1):
+            cleaned_url, addresses = validate_external_url_and_resolve(
+                current_url, allow_private=allow_private
+            )
+            pinned_url, host_header, sni_host = _build_pinned_url(
+                cleaned_url, addresses[0]
+            )
+            hop_headers = {**req_headers, "Host": host_header}
+            extensions = {"sni_hostname": sni_host.encode("ascii", errors="ignore")}
+
+            with client.stream(
+                "GET",
+                pinned_url,
+                headers=hop_headers,
+                extensions=extensions,
+            ) as resp:
+                if resp.is_redirect and resp.headers.get("location"):
+                    current_url = urljoin(cleaned_url, resp.headers["location"])
+                    continue
+
+                resp.raise_for_status()
+                buf = bytearray()
+                for chunk in resp.iter_bytes(chunk_size=65_536):
+                    buf.extend(chunk)
+                    if len(buf) > max_bytes:
+                        raise SsrfBlockedError(
+                            f"Remote response exceeds maximum allowed size ({max_bytes} bytes)."
+                        )
+                content_type = resp.headers.get("content-type", "")
+                return bytes(buf), content_type, cleaned_url
+
+    raise SsrfBlockedError(f"Too many redirects (max {max_redirects}).")
 
 
 _NEO4J_SCHEMES = frozenset(

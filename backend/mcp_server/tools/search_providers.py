@@ -21,6 +21,11 @@ from abc import ABC, abstractmethod
 import sentry_sdk
 
 from backend.config import get_config
+from backend.security.ssrf import (
+    SsrfBlockedError,
+    fetch_external_url_safe,
+    validate_external_url,
+)
 from backend.mcp_server.tools.scrapers.headers import get_browser_headers
 from backend.mcp_server.tools.scrapers.sanitizer import (
     apply_authority_weights,
@@ -217,9 +222,8 @@ class SearXNGProvider(SearchProvider):
         searxng_url = config.searxng_url
 
         # Allow user to override with their own SearXNG instance (SSRF-validated)
-        if web_settings.get("searxng_url"):
-            from backend.security.ssrf import SsrfBlockedError, validate_external_url
-
+        is_user_override = bool(web_settings.get("searxng_url"))
+        if is_user_override:
             try:
                 searxng_url = validate_external_url(str(web_settings["searxng_url"]))
             except SsrfBlockedError as exc:
@@ -255,33 +259,41 @@ class SearXNGProvider(SearchProvider):
         url = f"{searxng_url}?{urllib.parse.urlencode(params_dict)}"
         results: list[dict] = []
 
-        timeout = max(1, min(int(web_settings.get("_timeout") or 10), 15))
         try:
-            req = urllib.request.Request(url, headers=get_browser_headers())
-            with urllib.request.urlopen(req, timeout=timeout) as response:
-                if response.status != 200:
-                    logger.error("SearXNG returned status %s", response.status)
-                    return []
-                data = json.loads(response.read().decode("utf-8"))
-                seen_urls = set()
-                for res in data.get("results", []):
-                    u = res.get("url", "").strip()
-                    content = res.get("content", "").strip()
-                    if not u or u in seen_urls:
-                        continue
-                    # Reject bot challenges in snippets
-                    if is_bot_challenge_or_boilerplate(content):
-                        continue
-                    seen_urls.add(u)
-                    results.append(
-                        {
-                            "title": res.get("title", ""),
-                            "url": u,
-                            "content": content,
-                            "snippet": content,
-                            "score": float(res.get("score") or 1.0),
-                        }
-                    )
+            raw_timeout = web_settings.get("_timeout")
+            timeout = max(1, min(int(raw_timeout), 15)) if raw_timeout is not None else 10
+        except (TypeError, ValueError):
+            timeout = 10
+
+        try:
+            body, _, _ = fetch_external_url_safe(
+                url,
+                headers=get_browser_headers(),
+                timeout=timeout,
+                max_bytes=5 * 1024 * 1024,
+                max_redirects=3,
+                allow_private=None if is_user_override else True,
+            )
+            data = json.loads(body.decode("utf-8"))
+            seen_urls = set()
+            for res in data.get("results", []):
+                u = res.get("url", "").strip()
+                content = res.get("content", "").strip()
+                if not u or u in seen_urls:
+                    continue
+                # Reject bot challenges in snippets
+                if is_bot_challenge_or_boilerplate(content):
+                    continue
+                seen_urls.add(u)
+                results.append(
+                    {
+                        "title": res.get("title", ""),
+                        "url": u,
+                        "content": content,
+                        "snippet": content,
+                        "score": float(res.get("score") or 1.0),
+                    }
+                )
         except Exception as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("SearXNG search failed: %s", exc)
