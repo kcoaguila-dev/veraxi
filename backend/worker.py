@@ -82,7 +82,7 @@ async def process_ingestion_task(
             byod_payload = await _load_and_consume_byod_override(redis, byod_ref)
         except Exception as exc:
             sentry_sdk.capture_exception(exc)
-            logger.error("Failed decrypting BYOD credentials for tenant %s", tenant_id)
+            logger.error("Failed decrypting BYOD config for tenant %s", tenant_id)
             byod_payload = None
 
     if require_byod and (
