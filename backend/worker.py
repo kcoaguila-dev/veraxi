@@ -29,6 +29,27 @@ def should_run_scheduled_tenant_sync(
     return days_since_active is not None and days_since_active <= _MAX_INACTIVE_DAYS
 
 
+async def _load_and_consume_byod_override(
+    redis: Any, byod_ref: str | None
+) -> dict[str, str | None] | None:
+    """Fetch, decrypt, and immediately delete a one-shot BYOD credential ref from Redis."""
+    if not byod_ref or redis is None:
+        return None
+    raw = await redis.get(byod_ref)
+    try:
+        delete_fn = getattr(redis, "delete", None)
+        if callable(delete_fn):
+            await delete_fn(byod_ref)
+    except Exception as exc:
+        logger.debug("Failed deleting consumed BYOD ref %s: %s", byod_ref, exc)
+    if not raw:
+        return None
+    from backend.security.token_vault import decrypt_secrets
+
+    ciphertext = raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+    return decrypt_secrets(ciphertext)
+
+
 async def process_ingestion_task(
     ctx,
     text: str,
@@ -40,6 +61,9 @@ async def process_ingestion_task(
     chunk_size: int = 800,
     chunk_overlap: int = 150,
     source: str | None = None,
+    *,
+    byod_ref: str | None = None,
+    require_byod: bool = False,
 ):
     """
     Background worker task to ingest a document.
@@ -49,7 +73,30 @@ async def process_ingestion_task(
 
     import json
 
+    from backend import context as byod_context
+
     redis = ctx["redis"]
+    byod_payload: dict[str, str | None] | None = None
+    if byod_ref is not None:
+        try:
+            byod_payload = await _load_and_consume_byod_override(redis, byod_ref)
+        except Exception as exc:
+            sentry_sdk.capture_exception(exc)
+            logger.error("Failed decrypting BYOD credentials for tenant %s", tenant_id)
+            byod_payload = None
+
+    if require_byod and (
+        not byod_payload
+        or not byod_payload.get("neo4j_uri")
+        or not byod_payload.get("qdrant_url")
+    ):
+        error_msg = (
+            f"Ingestion aborted for tenant {tenant_id}: "
+            "BYOD credentials unavailable for background job."
+        )
+        logger.error(error_msg)
+        return {"status": "error", "message": error_msg}
+
     schema_json = await redis.get(f"tenant:{tenant_id}:schema")
 
     if not schema_json:
@@ -59,23 +106,39 @@ async def process_ingestion_task(
 
     schema = json.loads(schema_json)
 
-    # run_ingestion is currently synchronous, so we run it in a threadpool to avoid blocking the worker event loop
-    loop = asyncio.get_running_loop()
-    result = await loop.run_in_executor(
-        None,
-        run_ingestion,
-        config,
-        text,
-        schema,
-        tenant_id,
-        fast_extraction,
-        language,
-        custom_stop_words or [],
-        model,
-        chunk_size,
-        chunk_overlap,
-        source,
-    )
+    # run_ingestion is synchronous; asyncio.to_thread copies active ContextVars
+    # so BYOD database overrides propagate cleanly into the worker thread.
+    if byod_payload is not None:
+        with byod_context.byod_override_scope(byod_payload):
+            result = await asyncio.to_thread(
+                run_ingestion,
+                config,
+                text,
+                schema,
+                tenant_id,
+                fast_extraction,
+                language,
+                custom_stop_words or [],
+                model,
+                chunk_size,
+                chunk_overlap,
+                source,
+            )
+    else:
+        result = await asyncio.to_thread(
+            run_ingestion,
+            config,
+            text,
+            schema,
+            tenant_id,
+            fast_extraction,
+            language,
+            custom_stop_words or [],
+            model,
+            chunk_size,
+            chunk_overlap,
+            source,
+        )
 
     logger.info(f"Worker completed ingestion task for tenant {tenant_id}: {result}")
     return result

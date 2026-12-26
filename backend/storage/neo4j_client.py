@@ -1,9 +1,9 @@
 from collections import OrderedDict
 from datetime import UTC, datetime
 import logging
+import threading
 import uuid
 from typing import Any
-from unittest.mock import Mock
 
 from neo4j import GraphDatabase
 
@@ -21,22 +21,35 @@ from backend.storage.entity_keys import (
 )
 
 _MAX_CACHE_SIZE = 32
+_CACHE_LOCK = threading.Lock()
 _PINNED_DRIVERS: dict[tuple[str, str, str], Any] = {}
 _DRIVER_CACHE: OrderedDict[tuple[str, str, str], Any] = OrderedDict()
 _ENSURED_LABELS_CACHE: set[tuple[str, str]] = set()
+
+
+def _is_test_mock(obj: Any) -> bool:
+    """Detect unittest.mock objects without importing unittest.mock in production."""
+    return type(obj).__module__.startswith("unittest.mock") or hasattr(
+        obj, "_mock_return_value"
+    )
 
 
 def _cache_put_driver(
     cache_key: tuple[str, str, str], driver: Any, *, pinned: bool = False
 ) -> None:
     """Insert into bounded LRU driver cache (or pinned hosted map)."""
-    if pinned:
-        _PINNED_DRIVERS[cache_key] = driver
-        return
-    _DRIVER_CACHE[cache_key] = driver
-    _DRIVER_CACHE.move_to_end(cache_key)
-    while len(_DRIVER_CACHE) > _MAX_CACHE_SIZE:
-        _, evicted = _DRIVER_CACHE.popitem(last=False)
+    evicted_drivers: list[Any] = []
+    with _CACHE_LOCK:
+        if pinned:
+            _PINNED_DRIVERS[cache_key] = driver
+            return
+        _DRIVER_CACHE[cache_key] = driver
+        _DRIVER_CACHE.move_to_end(cache_key)
+        while len(_DRIVER_CACHE) > _MAX_CACHE_SIZE:
+            _, evicted = _DRIVER_CACHE.popitem(last=False)
+            evicted_drivers.append(evicted)
+
+    for evicted in evicted_drivers:
         try:
             evicted.close()
         except Exception as err:
@@ -45,14 +58,17 @@ def _cache_put_driver(
 
 def close_all_neo4j_drivers():
     """Explicitly close all cached Neo4j drivers (e.g., during app shutdown)."""
-    for driver in list(_PINNED_DRIVERS.values()) + list(_DRIVER_CACHE.values()):
+    with _CACHE_LOCK:
+        drivers = list(_PINNED_DRIVERS.values()) + list(_DRIVER_CACHE.values())
+        _PINNED_DRIVERS.clear()
+        _DRIVER_CACHE.clear()
+        _ENSURED_LABELS_CACHE.clear()
+
+    for driver in drivers:
         try:
             driver.close()
         except Exception as err:
             logger.debug("Failed closing cached Neo4j driver: %s", err)
-    _PINNED_DRIVERS.clear()
-    _DRIVER_CACHE.clear()
-    _ENSURED_LABELS_CACHE.clear()
 
 
 class Neo4jStorageClient:
@@ -71,26 +87,29 @@ class Neo4jStorageClient:
             password = password if password is not None else cfg.neo4j_password
 
         is_mock = (
-            isinstance(GraphDatabase.driver, Mock)
-            or hasattr(GraphDatabase.driver, "_mock_return_value")
-            or isinstance(uri, Mock)
+            _is_test_mock(GraphDatabase.driver)
+            or _is_test_mock(uri)
             or not isinstance(uri, str)
         )
-        if not isinstance(uri, str) or isinstance(uri, Mock):
+        if not isinstance(uri, str) or _is_test_mock(uri):
             uri = "bolt://localhost:7687"
-        if not isinstance(user, str) or isinstance(user, Mock):
+        if not isinstance(user, str) or _is_test_mock(user):
             user = "neo4j"
-        if not isinstance(password, str) or isinstance(password, Mock):
+        if not isinstance(password, str) or _is_test_mock(password):
             password = "password"
 
         cache_key = (uri, user, password)
+        cached_driver = None
+        if not is_mock:
+            with _CACHE_LOCK:
+                if cache_key in _PINNED_DRIVERS:
+                    cached_driver = _PINNED_DRIVERS[cache_key]
+                elif cache_key in _DRIVER_CACHE:
+                    cached_driver = _DRIVER_CACHE[cache_key]
+                    _DRIVER_CACHE.move_to_end(cache_key)
 
-        if not is_mock and cache_key in _PINNED_DRIVERS:
-            self.driver = _PINNED_DRIVERS[cache_key]
-            self._is_pooled = True
-        elif not is_mock and cache_key in _DRIVER_CACHE:
-            self.driver = _DRIVER_CACHE[cache_key]
-            _DRIVER_CACHE.move_to_end(cache_key)
+        if cached_driver is not None:
+            self.driver = cached_driver
             self._is_pooled = True
         else:
             self.driver = GraphDatabase.driver(uri, auth=(user, password))
@@ -160,12 +179,18 @@ class Neo4jStorageClient:
             request_uri = validate_byod_neo4j_uri(
                 request_uri, allow_private=allow_private
             )
+            # Never fall back to hosted Neo4j credentials when connecting to a BYOD URI.
+            return cls(
+                uri=request_uri,
+                user=request_user or "",
+                password=request_pass or "",
+            )
 
-        uri = request_uri if request_uri else config.neo4j_uri
-        user = request_user if request_user else config.neo4j_user
-        password = request_pass if request_pass else config.neo4j_password
-
-        return cls(uri=uri, user=user, password=password)
+        return cls(
+            uri=config.neo4j_uri,
+            user=config.neo4j_user,
+            password=config.neo4j_password,
+        )
 
     def close(self, force: bool = False):
         if force or not getattr(self, "_is_pooled", False):

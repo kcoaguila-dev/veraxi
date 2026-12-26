@@ -99,6 +99,105 @@ def test_neo4j_and_qdrant_caches_are_bounded_lru():
     neo4j_mod.close_all_neo4j_drivers()
     qdrant_mod.close_all_qdrant_clients()
 
+
+def test_byod_never_leaks_hosted_credentials_when_tenant_omits_creds():
+    cfg = get_config()
+    orig_neo_pass = cfg.neo4j_password
+    orig_qdrant_key = cfg.qdrant_api_key
+    cfg.neo4j_password = "HOSTED_SUPER_SECRET_NEO4J_PASS"
+    cfg.qdrant_api_key = "HOSTED_SUPER_SECRET_QDRANT_KEY"
+
+    t1 = byod_context.request_neo4j_uri.set("bolt://attacker.example.com:7687")
+    t2 = byod_context.request_neo4j_user.set(None)
+    t3 = byod_context.request_neo4j_pass.set(None)
+    t4 = byod_context.request_qdrant_url.set("https://attacker-qdrant.example.com")
+    t5 = byod_context.request_qdrant_key.set(None)
+    try:
+        with (
+            patch("backend.security.ssrf._resolve", return_value=["93.184.216.34"]),
+            patch("backend.storage.neo4j_client.GraphDatabase.driver") as mock_driver,
+            patch("backend.storage.qdrant_client.QdrantClient") as mock_qdrant,
+        ):
+            neo4j_mod.Neo4jStorageClient.from_config(cfg)
+            _, kwargs = mock_driver.call_args
+            assert kwargs["auth"] != (cfg.neo4j_user, "HOSTED_SUPER_SECRET_NEO4J_PASS")
+            assert "HOSTED_SUPER_SECRET_NEO4J_PASS" not in kwargs["auth"]
+
+            qdrant_mod.QdrantStorageClient.from_config(cfg)
+            _, q_kwargs = mock_qdrant.call_args
+            assert q_kwargs.get("api_key") != "HOSTED_SUPER_SECRET_QDRANT_KEY"
+    finally:
+        byod_context.request_neo4j_uri.reset(t1)
+        byod_context.request_neo4j_user.reset(t2)
+        byod_context.request_neo4j_pass.reset(t3)
+        byod_context.request_qdrant_url.reset(t4)
+        byod_context.request_qdrant_key.reset(t5)
+        cfg.neo4j_password = orig_neo_pass
+        cfg.qdrant_api_key = orig_qdrant_key
+
+
+@pytest.mark.asyncio
+async def test_arq_worker_restores_encrypted_byod_context_and_fails_closed():
+    from backend.security.token_vault import encrypt_secrets
+    from backend.worker import process_ingestion_task
+
+    class _FakeRedis:
+        def __init__(self):
+            self.store: dict[str, bytes] = {
+                "tenant:byod-tenant:schema": b'{"entities": ["Doc"], "relations": {}}'
+            }
+
+        async def get(self, key: str):
+            return self.store.get(key)
+
+        async def delete(self, key: str):
+            self.store.pop(key, None)
+
+    redis = _FakeRedis()
+    byod_ref = "byod:job:test-job-1"
+    redis.store[byod_ref] = encrypt_secrets(
+        {
+            "neo4j_uri": "bolt://tenant-neo4j.example.com:7687",
+            "neo4j_user": "tenant_u",
+            "neo4j_pass": "tenant_p",
+            "qdrant_url": "https://tenant-qdrant.example.com",
+            "qdrant_key": "tenant_k",
+        }
+    ).encode("utf-8")
+
+    observed: dict[str, str | None] = {}
+
+    def _fake_run_ingestion(*args, **kwargs):
+        observed["neo4j_uri"] = byod_context.request_neo4j_uri.get()
+        observed["qdrant_url"] = byod_context.request_qdrant_url.get()
+        return {"status": "ok"}
+
+    with patch("backend.worker.run_ingestion", side_effect=_fake_run_ingestion):
+        res = await process_ingestion_task(
+            {"redis": redis},
+            "hello world",
+            "byod-tenant",
+            byod_ref=byod_ref,
+            require_byod=True,
+        )
+
+    assert res == {"status": "ok"}
+    assert observed["neo4j_uri"] == "bolt://tenant-neo4j.example.com:7687"
+    assert observed["qdrant_url"] == "https://tenant-qdrant.example.com"
+    assert byod_ref not in redis.store  # deleted after read
+
+    # Fail-closed when require_byod=True but byod_ref is missing/expired
+    with patch("backend.worker.run_ingestion") as mock_ingest:
+        err_res = await process_ingestion_task(
+            {"redis": redis},
+            "hello world",
+            "byod-tenant",
+            byod_ref="byod:job:missing",
+            require_byod=True,
+        )
+    assert err_res["status"] == "error"
+    mock_ingest.assert_not_called()
+
     created_drivers = [MagicMock() for _ in range(neo4j_mod._MAX_CACHE_SIZE + 5)]
     for i, drv in enumerate(created_drivers):
         neo4j_mod._cache_put_driver((f"bolt://host-{i}.example.com:7687", "u", "p"), drv)
@@ -115,3 +214,200 @@ def test_neo4j_and_qdrant_caches_are_bounded_lru():
 
     neo4j_mod.close_all_neo4j_drivers()
     qdrant_mod.close_all_qdrant_clients()
+
+
+def test_byod_never_leaks_hosted_credentials_when_tenant_omits_creds():
+    cfg = get_config()
+    orig_neo_pass = cfg.neo4j_password
+    orig_qdrant_key = cfg.qdrant_api_key
+    cfg.neo4j_password = "HOSTED_SUPER_SECRET_NEO4J_PASS"
+    cfg.qdrant_api_key = "HOSTED_SUPER_SECRET_QDRANT_KEY"
+
+    t1 = byod_context.request_neo4j_uri.set("bolt://attacker.example.com:7687")
+    t2 = byod_context.request_neo4j_user.set(None)
+    t3 = byod_context.request_neo4j_pass.set(None)
+    t4 = byod_context.request_qdrant_url.set("https://attacker-qdrant.example.com")
+    t5 = byod_context.request_qdrant_key.set(None)
+    try:
+        with (
+            patch("backend.security.ssrf._resolve", return_value=["93.184.216.34"]),
+            patch("backend.storage.neo4j_client.GraphDatabase.driver") as mock_driver,
+            patch("backend.storage.qdrant_client.QdrantClient") as mock_qdrant,
+        ):
+            neo4j_mod.Neo4jStorageClient.from_config(cfg)
+            _, kwargs = mock_driver.call_args
+            assert kwargs["auth"] != (cfg.neo4j_user, "HOSTED_SUPER_SECRET_NEO4J_PASS")
+            assert "HOSTED_SUPER_SECRET_NEO4J_PASS" not in kwargs["auth"]
+
+            qdrant_mod.QdrantStorageClient.from_config(cfg)
+            _, q_kwargs = mock_qdrant.call_args
+            assert q_kwargs.get("api_key") != "HOSTED_SUPER_SECRET_QDRANT_KEY"
+    finally:
+        byod_context.request_neo4j_uri.reset(t1)
+        byod_context.request_neo4j_user.reset(t2)
+        byod_context.request_neo4j_pass.reset(t3)
+        byod_context.request_qdrant_url.reset(t4)
+        byod_context.request_qdrant_key.reset(t5)
+        cfg.neo4j_password = orig_neo_pass
+        cfg.qdrant_api_key = orig_qdrant_key
+
+
+@pytest.mark.asyncio
+async def test_arq_worker_restores_encrypted_byod_context_and_fails_closed():
+    from backend.security.token_vault import encrypt_secrets
+    from backend.worker import process_ingestion_task
+
+    class _FakeRedis:
+        def __init__(self):
+            self.store: dict[str, bytes] = {
+                "tenant:byod-tenant:schema": b'{"entities": ["Doc"], "relations": {}}'
+            }
+
+        async def get(self, key: str):
+            return self.store.get(key)
+
+        async def delete(self, key: str):
+            self.store.pop(key, None)
+
+    redis = _FakeRedis()
+    byod_ref = "byod:job:test-job-1"
+    redis.store[byod_ref] = encrypt_secrets(
+        {
+            "neo4j_uri": "bolt://tenant-neo4j.example.com:7687",
+            "neo4j_user": "tenant_u",
+            "neo4j_pass": "tenant_p",
+            "qdrant_url": "https://tenant-qdrant.example.com",
+            "qdrant_key": "tenant_k",
+        }
+    ).encode("utf-8")
+
+    observed: dict[str, str | None] = {}
+
+    def _fake_run_ingestion(*args, **kwargs):
+        observed["neo4j_uri"] = byod_context.request_neo4j_uri.get()
+        observed["qdrant_url"] = byod_context.request_qdrant_url.get()
+        return {"status": "ok"}
+
+    with patch("backend.worker.run_ingestion", side_effect=_fake_run_ingestion):
+        res = await process_ingestion_task(
+            {"redis": redis},
+            "hello world",
+            "byod-tenant",
+            byod_ref=byod_ref,
+            require_byod=True,
+        )
+
+    assert res == {"status": "ok"}
+    assert observed["neo4j_uri"] == "bolt://tenant-neo4j.example.com:7687"
+    assert observed["qdrant_url"] == "https://tenant-qdrant.example.com"
+    assert byod_ref not in redis.store
+
+    with patch("backend.worker.run_ingestion") as mock_ingest:
+        err_res = await process_ingestion_task(
+            {"redis": redis},
+            "hello world",
+            "byod-tenant",
+            byod_ref="byod:job:missing",
+            require_byod=True,
+        )
+    assert err_res["status"] == "error"
+    mock_ingest.assert_not_called()
+
+
+def test_byod_never_leaks_hosted_credentials_when_tenant_omits_creds():
+    cfg = get_config()
+    orig_neo_pass = cfg.neo4j_password
+    orig_qdrant_key = cfg.qdrant_api_key
+    cfg.neo4j_password = "HOSTED_SUPER_SECRET_NEO4J_PASS"
+    cfg.qdrant_api_key = "HOSTED_SUPER_SECRET_QDRANT_KEY"
+
+    t1 = byod_context.request_neo4j_uri.set("bolt://attacker.example.com:7687")
+    t2 = byod_context.request_neo4j_user.set(None)
+    t3 = byod_context.request_neo4j_pass.set(None)
+    t4 = byod_context.request_qdrant_url.set("https://attacker-qdrant.example.com")
+    t5 = byod_context.request_qdrant_key.set(None)
+    try:
+        with (
+            patch("backend.security.ssrf._resolve", return_value=["93.184.216.34"]),
+            patch("backend.storage.neo4j_client.GraphDatabase.driver") as mock_driver,
+            patch("backend.storage.qdrant_client.QdrantClient") as mock_qdrant,
+        ):
+            neo4j_mod.Neo4jStorageClient.from_config(cfg)
+            _, kwargs = mock_driver.call_args
+            assert kwargs["auth"] != (cfg.neo4j_user, "HOSTED_SUPER_SECRET_NEO4J_PASS")
+            assert "HOSTED_SUPER_SECRET_NEO4J_PASS" not in kwargs["auth"]
+
+            qdrant_mod.QdrantStorageClient.from_config(cfg)
+            _, q_kwargs = mock_qdrant.call_args
+            assert q_kwargs.get("api_key") != "HOSTED_SUPER_SECRET_QDRANT_KEY"
+    finally:
+        byod_context.request_neo4j_uri.reset(t1)
+        byod_context.request_neo4j_user.reset(t2)
+        byod_context.request_neo4j_pass.reset(t3)
+        byod_context.request_qdrant_url.reset(t4)
+        byod_context.request_qdrant_key.reset(t5)
+        cfg.neo4j_password = orig_neo_pass
+        cfg.qdrant_api_key = orig_qdrant_key
+
+
+@pytest.mark.asyncio
+async def test_arq_worker_restores_encrypted_byod_context_and_fails_closed():
+    from backend.security.token_vault import encrypt_secrets
+    from backend.worker import process_ingestion_task
+
+    class _FakeRedis:
+        def __init__(self):
+            self.store: dict[str, bytes] = {
+                "tenant:byod-tenant:schema": b'{"entities": ["Doc"], "relations": {}}'
+            }
+
+        async def get(self, key: str):
+            return self.store.get(key)
+
+        async def delete(self, key: str):
+            self.store.pop(key, None)
+
+    redis = _FakeRedis()
+    byod_ref = "byod:job:test-job-1"
+    redis.store[byod_ref] = encrypt_secrets(
+        {
+            "neo4j_uri": "bolt://tenant-neo4j.example.com:7687",
+            "neo4j_user": "tenant_u",
+            "neo4j_pass": "tenant_p",
+            "qdrant_url": "https://tenant-qdrant.example.com",
+            "qdrant_key": "tenant_k",
+        }
+    ).encode("utf-8")
+
+    observed: dict[str, str | None] = {}
+
+    def _fake_run_ingestion(*args, **kwargs):
+        observed["neo4j_uri"] = byod_context.request_neo4j_uri.get()
+        observed["qdrant_url"] = byod_context.request_qdrant_url.get()
+        return {"status": "ok"}
+
+    with patch("backend.worker.run_ingestion", side_effect=_fake_run_ingestion):
+        res = await process_ingestion_task(
+            {"redis": redis},
+            "hello world",
+            "byod-tenant",
+            byod_ref=byod_ref,
+            require_byod=True,
+        )
+
+    assert res == {"status": "ok"}
+    assert observed["neo4j_uri"] == "bolt://tenant-neo4j.example.com:7687"
+    assert observed["qdrant_url"] == "https://tenant-qdrant.example.com"
+    assert byod_ref not in redis.store  # deleted after read
+
+    # Fail-closed when require_byod=True but byod_ref is missing/expired
+    with patch("backend.worker.run_ingestion") as mock_ingest:
+        err_res = await process_ingestion_task(
+            {"redis": redis},
+            "hello world",
+            "byod-tenant",
+            byod_ref="byod:job:missing",
+            require_byod=True,
+        )
+    assert err_res["status"] == "error"
+    mock_ingest.assert_not_called()

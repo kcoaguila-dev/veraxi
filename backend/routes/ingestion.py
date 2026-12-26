@@ -222,11 +222,28 @@ async def _run_inline_ingestion_task(redis, job_id: str, *args) -> None:
         await _clear_active_job(redis, tenant_id, job_id)
 
 
+async def _store_encrypted_byod_ref(
+    redis: Any, job_id: str, snapshot: dict[str, str | None]
+) -> str:
+    """Encrypt BYOD credentials via token_vault and store under a short-TTL Redis key."""
+    from backend.security.token_vault import encrypt_secrets
+
+    ref = f"byod:job:{job_id}"
+    ciphertext = encrypt_secrets(snapshot)
+    await redis.setex(ref, 1800, ciphertext)
+    return ref
+
+
 async def _dispatch_ingestion_job(request: Request, config, *args) -> dict:
     """Dispatch ingestion task either via in-process background task (inline) or ARQ Redis queue."""
+    from backend import context as byod_context
+
     tenant_id = str(args[1]) if len(args) > 1 else "default"
     source_name = str(args[8]) if len(args) > 8 and args[8] else "Text Ingestion"
     redis = request.app.state.redis
+    require_byod = bool(getattr(request.state, "require_byod", False))
+    byod_snapshot = byod_context.snapshot_byod_context()
+
     if config.worker_mode == "inline":
         job_id = str(uuid.uuid4())
         await redis.setex(
@@ -240,7 +257,18 @@ async def _dispatch_ingestion_job(request: Request, config, *args) -> dict:
         asyncio.create_task(_run_inline_ingestion_task(redis, job_id, *args))
         return {"status": "queued", "job_id": job_id}
 
-    job = await redis.enqueue_job("process_ingestion_task", *args)
+    byod_ref: str | None = None
+    if byod_snapshot is not None:
+        byod_ref = await _store_encrypted_byod_ref(
+            redis, str(uuid.uuid4()), byod_snapshot
+        )
+
+    enqueue_kwargs: dict[str, Any] = {}
+    if byod_ref is not None or require_byod:
+        enqueue_kwargs["byod_ref"] = byod_ref
+        enqueue_kwargs["require_byod"] = require_byod
+
+    job = await redis.enqueue_job("process_ingestion_task", *args, **enqueue_kwargs)
     await _track_active_job(
         redis, tenant_id, job.job_id, source_name, stage="Queued", progress=0.15
     )
@@ -393,25 +421,39 @@ def register_ingestion_routes(
         url_request: UrlIngestRequest,
         tenant_id: str = Depends(verify_infrastructure_access),
     ):
-        from backend.security.ssrf import SsrfBlockedError, validate_external_url
+        from backend.security.ssrf import SsrfBlockedError, fetch_external_url_safe
 
-        try:
-            validate_external_url(url_request.url)
-        except SsrfBlockedError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-
+        tmp_path: str | None = None
         try:
             check_tenant_hard_cap(tenant_id, get_config())
             logger.info(
-                f"Converting URL {url_request.url} with {config.document_parser}..."
+                f"Fetching URL {url_request.url} safely for {config.document_parser}..."
             )
+            body, _content_type, final_url = await asyncio.to_thread(
+                fetch_external_url_safe,
+                url_request.url,
+                max_bytes=50 * 1024 * 1024,
+            )
+            _, ext = os.path.splitext(final_url.split("?", 1)[0])
+            suffix = ext if ext and len(ext) <= 10 else ".html"
+            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp_file:
+                tmp_file.write(body)
+                tmp_path = tmp_file.name
+
+            mime_type = magic.from_file(tmp_path, mime=True)
+            if mime_type not in _ALLOWED_MIMES:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Unsupported remote content type: {mime_type}",
+                )
+
             markdown_text = await asyncio.to_thread(
                 _convert_document_to_markdown,
-                url_request.url,
+                tmp_path,
                 parser=config.document_parser,
             )
             logger.info(
-                f"Enqueueing {len(markdown_text)} bytes of markdown from {url_request.url}"
+                f"Enqueueing {len(markdown_text)} bytes of markdown from {final_url}"
             )
             await _ensure_schema_exists(
                 request.app.state.redis, tenant_id, markdown_text
@@ -427,12 +469,19 @@ def register_ingestion_routes(
                 url_request.model,
                 url_request.chunk_size,
                 url_request.chunk_overlap,
-                url_request.url,
+                final_url,
             )
+        except SsrfBlockedError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except HTTPException:
+            raise
         except Exception as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error during URL ingestion: {e}")
             raise HTTPException(status_code=500, detail=str(e))
+        finally:
+            if tmp_path and os.path.exists(tmp_path):
+                os.unlink(tmp_path)
 
     @app_router.get("/api/admin/ingest/status/{job_id}")
     async def get_ingest_status(
