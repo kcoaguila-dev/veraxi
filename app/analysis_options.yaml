@@ -30,3 +30,13 @@ import_lint:
       from: "package:veraxi_app/core/mcp_client/**.dart"
       severity: error
       except: []
+    views_no_core_network:
+      target: "package:veraxi_app/features/*/views/**.dart"
+      from: "package:veraxi_app/core/network/**.dart"
+      severity: error
+      except: []
+    view_models_no_core_network:
+      target: "package:veraxi_app/features/*/view_models/**.dart"
+      from: "package:veraxi_app/core/network/**.dart"
+      severity: warning
+      except: []
