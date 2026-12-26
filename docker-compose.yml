@@ -14,6 +14,8 @@ services:
       - NEO4J_server_memory_pagecache_size=${NEO4J_PAGECACHE:-256m}
     volumes:
       - neo4j_data:/data
+    networks:
+      - app_net
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 >/dev/null 2>&1 || exit 1"]
       interval: 5s
@@ -26,8 +28,12 @@ services:
     ports:
       - "127.0.0.1:6333:6333"   # REST API (localhost only)
       - "127.0.0.1:6334:6334"   # gRPC (localhost only)
+    environment:
+      - QDRANT__SERVICE__API_KEY=${QDRANT_API_KEY:-}
     volumes:
       - qdrant_data:/qdrant/storage
+    networks:
+      - app_net
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333 && echo -e \"GET /readyz HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\n\\r\\n\" >&3 && head -n 1 <&3 | grep 200' || exit 1"]
       interval: 5s
@@ -52,11 +58,15 @@ services:
       - QDRANT_URL=${QDRANT_URL:-http://qdrant:6333}
       - QDRANT_API_KEY=${QDRANT_API_KEY:-}
       - SEARXNG_URL=${SEARXNG_URL:-http://searxng:8080/search}
-      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - REDIS_URL=${REDIS_URL:-redis://:${REDIS_PASSWORD:-changeme_local_redis_password}@redis:6379/0}
       - IS_ENTERPRISE=${IS_ENTERPRISE:-true}
       - WORKER_MODE=${WORKER_MODE:-arq}
+      - CODE_INTERPRETER_SECRET=${CODE_INTERPRETER_SECRET:-}
     env_file:
       - ./backend/.env
+    networks:
+      - app_net
+      - sandbox_net
     depends_on:
       neo4j:
         condition: service_healthy
@@ -83,15 +93,20 @@ services:
       - WORKER_MODE=${WORKER_MODE:-inline}
     env_file:
       - ./backend/.env
+    networks:
+      - app_net
 
   redis:
     image: redis/redis-stack-server:latest
+    command: ["redis-stack-server", "--requirepass", "${REDIS_PASSWORD:-changeme_local_redis_password}"]
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
+    networks:
+      - app_net
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=${REDIS_PASSWORD:-changeme_local_redis_password} redis-cli ping"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -101,7 +116,22 @@ services:
     build:
       context: ./backend/code_interpreter
       dockerfile: Dockerfile
-    # No ports exposed to host. Only accessible via docker network.
+    environment:
+      - CODE_INTERPRETER_SECRET=${CODE_INTERPRETER_SECRET:-}
+    # No ports exposed to host. Strictly isolated on internal sandbox_net
+    # with zero egress to redis, qdrant, neo4j, or the internet.
+    networks:
+      - sandbox_net
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 512m
+    cpus: 1.0
     restart: unless-stopped
 
   worker:
@@ -120,9 +150,11 @@ services:
       - NEO4J_PASSWORD=${NEO4J_PASSWORD:-changeme_local_password}
       - QDRANT_URL=${QDRANT_URL:-http://qdrant:6333}
       - QDRANT_API_KEY=${QDRANT_API_KEY:-}
-      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - REDIS_URL=${REDIS_URL:-redis://:${REDIS_PASSWORD:-changeme_local_redis_password}@redis:6379/0}
     env_file:
       - ./backend/.env
+    networks:
+      - app_net
     depends_on:
       neo4j:
         condition: service_healthy
@@ -146,6 +178,8 @@ services:
     depends_on:
       - web
       - backend
+    networks:
+      - app_net
 
   searxng:
     profiles: ["search", "full"]
@@ -154,9 +188,12 @@ services:
       - ./searxng:/etc/searxng:rw
     environment:
       - SEARXNG_BASE_URL=http://searxng:8080/
+      - SEARXNG_SECRET=${SEARXNG_SECRET:-}
     restart: unless-stopped
     depends_on:
       - tor
+    networks:
+      - app_net
 
   tor:
     profiles: ["search", "full"]
@@ -166,6 +203,8 @@ services:
       - "127.0.0.1:9050:9050"
     environment:
       - TOR_NewCircuitPeriod=15
+    networks:
+      - app_net
 
   web:
     profiles: ["ui", "full"]
@@ -180,6 +219,15 @@ services:
         - BASE_HREF=${WEB_BASE_HREF:-/app/}
     depends_on:
       - backend
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge
+  sandbox_net:
+    driver: bridge
+    internal: true
 
 volumes:
   neo4j_data:

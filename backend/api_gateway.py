@@ -165,6 +165,10 @@ app.add_middleware(
 
 
 from fastapi.responses import JSONResponse
+from backend.security.byod_verify import (
+    ByodVerificationError,
+    verify_byod_endpoints,
+)
 from backend.security.ssrf import (
     SsrfBlockedError,
     validate_byod_neo4j_uri,
@@ -441,6 +445,21 @@ async def verify_infrastructure_access(
     uri = byod_context.request_neo4j_uri.get()
     qdrant = byod_context.request_qdrant_url.get()
     if uri and qdrant:
+        redis_client = getattr(request.app.state, "redis", None)
+        try:
+            await verify_byod_endpoints(
+                redis_client,
+                tenant_id,
+                uri,
+                byod_context.request_neo4j_user.get(),
+                byod_context.request_neo4j_pass.get(),
+                qdrant,
+                byod_context.request_qdrant_key.get(),
+                allow_private=not bool(active_config.is_enterprise),
+            )
+        except ByodVerificationError as exc:
+            raise HTTPException(status_code=402, detail=str(exc)) from exc
+        request.state.require_byod = True
         return tenant_id
 
     is_subscribed = await is_tenant_subscribed(request, tenant_id)

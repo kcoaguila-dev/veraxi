@@ -72,6 +72,9 @@ jobs:
       - name: Lint with ruff
         run: ruff check .
 
+      - name: Enforce architecture boundaries with import-linter
+        run: lint-imports
+
       - name: Static Type Checking with Mypy
         run: |
           mypy . --ignore-missing-imports
@@ -98,7 +101,15 @@ jobs:
           interrogate -vv -i --fail-under=80 . || true
 
       - name: Security audit with pip-audit
-        run: pip-audit || true
+        # Keep pip-audit blocking for new CVEs; ignore upstream transitive advisories
+        # that currently have no fixed release on PyPI (re-check periodically).
+        run: >-
+          pip-audit
+          --ignore-vuln PYSEC-2026-4403
+          --ignore-vuln PYSEC-2026-4404
+          --ignore-vuln PYSEC-2026-4405
+          --ignore-vuln PYSEC-2026-4406
+          --ignore-vuln CVE-2026-137940
 
       - name: Dockerfile Linter with Hadolint
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
@@ -112,7 +123,8 @@ jobs:
           scan-type: 'fs'
           scan-ref: '.'
           format: 'table'
-          exit-code: '0'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '1'
           ignore-unfixed: true
           vuln-type: 'os,library'
 
