@@ -9,6 +9,7 @@ pattern: routes are registered with the gateway's injected
 is only the HTTP boundary: validation, size caps and error mapping.
 """
 
+import asyncio
 import json
 import logging
 
@@ -64,7 +65,7 @@ def register_corpus_insights_routes(
     async def get_corpus_briefing(tenant_id: str = Depends(infra_dep)):
         """Return the deterministic corpus briefing as JSON + markdown."""
         try:
-            briefing = build_briefing(tenant_id=tenant_id)
+            briefing = await asyncio.to_thread(build_briefing, tenant_id=tenant_id)
         except Exception as e:
             sentry_sdk.capture_exception(e)
             raise HTTPException(
@@ -96,8 +97,11 @@ def register_corpus_insights_routes(
                 status_code=413, detail="Manifest payload too large"
             )
         try:
-            graph = parse_dbt_manifest(manifest)
-            counts = _write_dbt_graph(graph, tenant_id)
+            def _ingest_dbt() -> dict:
+                graph = parse_dbt_manifest(manifest)
+                return _write_dbt_graph(graph, tenant_id)
+
+            counts = await asyncio.to_thread(_ingest_dbt)
         except HTTPException:
             raise
         except Exception as e:
@@ -113,7 +117,7 @@ def register_corpus_insights_routes(
     ):
         """Search datasets/models by name fragment or exact column name."""
         try:
-            return dataset_discovery(q, tenant_id=tenant_id)
+            return await asyncio.to_thread(dataset_discovery, q, tenant_id=tenant_id)
         except Exception as e:
             sentry_sdk.capture_exception(e)
             raise HTTPException(

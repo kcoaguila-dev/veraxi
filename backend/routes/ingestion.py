@@ -288,7 +288,7 @@ def register_ingestion_routes(
         tenant_id: str = Depends(verify_infrastructure_access),
     ):
         try:
-            check_tenant_hard_cap(tenant_id, get_config())
+            await asyncio.to_thread(check_tenant_hard_cap, tenant_id, get_config())
             await _ensure_schema_exists(
                 request.app.state.redis, tenant_id, ingest_request.text
             )
@@ -314,7 +314,7 @@ def register_ingestion_routes(
         tenant_id: str = Depends(verify_infrastructure_access),
     ):
         try:
-            check_tenant_hard_cap(tenant_id, get_config())
+            await asyncio.to_thread(check_tenant_hard_cap, tenant_id, get_config())
             content_with_tag = f"The following is a verified long-term memory fact to be saved about the user:\n{memory_request.content}"
             await _ensure_schema_exists(
                 request.app.state.redis, tenant_id, content_with_tag
@@ -349,7 +349,7 @@ def register_ingestion_routes(
         tenant_id: str = Depends(verify_infrastructure_access),
     ):
         try:
-            check_tenant_hard_cap(tenant_id, get_config())
+            await asyncio.to_thread(check_tenant_hard_cap, tenant_id, get_config())
             MAX_FILE_SIZE = 50 * 1024 * 1024
             size = 0
             _, file_extension = os.path.splitext(file.filename or "")
@@ -434,7 +434,7 @@ def register_ingestion_routes(
 
         tmp_path: str | None = None
         try:
-            check_tenant_hard_cap(tenant_id, get_config())
+            await asyncio.to_thread(check_tenant_hard_cap, tenant_id, get_config())
             logger.info(
                 f"Fetching URL {url_request.url} safely for {config.document_parser}..."
             )
@@ -594,24 +594,28 @@ def register_ingestion_routes(
     ):
         """Return unified indexed sources inventory and active ingestion queue."""
         cfg = get_config()
-        neo4j = Neo4jStorageClient.from_config(cfg)
-        qdrant = QdrantStorageClient.from_config(cfg)
+
+        def _list_sync():
+            neo4j = Neo4jStorageClient.from_config(cfg)
+            qdrant = QdrantStorageClient.from_config(cfg)
+            try:
+                return list_tenant_sources(
+                    tenant_id,
+                    neo4j,
+                    qdrant,
+                    cfg.qdrant_collection_name,
+                )
+            finally:
+                neo4j.close()
+
         try:
-            sources = await asyncio.to_thread(
-                list_tenant_sources,
-                tenant_id,
-                neo4j,
-                qdrant,
-                cfg.qdrant_collection_name,
-            )
+            sources = await asyncio.to_thread(_list_sync)
             queue = await _list_active_jobs(request.app.state.redis, tenant_id)
             return {"sources": sources, "queue": queue}
         except Exception as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("Failed to list sources: %s", exc)
             raise HTTPException(status_code=500, detail=str(exc)) from exc
-        finally:
-            neo4j.close()
 
     @app_router.delete("/api/admin/sources")
     async def delete_source(
@@ -623,25 +627,29 @@ def register_ingestion_routes(
         if not source_id:
             raise HTTPException(status_code=400, detail="source_id required")
         cfg = get_config()
-        neo4j = Neo4jStorageClient.from_config(cfg)
-        qdrant = QdrantStorageClient.from_config(cfg)
+
+        def _delete_sync():
+            neo4j = Neo4jStorageClient.from_config(cfg)
+            qdrant = QdrantStorageClient.from_config(cfg)
+            try:
+                return delete_tenant_source(
+                    tenant_id,
+                    source_id,
+                    category,
+                    neo4j,
+                    qdrant,
+                    cfg.qdrant_collection_name,
+                )
+            finally:
+                neo4j.close()
+
         try:
-            counts = await asyncio.to_thread(
-                delete_tenant_source,
-                tenant_id,
-                source_id,
-                category,
-                neo4j,
-                qdrant,
-                cfg.qdrant_collection_name,
-            )
+            counts = await asyncio.to_thread(_delete_sync)
             return {"status": "deleted", "source_id": source_id, **counts}
         except Exception as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("Failed to delete source %s: %s", source_id, exc)
             raise HTTPException(status_code=500, detail=str(exc)) from exc
-        finally:
-            neo4j.close()
 
     @app_router.post("/api/admin/sources/reindex")
     async def reindex_source(
@@ -663,18 +671,22 @@ def register_ingestion_routes(
             from backend.routes.code_intel import _validate_repo_path
 
             cfg = get_config()
-            neo4j = Neo4jStorageClient.from_config(cfg)
-            try:
-                rows = neo4j.execute_read(
-                    """
-                    MATCH (m:CodeIndexMeta {tenant_id: $tenant_id, repo_key: $repo_key})
-                    RETURN m.repo_root AS repo_root
-                    LIMIT 1
-                    """,
-                    {"tenant_id": tenant_id, "repo_key": body.source_id},
-                )
-            finally:
-                neo4j.close()
+
+            def _lookup_repo_root() -> list[dict]:
+                neo4j = Neo4jStorageClient.from_config(cfg)
+                try:
+                    return neo4j.execute_read(
+                        """
+                        MATCH (m:CodeIndexMeta {tenant_id: $tenant_id, repo_key: $repo_key})
+                        RETURN m.repo_root AS repo_root
+                        LIMIT 1
+                        """,
+                        {"tenant_id": tenant_id, "repo_key": body.source_id},
+                    )
+                finally:
+                    neo4j.close()
+
+            rows = await asyncio.to_thread(_lookup_repo_root)
             raw_root = (
                 rows[0].get("repo_root")
                 if rows and rows[0].get("repo_root")
