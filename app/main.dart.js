@@ -60016,7 +60016,7 @@ $iaRa:1}
 A.cD5.prototype={
 $1(a){var s=A.hn().b
 s=s==null?null:s.canvasKitBaseUrl
-return(s==null?"https://www.gstatic.com/flutter-canvaskit/95122026668d749d712dbdb069255e7385e5029f/":s)+a},
+return(s==null?"https://www.gstatic.com/flutter-canvaskit/9cd60c2018612c4602571f959abc20236181c996/":s)+a},
 $S:13}
 A.aLS.prototype={
 m(){if(this.b)return
@@ -166244,7 +166244,7 @@ if(q!=null)s.l(0,"process.runtime.version",new A.co(c6,q))
 m=c5.e
 if(m!=null)s.l(0,"process.runtime.description",new A.co(c6,m))
 d2.t(0,s)
-break}}d2.bt(0,"flutter.version",new A.bno("3.50.3"))
+break}}d2.bt(0,"flutter.version",new A.bno("3.50.4"))
 d2.bt(0,"flutter.channel",new A.bnp("stable"))
 return d2},
 aV(){var s=A.v(t.N,t.z)
@@ -275411,9 +275411,9 @@ return A.d(q,q,q,"[a-zA-Z_]\\w*",q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q
 s($,"e8J","cRv",()=>{var q=t.N
 return A.e(["X-Client-Info",A.aoM("realtime-dart","2.13.2",null)],q,q)})
 s($,"ebI","cSj",()=>new A.aWy(B.Z))
-s($,"ejg","dbL",()=>A.cZy("493b58a7f9",null,"Flutter","3.50.3 (stable) - Git hash 493b58a7f9 - Git URL https://github.com/flutter/flutter.git",null,"3.50.3 (stable)"))
+s($,"ejg","dbL",()=>A.cZy("fd84ba6db8",null,"Flutter","3.50.4 (stable) - Git hash fd84ba6db8 - Git URL https://github.com/flutter/flutter.git",null,"3.50.4 (stable)"))
 s($,"eiG","dbl",()=>{var q=null
-return A.cZy(q,q,"Dart",q,q,"3.14.3")})
+return A.cZy(q,q,"Dart",q,q,"3.14.4")})
 s($,"ec6","d77",()=>B.aM.b2("{"))
 s($,"ec2","d74",()=>B.aM.b2("}"))
 s($,"ec4","cSm",()=>B.aM.b2(","))
