@@ -109,7 +109,9 @@ async def lifespan(app: FastAPI):
         verify_task = asyncio.create_task(_verify_github_app_startup(config))
 
     from backend.routes.mcp_transport import reset_streamable_session_manager
+    from backend.storage.runtime_clients import set_runtime_redis
 
+    set_runtime_redis(app.state.redis)
     session_manager = reset_streamable_session_manager()
     try:
         async with session_manager.run():
