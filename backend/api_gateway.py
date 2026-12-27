@@ -516,13 +516,41 @@ register_artifact_routes(
 )
 register_api_key_routes(app, get_tenant_id, _get_supabase)
 register_integration_routes(app, get_tenant_id, _get_supabase, config)
-register_sandbox_routes(app, get_tenant_id, _get_supabase, config)
+register_sandbox_routes(
+    app,
+    get_tenant_id,
+    _get_supabase,
+    config,
+    verify_infrastructure_access=verify_infrastructure_access,
+    limiter=limiter,
+)
 register_memory_routes(app, get_tenant_id, _get_supabase, config)
 register_usage_routes(app, get_tenant_id, _get_supabase, config)
 register_acp_routes(app, get_tenant_id, _get_supabase, config)
-register_corpus_insights_routes(app, get_tenant_id, _get_supabase, config)
-register_code_intel_routes(app, get_tenant_id, _get_supabase, config)
-register_github_app_routes(app, get_tenant_id, _get_supabase, config)
+register_corpus_insights_routes(
+    app,
+    get_tenant_id,
+    _get_supabase,
+    config,
+    verify_infrastructure_access=verify_infrastructure_access,
+    limiter=limiter,
+)
+register_code_intel_routes(
+    app,
+    get_tenant_id,
+    _get_supabase,
+    config,
+    verify_infrastructure_access=verify_infrastructure_access,
+    limiter=limiter,
+)
+register_github_app_routes(
+    app,
+    get_tenant_id,
+    _get_supabase,
+    config,
+    verify_infrastructure_access=verify_infrastructure_access,
+    limiter=limiter,
+)
 register_eval_routes(app, get_tenant_id, _get_supabase, config)
 register_sync_routes(app, get_tenant_id, _get_supabase, config)
 register_gdpr_routes(app, get_tenant_id, verify_infrastructure_access, limiter, config)

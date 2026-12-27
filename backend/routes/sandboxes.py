@@ -17,7 +17,7 @@ import logging
 import time
 
 import sentry_sdk
-from fastapi import Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
 from backend.sandbox.base import normalize_settings
@@ -93,9 +93,23 @@ class SandboxCommitRequest(BaseModel):
     message: str = ""
 
 
-def register_sandbox_routes(app_router, get_tenant_id, _get_supabase, config=None, manager=None):
+def register_sandbox_routes(
+    app_router,
+    get_tenant_id,
+    _get_supabase,
+    config=None,
+    manager=None,
+    verify_infrastructure_access=None,
+    limiter=None,
+):
     """Register all sandbox routes with injected auth dependencies."""
     injected_manager = manager
+    infra_dep = verify_infrastructure_access or get_tenant_id
+    ingest_limit = (
+        limiter.limit(getattr(config, "rate_limit_ingest", "20/minute"))
+        if limiter is not None
+        else (lambda fn: fn)
+    )
 
     def _manager(sb=None) -> SandboxManager:
         mgr = injected_manager or _manager_override
@@ -155,9 +169,11 @@ def register_sandbox_routes(app_router, get_tenant_id, _get_supabase, config=Non
             raise HTTPException(status_code=500, detail="Failed to save sandbox config") from e
 
     @app_router.post("/api/v1/sandboxes/test")
+    @ingest_limit
     async def test_sandbox(
+        request: Request,
         payload: SandboxTestRequest | None = None,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Boot a sandbox, run a smoke command, report latency, tear down."""
         sb = _get_supabase()

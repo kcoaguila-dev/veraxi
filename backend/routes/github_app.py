@@ -397,9 +397,20 @@ async def _handle_push_event(
 
 
 def register_github_app_routes(
-    app_router, get_tenant_id, _get_supabase=None, config=None
+    app_router,
+    get_tenant_id,
+    _get_supabase=None,
+    config=None,
+    verify_infrastructure_access=None,
+    limiter=None,
 ):
     """Register GitHub App OAuth, repo picker, indexing, and webhook routes."""
+    infra_dep = verify_infrastructure_access or get_tenant_id
+    ingest_limit = (
+        limiter.limit(getattr(config, "rate_limit_ingest", "20/minute"))
+        if limiter is not None
+        else (lambda fn: fn)
+    )
 
     @app_router.get("/api/v1/github-app/status")
     async def github_app_status(tenant_id: str = Depends(get_tenant_id)):
@@ -563,10 +574,11 @@ def register_github_app_routes(
         return {"repos": items}
 
     @app_router.post("/api/v1/github-app/index")
+    @ingest_limit
     async def trigger_github_app_index(
         payload: GitHubAppIndexRequest,
         request: Request,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         sb = _require_supabase(_get_supabase)
         cfg = _cfg(config)

@@ -13,7 +13,7 @@ import json
 import logging
 
 import sentry_sdk
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.ingestion.dbt_lineage import parse_dbt_manifest, write_dbt_graph
@@ -45,12 +45,23 @@ def _write_dbt_graph(graph, tenant_id: str) -> dict:
 
 
 def register_corpus_insights_routes(
-    app_router, get_tenant_id, _get_supabase=None, config=None
+    app_router,
+    get_tenant_id,
+    _get_supabase=None,
+    config=None,
+    verify_infrastructure_access=None,
+    limiter=None,
 ):
     """Register corpus-briefing and dbt-lineage routes."""
+    infra_dep = verify_infrastructure_access or get_tenant_id
+    ingest_limit = (
+        limiter.limit(getattr(config, "rate_limit_ingest", "20/minute"))
+        if limiter is not None
+        else (lambda fn: fn)
+    )
 
     @app_router.get("/api/v1/corpus/briefing")
-    async def get_corpus_briefing(tenant_id: str = Depends(get_tenant_id)):
+    async def get_corpus_briefing(tenant_id: str = Depends(infra_dep)):
         """Return the deterministic corpus briefing as JSON + markdown."""
         try:
             briefing = build_briefing(tenant_id=tenant_id)
@@ -62,9 +73,11 @@ def register_corpus_insights_routes(
         return {**briefing, "markdown": render_briefing_markdown(briefing)}
 
     @app_router.post("/api/v1/dbt/ingest")
+    @ingest_limit
     async def ingest_dbt_manifest(
+        request: Request,
         payload: DbtIngestRequest,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Validate and ingest a dbt manifest.json payload.
 
@@ -96,7 +109,7 @@ def register_corpus_insights_routes(
 
     @app_router.get("/api/v1/dbt/datasets")
     async def search_datasets(
-        q: str = "", tenant_id: str = Depends(get_tenant_id)
+        q: str = "", tenant_id: str = Depends(infra_dep)
     ):
         """Search datasets/models by name fragment or exact column name."""
         try:

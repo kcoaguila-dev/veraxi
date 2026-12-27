@@ -622,14 +622,27 @@ def _filter_incomplete_github_app_repos(
 
 
 def register_code_intel_routes(
-    app_router, get_tenant_id, _get_supabase=None, config=None
+    app_router,
+    get_tenant_id,
+    _get_supabase=None,
+    config=None,
+    verify_infrastructure_access=None,
+    limiter=None,
 ):
     """Register Repo X-Ray and Vuln Intel routes."""
+    infra_dep = verify_infrastructure_access or get_tenant_id
+    ingest_limit = (
+        limiter.limit(getattr(config, "rate_limit_ingest", "20/minute"))
+        if limiter is not None
+        else (lambda fn: fn)
+    )
 
     @app_router.post("/api/v1/code/ingest")
+    @ingest_limit
     async def ingest_code_graph(
+        request: Request,
         payload: CodeIngestRequest,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Parse a repo into the code graph for this tenant."""
         resolved = _validate_repo_path(payload.repo_path)
@@ -645,9 +658,11 @@ def register_code_intel_routes(
         return {"status": "ok", "repo_path": resolved, **counts}
 
     @app_router.post("/api/v1/code/update")
+    @ingest_limit
     async def update_code_graph(
+        request: Request,
         payload: CodeIngestRequest,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Incrementally refresh a previously indexed repo.
 
@@ -805,9 +820,11 @@ def register_code_intel_routes(
         }
 
     @app_router.post("/api/v1/code/ingest-graph")
+    @ingest_limit
     async def ingest_parsed_code_graph(
+        request: Request,
         payload: CodeIngestGraphRequest,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Persist a client-parsed code graph (CLI ``xray index --local``).
 
@@ -831,9 +848,10 @@ def register_code_intel_routes(
         return {"status": "ok", "repo_name": payload.repo_name, **counts}
 
     @app_router.post("/api/v1/code/ingest-scip")
+    @ingest_limit
     async def ingest_scip_graph(
         request: Request,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Persist a SCIP index (``scip print --json`` output).
 
@@ -896,7 +914,7 @@ def register_code_intel_routes(
         return {"status": "ok", **counts}
 
     @app_router.get("/api/v1/code/repos")
-    async def get_indexed_repos(tenant_id: str = Depends(get_tenant_id)):
+    async def get_indexed_repos(tenant_id: str = Depends(infra_dep)):
         """List all indexed repositories for this tenant with counts and freshness."""
         try:
             repos = await asyncio.to_thread(list_indexed_repos, tenant_id=tenant_id)
@@ -917,7 +935,7 @@ def register_code_intel_routes(
         repo_key: str | None = None,
         q: str | None = None,
         limit: int = 50,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """List indexed code files for this tenant (Code Mode picker).
 
@@ -942,7 +960,7 @@ def register_code_intel_routes(
 
     @app_router.get("/api/v1/code/overview")
     async def get_code_overview(
-        repo: str | None = None, tenant_id: str = Depends(get_tenant_id)
+        repo: str | None = None, tenant_id: str = Depends(infra_dep)
     ):
         """Node/edge counts plus the most-connected symbols.
 
@@ -963,7 +981,7 @@ def register_code_intel_routes(
     async def get_code_symbol(
         name: str = "",
         repo: str | None = None,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Look up a code symbol by qualified or simple name."""
         try:
@@ -981,7 +999,7 @@ def register_code_intel_routes(
         symbol: str = "",
         max_depth: int = 3,
         repo: str | None = None,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Reverse-dependency impact tree for a symbol."""
         try:
@@ -1003,7 +1021,7 @@ def register_code_intel_routes(
         request: Request,
         path: str = "",
         repo_key: str | None = None,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Serve one indexed code file's content for citation viewing.
 
@@ -1105,7 +1123,8 @@ def register_code_intel_routes(
         }
 
     @app_router.post("/api/v1/vuln/sync")
-    async def sync_vuln(tenant_id: str = Depends(get_tenant_id)):
+    @ingest_limit
+    async def sync_vuln(request: Request, tenant_id: str = Depends(infra_dep)):
         """Fetch the latest NVD + CISA KEV data into the graph."""
         try:
             counts = await asyncio.to_thread(_sync_vuln_intel, tenant_id)
@@ -1121,7 +1140,7 @@ def register_code_intel_routes(
     @app_router.post("/api/v1/vuln/report")
     async def get_vuln_report(
         payload: VulnReportRequest,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Join a repo's (or an explicit list of / SBOM) dependencies to CVEs."""
         if payload.dependencies is not None:
@@ -1199,7 +1218,7 @@ def register_code_intel_routes(
     @app_router.post("/api/v1/vuln/ignore")
     async def ignore_vuln(
         payload: VulnIgnoreRequest,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Persist an audit-safe vulnerability suppression for a CVE + package."""
         try:
@@ -1224,7 +1243,7 @@ def register_code_intel_routes(
     @app_router.post("/api/v1/vuln/audit-diff")
     async def audit_diff(
         payload: AuditDiffRequest,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Scope Neo4j reachability + SAST/secret checks to touched diff files."""
         touched_files = _extract_diff_paths(payload.files, payload.diff)
@@ -1243,9 +1262,11 @@ def register_code_intel_routes(
             ) from e
 
     @app_router.post("/api/v1/code/review")
+    @ingest_limit
     async def structured_code_review(
+        request: Request,
         payload: ReviewRequest,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Run structured diff/PR review with deterministic lint deduplication."""
         validated_root: str | None = None
@@ -1290,9 +1311,11 @@ def register_code_intel_routes(
             ) from e
 
     @app_router.post("/api/v1/vuln/sarif")
+    @ingest_limit
     async def ingest_sarif(
+        request: Request,
         payload: SarifIngestRequest,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Ingest SARIF 2.1.0 SAST findings into Neo4j and Qdrant."""
         from backend.ingestion.sarif import parse_sarif_payload, write_sarif_findings
@@ -1324,9 +1347,11 @@ def register_code_intel_routes(
         return {"status": "ok", "tenant_id": tenant_id, **counts}
 
     @app_router.post("/api/v1/vuln/recon")
+    @ingest_limit
     async def ingest_recon(
+        request: Request,
         payload: ReconIngestRequest,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Ingest Nuclei, Nmap XML, Burp XML, or Caido recon/DAST findings."""
         from backend.ingestion.recon import parse_recon_output, write_recon_findings
@@ -1358,9 +1383,11 @@ def register_code_intel_routes(
         return {"status": "ok", "tenant_id": tenant_id, **counts}
 
     @app_router.post("/api/v1/vuln/attack/sync")
+    @ingest_limit
     async def sync_attack_intel(
+        request: Request,
         payload: AttackSyncRequest | None = None,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Ingest MITRE ATT&CK (STIX 2.1) techniques, tactics, and mitigations."""
         from backend.ingestion.attack_intel import (
@@ -1401,9 +1428,11 @@ def register_code_intel_routes(
         return {"status": "ok", "tenant_id": tenant_id, **counts}
 
     @app_router.post("/api/v1/vuln/alerts")
+    @ingest_limit
     async def ingest_alerts(
+        request: Request,
         payload: AlertIngestRequest,
-        tenant_id: str = Depends(get_tenant_id),
+        tenant_id: str = Depends(infra_dep),
     ):
         """Ingest SOC/SIEM security alerts & IOCs into Neo4j and Qdrant."""
         from backend.ingestion.alerts import parse_alert_payload, write_security_alerts
