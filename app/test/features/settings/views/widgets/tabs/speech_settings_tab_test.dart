@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/features/settings/views/widgets/tabs/speech_settings_tab.dart';
-import 'package:veraxi_app/core/network/tts_repository.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
 import 'package:veraxi_app/features/settings/data/voices_repository.dart';
 import 'package:veraxi_app/features/settings/view_models/saved_voices_view_model.dart';

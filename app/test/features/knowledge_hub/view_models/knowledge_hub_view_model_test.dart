@@ -4,7 +4,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:veraxi_app/core/providers/indexed_sources_provider.dart';
 import 'package:veraxi_app/features/knowledge_hub/data/knowledge_hub_repository.dart';
 import 'package:veraxi_app/features/knowledge_hub/view_models/knowledge_hub_view_model.dart';
-import 'package:veraxi_app/core/network/api_client.dart';
 
 class MockKnowledgeHubRepository extends Mock
     implements KnowledgeHubRepository {}

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
-import '../../../core/network/api_client.dart';
 import '../../../core/providers/indexed_sources_provider.dart';
 import '../data/knowledge_hub_repository.dart';
 

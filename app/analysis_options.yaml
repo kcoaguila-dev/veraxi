@@ -38,5 +38,5 @@ import_lint:
     view_models_no_core_network:
       target: "package:veraxi_app/features/*/view_models/**.dart"
       from: "package:veraxi_app/core/network/**.dart"
-      severity: warning
+      severity: error
       except: []

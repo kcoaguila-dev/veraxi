@@ -1,4 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+export 'package:veraxi_app/core/network/tts_repository.dart'
+    show TTSRepository, ttsRepositoryProvider;
 
 class SavedVoice {
   final String id;

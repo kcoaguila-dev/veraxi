@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
-import 'package:veraxi_app/core/network/tts_repository.dart';
+import 'package:veraxi_app/features/chat/data/chat_repository.dart';
 import 'package:veraxi_app/core/tts_settings_storage.dart';
 import 'package:veraxi_app/core/web_speech_service.dart';
 import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
