@@ -163,20 +163,32 @@ def generate_and_insert_section_summaries(
     )
 
     if clean_entity_ids and summary_pids and neo4j is not None:
-        neo4j.execute_write(
-            """
-            MATCH (n:Entity {tenant_id: $tenant_id})
-            WHERE n.id IN $entity_ids
-            SET n.qdrant_point_ids = reduce(
-                acc = coalesce(n.qdrant_point_ids, []),
-                pid IN $summary_pids |
-                CASE WHEN pid IN acc THEN acc ELSE acc + pid END
+        try:
+            neo4j.execute_write(
+                """
+                MATCH (n:Entity {tenant_id: $tenant_id})
+                WHERE n.id IN $entity_ids
+                SET n.qdrant_point_ids = reduce(
+                    acc = coalesce(n.qdrant_point_ids, []),
+                    pid IN $summary_pids |
+                    CASE WHEN pid IN acc THEN acc ELSE acc + pid END
+                )
+                """,
+                {
+                    "tenant_id": tenant_id,
+                    "entity_ids": clean_entity_ids,
+                    "summary_pids": [str(p) for p in summary_pids],
+                },
             )
-            """,
-            {
-                "tenant_id": tenant_id,
-                "entity_ids": clean_entity_ids,
-                "summary_pids": [str(p) for p in summary_pids],
-            },
-        )
+        except Exception as exc:
+            sentry_sdk.capture_exception(exc)
+            try:
+                qdrant.delete_points(collection_name, summary_pids)
+            except Exception as rb_exc:
+                sentry_sdk.capture_exception(rb_exc)
+                logger.error(
+                    "Compensating rollback of section summary Qdrant points failed: %s",
+                    rb_exc,
+                )
+            raise
     return summary_pids

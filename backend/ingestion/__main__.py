@@ -67,20 +67,25 @@ def _rollback_neo4j_qdrant_links(
     neo4j: Neo4jStorageClient,
     *,
     tenant_id: str,
-    neo4j_node_ids: list[str],
+    neo4j_node_ids: list[str] | None = None,
     qdrant_point_ids: list[str],
 ) -> None:
-    """Compensating Neo4j rollback after a failed Qdrant back-link (ADR-0002).
+    """Compensating Neo4j rollback after a partial dual-write failure (ADR-0002).
 
-    Strips the rolled-back ``qdrant_point_ids`` from affected nodes for
-    ``tenant_id`` and deletes any node that no longer references any Qdrant
-    points (leaving pre-existing merged entities intact without dangling IDs).
+    Matches affected ``:Entity`` and ``:Chunk`` nodes for ``tenant_id`` directly
+    by ``qdrant_point_ids`` so nodes written before a mid-``write_to_graph()``
+    crash are rolled back even when ``neo4j_node_ids`` is empty. Strips the
+    rolled-back ``qdrant_point_ids`` and deletes any node that no longer
+    references any Qdrant points (leaving pre-existing merged entities intact
+    without dangling IDs).
     """
-    if not neo4j_node_ids or not qdrant_point_ids:
+    if not qdrant_point_ids:
         return
     cypher = """
-    MATCH (n {tenant_id: $tenant_id})
-    WHERE n.id IN $node_ids
+    MATCH (n)
+    WHERE (n:Entity OR n:Chunk)
+      AND n.tenant_id = $tenant_id
+      AND any(pid IN coalesce(n.qdrant_point_ids, []) WHERE pid IN $qdrant_ids)
     SET n.qdrant_point_ids = [
         pid IN coalesce(n.qdrant_point_ids, [])
         WHERE NOT pid IN $qdrant_ids
@@ -93,7 +98,6 @@ def _rollback_neo4j_qdrant_links(
         cypher,
         {
             "tenant_id": tenant_id,
-            "node_ids": neo4j_node_ids,
             "qdrant_ids": qdrant_point_ids,
         },
     )
