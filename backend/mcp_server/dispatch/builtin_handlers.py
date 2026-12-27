@@ -15,8 +15,6 @@ from backend.mcp_server.dispatch.tool_catalog import (
     _has_active_repo_context,
     _resolve_active_repo,
 )
-from backend.mcp_server.tools.query_graph import query_graph
-from backend.mcp_server.tools.search_vectors import search_vectors
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +36,8 @@ ToolHandler = Callable[[ToolDispatchContext], tuple[list[Any], list[Any]]]
 
 
 def _handle_search_vectors(ctx: ToolDispatchContext) -> tuple[list[Any], list[Any]]:
+    import backend.mcp_server.tool_dispatch as td
+
     tool_input, tenant_id, settings, config, doc_tools_enabled = (
         ctx.tool_input, ctx.tenant_id, ctx.settings, ctx.config, ctx.doc_tools_enabled
     )
@@ -53,7 +53,7 @@ def _handle_search_vectors(ctx: ToolDispatchContext) -> tuple[list[Any], list[An
 
         return [ErrorHit()], []
     limit = int(tool_input.get("limit", config.default_search_limit))
-    return search_vectors(
+    return td.search_vectors(
         tool_input["query_text"],
         limit=limit,
         tenant_id=tenant_id,
@@ -63,13 +63,15 @@ def _handle_search_vectors(ctx: ToolDispatchContext) -> tuple[list[Any], list[An
 
 
 def _handle_query_graph(ctx: ToolDispatchContext) -> tuple[list[Any], list[Any]]:
+    import backend.mcp_server.tool_dispatch as td
+
     tool_input, tenant_id, settings, config, doc_tools_enabled = (
         ctx.tool_input, ctx.tenant_id, ctx.settings, ctx.config, ctx.doc_tools_enabled
     )
     if not doc_tools_enabled:
         return [], []
     max_hops = int(tool_input.get("max_hops", config.default_max_hops))
-    return [], query_graph(
+    return [], td.query_graph(
         tool_input["entity_name"],
         max_hops=max_hops,
         tenant_id=tenant_id,

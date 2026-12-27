@@ -12,6 +12,9 @@ from backend.mcp_server.dispatch.formatting import (  # noqa: F401
     _format_code_list_output,
     _format_code_read_output,
 )
+from backend.mcp_server.dispatch.office_artifact import (  # noqa: F401
+    _build_office_artifact,
+)
 from backend.mcp_server.dispatch.tool_catalog import (  # noqa: F401
     PLAN_MUTATING_TOOL_NAMES,
     _MCP_TOOL_CACHE,
@@ -20,6 +23,8 @@ from backend.mcp_server.dispatch.tool_catalog import (  # noqa: F401
     _tool_name_of,
     get_tools,
 )
+from backend.mcp_server.tools.query_graph import query_graph  # noqa: F401
+from backend.mcp_server.tools.search_vectors import search_vectors  # noqa: F401
 
 logger = logging.getLogger(__name__)
 
