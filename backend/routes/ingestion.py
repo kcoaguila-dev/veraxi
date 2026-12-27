@@ -421,7 +421,16 @@ def register_ingestion_routes(
         url_request: UrlIngestRequest,
         tenant_id: str = Depends(verify_infrastructure_access),
     ):
-        from backend.security.ssrf import SsrfBlockedError, fetch_external_url_safe
+        from backend.security.ssrf import (
+            SsrfBlockedError,
+            fetch_external_url_safe,
+            validate_external_url,
+        )
+
+        try:
+            validate_external_url(url_request.url)
+        except SsrfBlockedError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
         tmp_path: str | None = None
         try:

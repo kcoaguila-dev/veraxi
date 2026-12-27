@@ -39,15 +39,18 @@ def test_searxng_non_numeric_timeout_does_not_raise():
     from backend.mcp_server.tools.search_providers import SearXNGProvider
 
     provider = SearXNGProvider()
-    with patch(
-        "backend.mcp_server.tools.search_providers.fetch_external_url_safe",
-        return_value=(b'{"results": []}', "application/json", "http://searxng:8080/search"),
-    ) as mock_fetch:
+    with (
+        patch("backend.security.ssrf._resolve", return_value=["93.184.216.34"]),
+        patch(
+            "backend.mcp_server.tools.search_providers.fetch_external_url_safe",
+            return_value=(b'{"results": []}', "application/json", "https://searx.example.com/search"),
+        ) as mock_fetch,
+    ):
         res = provider.search(
             "veraxi",
             "en",
             5,
-            {"_timeout": "not-a-number"},
+            {"searxng_url": "https://searx.example.com/search", "_timeout": "not-a-number"},
         )
     assert res == []
     assert mock_fetch.called

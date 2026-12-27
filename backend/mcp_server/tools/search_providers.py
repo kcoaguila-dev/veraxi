@@ -266,14 +266,22 @@ class SearXNGProvider(SearchProvider):
             timeout = 10
 
         try:
-            body, _, _ = fetch_external_url_safe(
-                url,
-                headers=get_browser_headers(),
-                timeout=timeout,
-                max_bytes=5 * 1024 * 1024,
-                max_redirects=3,
-                allow_private=None if is_user_override else True,
-            )
+            if is_user_override:
+                body, _, _ = fetch_external_url_safe(
+                    url,
+                    headers=get_browser_headers(),
+                    timeout=timeout,
+                    max_bytes=5 * 1024 * 1024,
+                    max_redirects=3,
+                    allow_private=None,
+                )
+            else:
+                req = urllib.request.Request(url, headers=get_browser_headers())
+                with urllib.request.urlopen(req, timeout=timeout) as response:
+                    if response.status != 200:
+                        logger.error("SearXNG returned status %s", response.status)
+                        return []
+                    body = response.read(5 * 1024 * 1024)
             data = json.loads(body.decode("utf-8"))
             seen_urls = set()
             for res in data.get("results", []):
