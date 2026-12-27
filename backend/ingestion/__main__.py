@@ -63,6 +63,42 @@ def _tag_entities_with_chunk_provenance(
             ent["source_point_ids"] = list(dict.fromkeys(matched_pids))
 
 
+def _rollback_neo4j_qdrant_links(
+    neo4j: Neo4jStorageClient,
+    *,
+    tenant_id: str,
+    neo4j_node_ids: list[str],
+    qdrant_point_ids: list[str],
+) -> None:
+    """Compensating Neo4j rollback after a failed Qdrant back-link (ADR-0002).
+
+    Strips the rolled-back ``qdrant_point_ids`` from affected nodes for
+    ``tenant_id`` and deletes any node that no longer references any Qdrant
+    points (leaving pre-existing merged entities intact without dangling IDs).
+    """
+    if not neo4j_node_ids or not qdrant_point_ids:
+        return
+    cypher = """
+    MATCH (n {tenant_id: $tenant_id})
+    WHERE n.id IN $node_ids
+    SET n.qdrant_point_ids = [
+        pid IN coalesce(n.qdrant_point_ids, [])
+        WHERE NOT pid IN $qdrant_ids
+    ]
+    WITH n
+    WHERE size(n.qdrant_point_ids) = 0
+    DETACH DELETE n
+    """
+    neo4j.execute_write(
+        cypher,
+        {
+            "tenant_id": tenant_id,
+            "node_ids": neo4j_node_ids,
+            "qdrant_ids": qdrant_point_ids,
+        },
+    )
+
+
 def run_ingestion(
     config,
     text: str,
@@ -247,9 +283,11 @@ def run_ingestion(
         )
 
         # 5. Write to Neo4j
+        written_neo4j_ids: list[str] = []
         entity_id_map, qdrant_id_to_neo4j_ids, qdrant_id_to_entity_names = (
             write_to_graph(neo4j, payload, tenant_id=tenant_id)
         )
+        written_neo4j_ids = list(entity_id_map.values())
 
         # 6. Critical Link: Update Qdrant points with their corresponding Neo4j Node IDs and entity names
         # Retrieve existing payloads for these points to merge non-destructively
@@ -319,6 +357,16 @@ def run_ingestion(
         except Exception as rb_exc:
             sentry_sdk.capture_exception(rb_exc)
             logger.error(f"Compensating rollback of Qdrant points failed: {rb_exc}")
+        try:
+            _rollback_neo4j_qdrant_links(
+                neo4j,
+                tenant_id=tenant_id,
+                neo4j_node_ids=locals().get("written_neo4j_ids", []),
+                qdrant_point_ids=qdrant_point_ids_list,
+            )
+        except Exception as neo_rb_exc:
+            sentry_sdk.capture_exception(neo_rb_exc)
+            logger.error(f"Compensating rollback of Neo4j nodes failed: {neo_rb_exc}")
         neo4j.close()
         raise
 
