@@ -12,6 +12,7 @@ merge/ranking logic elsewhere.
 
 from dataclasses import dataclass, field
 import logging
+import os
 import threading
 
 from backend.retrieval.provenance import format_graph_path
@@ -22,8 +23,24 @@ DEFAULT_RRF_K = 60
 RERANK_WINDOW_CAP = 20
 CE_SIGMOID_WEIGHT = 0.012
 
-_CROSS_ENCODER_LOCK = threading.Lock()
+_CROSS_ENCODER_CACHE_LOCK = threading.Lock()
 _CROSS_ENCODER_CACHE: dict[tuple[str, int], object] = {}
+_RERANK_SEMAPHORES: dict[int, threading.BoundedSemaphore] = {}
+
+
+def _get_rerank_semaphore(threads: int = 2) -> threading.BoundedSemaphore:
+    """Return a bounded semaphore sized to allow parallel ONNX rerank calls without CPU thrashing."""
+    safe_threads = max(1, int(threads or 1))
+    sem = _RERANK_SEMAPHORES.get(safe_threads)
+    if sem is not None:
+        return sem
+    with _CROSS_ENCODER_CACHE_LOCK:
+        sem = _RERANK_SEMAPHORES.get(safe_threads)
+        if sem is None:
+            slots = max(2, (os.cpu_count() or 2) // safe_threads)
+            sem = threading.BoundedSemaphore(slots)
+            _RERANK_SEMAPHORES[safe_threads] = sem
+        return sem
 
 
 def _get_cross_encoder(model_name: str, threads: int = 2):
@@ -32,7 +49,7 @@ def _get_cross_encoder(model_name: str, threads: int = 2):
     if cached is not None:
         return cached
 
-    with _CROSS_ENCODER_LOCK:
+    with _CROSS_ENCODER_CACHE_LOCK:
         cached = _CROSS_ENCODER_CACHE.get(key)
         if cached is not None:
             return cached
@@ -174,7 +191,7 @@ def _rerank_with_cross_encoder(
 
         docs = [_format_reranker_document(item) for item in head]
 
-        with _CROSS_ENCODER_LOCK:
+        with _get_rerank_semaphore(threads):
             ce_scores = list(encoder.rerank(query=query_text, documents=docs))
 
         ranked_indices = sorted(
