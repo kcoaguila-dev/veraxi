@@ -62,6 +62,7 @@ class AcpSessionBroker:
             max_sessions_per_tenant=cfg.acp_max_sessions_per_tenant,
         )
         self._session_tenants: dict[str, str] = {}
+        self._session_tokens: dict[str, tuple[str, float]] = {}
 
     def get_status(self, tenant_id: str) -> dict[str, Any]:
         """Report ACP availability and read-only local usage summary."""
@@ -107,18 +108,39 @@ class AcpSessionBroker:
     def _build_veraxi_mcp_servers(
         self, tenant_id: str, attach_veraxi_mcp: bool
     ) -> list[dict[str, Any]]:
+        servers, _ = self._build_veraxi_mcp_servers_with_meta(
+            tenant_id, attach_veraxi_mcp
+        )
+        return servers
+
+    def _build_veraxi_mcp_servers_with_meta(
+        self, tenant_id: str, attach_veraxi_mcp: bool
+    ) -> tuple[list[dict[str, Any]], tuple[str, float] | None]:
         if not attach_veraxi_mcp:
-            return []
+            return [], None
         cfg = get_config()
         base = cfg.internal_api_url.rstrip("/").removesuffix("/api")
-        return [
-            {
-                "name": "veraxi",
-                "type": "http",
-                "url": f"{base}/mcp",
-                "headers": {"x-tenant-id": tenant_id},
-            }
-        ]
+        token_meta: tuple[str, float] | None = None
+        if cfg.auth_enabled:
+            from backend.security.scoped_tokens import mint_mcp_scoped_token
+
+            ttl_sec = max(min(cfg.acp_idle_timeout_sec + 300, 3600), 300)
+            token, jti, exp = mint_mcp_scoped_token(tenant_id, ttl_sec=ttl_sec)
+            headers = {"Authorization": f"Bearer {token}"}
+            token_meta = (jti, exp)
+        else:
+            headers = {"x-tenant-id": tenant_id}
+        return (
+            [
+                {
+                    "name": "veraxi",
+                    "type": "http",
+                    "url": f"{base}/mcp",
+                    "headers": headers,
+                }
+            ],
+            token_meta,
+        )
 
     async def stream_prompt(
         self,
@@ -132,7 +154,9 @@ class AcpSessionBroker:
         """Stream a single interactive prompt turn over the active ACP transport."""
         cfg = get_config()
         effective_cwd = cwd or os.getcwd()
-        mcp_servers = self._build_veraxi_mcp_servers(tenant_id, attach_veraxi_mcp)
+        mcp_servers, token_meta = self._build_veraxi_mcp_servers_with_meta(
+            tenant_id, attach_veraxi_mcp
+        )
 
         if not cfg.acp_enabled:
             yield build_friendly_acp_error(
@@ -151,7 +175,10 @@ class AcpSessionBroker:
                 model=model,
             ):
                 if evt.get("session_id"):
-                    self._session_tenants[str(evt["session_id"])] = tenant_id
+                    sid = str(evt["session_id"])
+                    self._session_tenants[sid] = tenant_id
+                    if token_meta is not None:
+                        self._session_tokens[sid] = token_meta
                 yield evt
         except AcpDriverError as exc:
             sentry_sdk.capture_exception(exc)
@@ -176,6 +203,11 @@ class AcpSessionBroker:
         if tenant_id is not None and self._session_tenants.get(session_id) != tenant_id:
             return False
         self._session_tenants.pop(session_id, None)
+        token_meta = self._session_tokens.pop(session_id, None)
+        if token_meta is not None:
+            from backend.security.scoped_tokens import revoke_mcp_scoped_token
+
+            revoke_mcp_scoped_token(token_meta[0], token_meta[1])
         await self.local_driver.close_session(session_id)
         return True
 

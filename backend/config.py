@@ -100,6 +100,7 @@ class Config:
     internal_api_url: str
     admin_tenant_ids: list[str]
     internal_service_key: str = ""
+    code_interpreter_secret: str = ""
     rate_limit_artifact_complete: str = "20/minute"
     rate_limit_model_discover: str = "30/minute"
     trusted_proxy_hosts: str = "127.0.0.1"
@@ -428,6 +429,7 @@ class Config:
                 "INTERNAL_API_URL", "http://localhost:8000/api"
             ),
             internal_service_key=os.environ.get("INTERNAL_SERVICE_KEY", ""),
+            code_interpreter_secret=os.environ.get("CODE_INTERPRETER_SECRET", ""),
             admin_tenant_ids=[
                 t.strip()
                 for t in os.environ.get("ADMIN_TENANT_IDS", "").split(",")

@@ -1,5 +1,6 @@
 from collections import OrderedDict
 import logging
+import threading
 import uuid
 from typing import Any
 
@@ -20,22 +21,35 @@ from backend.storage.scope import scope_filter_values
 logger = logging.getLogger(__name__)
 
 _MAX_CACHE_SIZE = 32
+_CACHE_LOCK = threading.Lock()
 _PINNED_CLIENTS: dict[tuple[str, str | None], Any] = {}
 _CLIENT_CACHE: OrderedDict[tuple[str, str | None], Any] = OrderedDict()
 _INITIALIZED_COLLECTIONS: set[tuple[str, str, int]] = set()
+
+
+def _is_test_mock(obj: Any) -> bool:
+    """Detect unittest.mock objects without importing unittest.mock in production."""
+    return type(obj).__module__.startswith("unittest.mock") or hasattr(
+        obj, "_mock_return_value"
+    )
 
 
 def _cache_put_client(
     cache_key: tuple[str, str | None], client: Any, *, pinned: bool = False
 ) -> None:
     """Insert into bounded LRU client cache (or pinned hosted map)."""
-    if pinned:
-        _PINNED_CLIENTS[cache_key] = client
-        return
-    _CLIENT_CACHE[cache_key] = client
-    _CLIENT_CACHE.move_to_end(cache_key)
-    while len(_CLIENT_CACHE) > _MAX_CACHE_SIZE:
-        _, evicted = _CLIENT_CACHE.popitem(last=False)
+    evicted_clients: list[Any] = []
+    with _CACHE_LOCK:
+        if pinned:
+            _PINNED_CLIENTS[cache_key] = client
+            return
+        _CLIENT_CACHE[cache_key] = client
+        _CLIENT_CACHE.move_to_end(cache_key)
+        while len(_CLIENT_CACHE) > _MAX_CACHE_SIZE:
+            _, evicted = _CLIENT_CACHE.popitem(last=False)
+            evicted_clients.append(evicted)
+
+    for evicted in evicted_clients:
         try:
             evicted.close()
         except Exception as err:
@@ -44,13 +58,17 @@ def _cache_put_client(
 
 def close_all_qdrant_clients():
     """Explicitly close all cached Qdrant clients (e.g. during app shutdown)."""
-    for client in list(_CLIENT_CACHE.values()):
+    with _CACHE_LOCK:
+        clients = list(_PINNED_CLIENTS.values()) + list(_CLIENT_CACHE.values())
+        _PINNED_CLIENTS.clear()
+        _CLIENT_CACHE.clear()
+        _INITIALIZED_COLLECTIONS.clear()
+
+    for client in clients:
         try:
             client.close()
         except Exception as err:
             logger.debug("Failed closing cached Qdrant client: %s", err)
-    _CLIENT_CACHE.clear()
-    _INITIALIZED_COLLECTIONS.clear()
 
 
 class QdrantStorageClient:
@@ -66,29 +84,38 @@ class QdrantStorageClient:
                 request_url = validate_byod_qdrant_url(
                     request_url, allow_private=allow_private
                 )
-            url = request_url if request_url else cfg.qdrant_url
-            if api_key is None:
-                api_key = request_key if request_key else cfg.qdrant_api_key
+                url = request_url
+                if api_key is None:
+                    # Never fall back to hosted Qdrant API key for a BYOD URL.
+                    api_key = request_key
+            else:
+                url = cfg.qdrant_url
+                if api_key is None:
+                    api_key = cfg.qdrant_api_key
             self.collection_name = getattr(cfg, "qdrant_collection_name", "veraxi_vectors")
         else:
             self.collection_name = "veraxi_vectors"
 
-        from unittest.mock import Mock
-
-        if not isinstance(url, str) or isinstance(url, Mock):
+        if not isinstance(url, str) or _is_test_mock(url):
             url = ":memory:"
 
         self._url = url
 
-        is_mock = isinstance(QdrantClient, Mock) or hasattr(
-            QdrantClient, "_mock_return_value"
-        )
+        is_mock = _is_test_mock(QdrantClient)
         is_memory_or_path = url == ":memory:" or url.startswith(("file://", "./", "/"))
         cache_key = (url, api_key)
 
-        if not is_mock and not is_memory_or_path and cache_key in _CLIENT_CACHE:
-            self.client = _CLIENT_CACHE[cache_key]
-            _CLIENT_CACHE.move_to_end(cache_key)
+        cached_client = None
+        if not is_mock and not is_memory_or_path:
+            with _CACHE_LOCK:
+                if cache_key in _PINNED_CLIENTS:
+                    cached_client = _PINNED_CLIENTS[cache_key]
+                elif cache_key in _CLIENT_CACHE:
+                    cached_client = _CLIENT_CACHE[cache_key]
+                    _CLIENT_CACHE.move_to_end(cache_key)
+
+        if cached_client is not None:
+            self.client = cached_client
             self._is_pooled = True
         else:
             if url == ":memory:":
@@ -119,11 +146,10 @@ class QdrantStorageClient:
             request_url = validate_byod_qdrant_url(
                 request_url, allow_private=allow_private
             )
+            # Never fall back to hosted Qdrant API key for a BYOD URL.
+            return cls(url=request_url, api_key=request_key)
 
-        url = request_url if request_url else config.qdrant_url
-        api_key = request_key if request_key else config.qdrant_api_key
-
-        return cls(url=url, api_key=api_key)
+        return cls(url=config.qdrant_url, api_key=config.qdrant_api_key)
 
     def close(self, force: bool = False):
         if force or not getattr(self, "_is_pooled", False):

@@ -857,7 +857,10 @@ def _execute_single_tool(
                 import requests  # type: ignore[import-untyped]
 
                 ci_headers: dict[str, str] = {}
-                ci_secret = os.environ.get("CODE_INTERPRETER_SECRET", "")
+                ci_secret = (
+                    getattr(config, "code_interpreter_secret", "")
+                    or os.environ.get("CODE_INTERPRETER_SECRET", "")
+                )
                 if ci_secret:
                     ci_headers["Authorization"] = f"Bearer {ci_secret}"
                 resp = requests.post(

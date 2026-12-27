@@ -51,9 +51,22 @@ class _StreamableHttpApp:
 
     async def _resolve_tenant(self, scope, creds) -> str | None:
         dummy_req = Request(scope)
-        resolve_fn = getattr(self.app_router, "dependency_overrides", {}).get(
-            self.get_tenant_id, self.get_tenant_id
-        )
+        overrides = getattr(self.app_router, "dependency_overrides", {})
+        if self.get_tenant_id in overrides:
+            resolve_fn = overrides[self.get_tenant_id]
+        else:
+            if creds and creds.credentials.startswith("vxs_"):
+                from backend.security.scoped_tokens import (
+                    ScopedTokenError,
+                    verify_mcp_scoped_token,
+                )
+
+                try:
+                    return verify_mcp_scoped_token(creds.credentials)
+                except ScopedTokenError as e:
+                    logger.debug(f"Scoped MCP token rejected: {e}")
+                    return None
+            resolve_fn = self.get_tenant_id
         try:
             import inspect
 
@@ -182,11 +195,18 @@ def register_mcp_transport_routes(
                     )
                 tenant_id = None
                 try:
-                    import inspect
+                    if creds and creds.credentials.startswith("vxs_"):
+                        from backend.security.scoped_tokens import (
+                            verify_mcp_scoped_token,
+                        )
 
-                    dummy_req = Request(scope)
-                    res = get_tenant_id(dummy_req, creds)
-                    tenant_id = await res if inspect.isawaitable(res) else res
+                        tenant_id = verify_mcp_scoped_token(creds.credentials)
+                    else:
+                        import inspect
+
+                        dummy_req = Request(scope)
+                        res = get_tenant_id(dummy_req, creds)
+                        tenant_id = await res if inspect.isawaitable(res) else res
                 except Exception as e:
                     logger.debug(f"Tenant resolution failed for /messages: {e}")
 

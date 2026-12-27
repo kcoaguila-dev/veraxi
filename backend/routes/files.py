@@ -1,9 +1,11 @@
 """File attachment endpoints — upload, list, delete."""
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
+import re
 import uuid
 from pathlib import Path
 
@@ -51,6 +53,60 @@ def _detect_pdf_content(file_path: str) -> bool:
             return header.startswith(b"%PDF-")
     except Exception:
         return False
+
+
+def _safe_tenant_dir(tenant_id: str) -> str:
+    """Map a tenant_id to a traversal-safe single directory segment."""
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]", "_", tenant_id or "").strip("_")
+    if not cleaned or cleaned in (".", ".."):
+        return hashlib.sha256((tenant_id or "").encode("utf-8")).hexdigest()[:24]
+    return cleaned[:64]
+
+
+def _is_under_dir(path: str, base_dir: str) -> bool:
+    try:
+        real_base = os.path.realpath(base_dir)
+        real_target = os.path.realpath(path)
+        return os.path.commonpath([real_base, real_target]) == real_base
+    except ValueError:
+        return False
+
+
+async def _is_raw_doc_authorized_for_tenant(
+    resolved_path: str, tenant_id: str, request: Request, config
+) -> bool:
+    """Enforce tenant ownership on /api/documents/raw when AUTH_ENABLED=true."""
+    if not getattr(config, "auth_enabled", True):
+        return True
+
+    tenant_uploads = os.path.join(os.getcwd(), "uploads", _safe_tenant_dir(tenant_id))
+    if _is_under_dir(resolved_path, tenant_uploads):
+        return True
+
+    if not getattr(config, "is_enterprise", False):
+        seed_dir = os.path.join(os.getcwd(), "seed")
+        if _is_under_dir(resolved_path, seed_dir):
+            return True
+
+    redis = getattr(request.app.state, "redis", None)
+    if redis is not None:
+        try:
+            files_map = await redis.hgetall(f"tenant:{tenant_id}:files")
+            real_resolved = os.path.realpath(resolved_path)
+            for raw_meta in (files_map or {}).values():
+                decoded = (
+                    raw_meta.decode("utf-8")
+                    if isinstance(raw_meta, bytes)
+                    else str(raw_meta)
+                )
+                meta = json.loads(decoded)
+                meta_path = meta.get("path")
+                if meta_path and os.path.realpath(meta_path) == real_resolved:
+                    return True
+        except Exception as exc:
+            logger.debug("Redis ownership check failed for %s: %s", tenant_id, exc)
+
+    return False
 
 
 def register_file_routes(
@@ -103,6 +159,11 @@ def register_file_routes(
                 )
             raise HTTPException(status_code=404, detail="Document not found")
 
+        if not await _is_raw_doc_authorized_for_tenant(
+            resolved_path, tenant_id, request, config
+        ):
+            raise HTTPException(status_code=404, detail="Document not found")
+
         is_pdf = _detect_pdf_content(resolved_path)
         media_type = "application/pdf" if is_pdf else "application/octet-stream"
         filename = os.path.basename(resolved_path)
@@ -127,10 +188,11 @@ def register_file_routes(
         tenant_id: str = Depends(get_tenant_id),
     ):
         try:
-            os.makedirs("uploads", exist_ok=True)
+            tenant_dir = os.path.join("uploads", _safe_tenant_dir(tenant_id))
+            os.makedirs(tenant_dir, exist_ok=True)
             file_id = str(uuid.uuid4())
             _, file_extension = os.path.splitext(file.filename or "")
-            file_path = os.path.join("uploads", f"{file_id}{file_extension}")
+            file_path = os.path.join(tenant_dir, f"{file_id}{file_extension}")
 
             chunks = []
             total_size = 0

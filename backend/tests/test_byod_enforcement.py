@@ -112,7 +112,7 @@ def test_enterprise_paid_user_allowed(mock_enterprise_config, monkeypatch):
     app.dependency_overrides.clear()
 
 
-def test_enterprise_free_user_with_byod_headers_allowed(
+def test_enterprise_free_user_with_verified_byod_headers_allowed(
     mock_enterprise_config, monkeypatch
 ):
     import backend.api_gateway
@@ -123,18 +123,52 @@ def test_enterprise_free_user_with_byod_headers_allowed(
     app.dependency_overrides[backend.api_gateway.get_tenant_id] = override_tenant_id
 
     with (
+        unittest.mock.patch(
+            "backend.api_gateway.verify_byod_endpoints",
+            new=unittest.mock.AsyncMock(return_value=None),
+        ) as mock_verify,
         unittest.mock.patch("backend.api_gateway.QdrantStorageClient.from_config"),
         unittest.mock.patch("backend.api_gateway.Neo4jStorageClient.from_config"),
     ):
-        # Provide headers to simulate BYOD
         response = client.get(
             "/api/admin/stats",
             headers={
-                "X-BYOD-NEO4J-URI": "bolt://test",
-                "X-BYOD-QDRANT-URL": "http://test",
+                "X-BYOD-NEO4J-URI": "bolt://byod.example.com:7687",
+                "X-BYOD-NEO4J-USER": "neo4j",
+                "X-BYOD-NEO4J-PASS": "tenant-pass",
+                "X-BYOD-QDRANT-URL": "https://qdrant.example.com",
             },
         )
-        # Should bypass 402
         assert response.status_code != 402
+        mock_verify.assert_awaited_once()
+
+    app.dependency_overrides.clear()
+
+
+def test_enterprise_free_user_with_fake_unresolvable_byod_headers_blocked(
+    mock_enterprise_config, monkeypatch
+):
+    import backend.api_gateway
+    from backend.security.byod_verify import ByodVerificationError
+
+    async def override_tenant_id():
+        return "free_user_fake_byod"
+
+    app.dependency_overrides[backend.api_gateway.get_tenant_id] = override_tenant_id
+
+    with unittest.mock.patch(
+        "backend.api_gateway.verify_byod_endpoints",
+        new=unittest.mock.AsyncMock(
+            side_effect=ByodVerificationError("unreachable")
+        ),
+    ):
+        response = client.get(
+            "/api/admin/stats",
+            headers={
+                "X-BYOD-NEO4J-URI": "bolt://fake.invalid:7687",
+                "X-BYOD-QDRANT-URL": "https://fake.invalid:6333",
+            },
+        )
+        assert response.status_code == 402
 
     app.dependency_overrides.clear()

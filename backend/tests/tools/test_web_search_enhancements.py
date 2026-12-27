@@ -247,9 +247,9 @@ def test_searxng_default_engines_and_ui_tool_settings():
     cm = MagicMock()
     cm.__enter__.return_value = mock_resp
 
-    def _fake_urlopen(req, timeout=10):
-        captured_urls.append(req.full_url)
-        return cm
+    def _fake_fetch_safe(url, **_kwargs):
+        captured_urls.append(url)
+        return mock_resp.read(), "application/json", url
 
     tool_settings = {
         "web_search": {
@@ -263,10 +263,13 @@ def test_searxng_default_engines_and_ui_tool_settings():
 
     with (
         patch(
-            "backend.security.ssrf.validate_external_url",
+            "backend.mcp_server.tools.search_providers.validate_external_url",
             side_effect=lambda u, **kw: u,
         ),
-        patch("urllib.request.urlopen", side_effect=_fake_urlopen),
+        patch(
+            "backend.mcp_server.tools.search_providers.fetch_external_url_safe",
+            side_effect=_fake_fetch_safe,
+        ),
         patch(
             "backend.mcp_server.tools.web_search.build_scraper",
             return_value=None,
