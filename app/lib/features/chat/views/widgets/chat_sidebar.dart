@@ -1271,7 +1271,16 @@ class _ChatSidebarState extends ConsumerState<ChatSidebar> {
     final isCodeRail = workspaceMode == WorkspaceMode.code;
     final activeChatProvider =
         isCodeRail ? codeChatViewModelProvider : chatViewModelProvider;
-    final state = ref.watch(activeChatProvider);
+    final (threadId, pastThreads, isLoadingThreads) = ref.watch(
+      activeChatProvider.select(
+        (s) => (s.threadId, s.pastThreads, s.isLoadingThreads),
+      ),
+    );
+    final state = ChatState(
+      threadId: threadId,
+      pastThreads: pastThreads,
+      isLoadingThreads: isLoadingThreads,
+    );
     final viewModel = ref.read(activeChatProvider.notifier);
     final modelSelection = ref.watch(modelSelectionProvider);
     final kevCount = ref.watch(activeKevCountProvider);
