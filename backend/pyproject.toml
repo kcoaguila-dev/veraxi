@@ -140,8 +140,6 @@ max-complexity = 15
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ASYNC", "C901"]
 # Non-growing C901 legacy baseline (ratchet down over time; zero new >15 functions allowed):
-"ingestion/entity_resolution.py" = ["C901"]
-"mcp_server/llm_loop.py" = ["C901"]
 "routes/admin.py" = ["C901"]
 "routes/artifacts.py" = ["C901"]
 "routes/chat_interactions.py" = ["C901"]
