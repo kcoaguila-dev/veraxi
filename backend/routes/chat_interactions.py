@@ -22,11 +22,8 @@ from backend.routes.chat_schemas import (
 logger = logging.getLogger(__name__)
 
 
-def register_chat_interaction_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
-    """Register feedback, message edit, compaction, and regenerate endpoints."""
-    import backend.routes.chat as chat_mod
+def _register_chat_message_interaction_routes(app_router, get_tenant_id, chat_mod):
+    """Register message feedback and edit endpoints."""
 
     @app_router.post("/api/chat/messages/{message_id}/feedback")
     async def submit_feedback(
@@ -130,46 +127,51 @@ def register_chat_interaction_routes(
                 detail="Internal server error. Please try again later.",
             )
 
-    async def _compaction_saver(request: Request, tenant_id: str, thread_id: str):
-        """Ownership check + checkpointer saver for the compaction
-        endpoints (same pattern as edit_message). Server threads only:
-        local-guest threads live on-device and have no server state."""
-        if tenant_id == "local_guest":
-            raise HTTPException(
-                status_code=400,
-                detail="Compaction is available for synced conversations only.",
-            )
-        is_owner = await request.app.state.redis.sismember(
-            f"tenant:{tenant_id}:threads", thread_id
+async def _compaction_saver(request: Request, tenant_id: str, thread_id: str):
+    """Ownership check + checkpointer saver for the compaction
+    endpoints (same pattern as edit_message). Server threads only:
+    local-guest threads live on-device and have no server state."""
+    if tenant_id == "local_guest":
+        raise HTTPException(
+            status_code=400,
+            detail="Compaction is available for synced conversations only.",
         )
-        if not is_owner:
-            raise HTTPException(status_code=404, detail="Thread not found")
-        from backend.config import get_config as _get_config
+    is_owner = await request.app.state.redis.sismember(
+        f"tenant:{tenant_id}:threads", thread_id
+    )
+    if not is_owner:
+        raise HTTPException(status_code=404, detail="Thread not found")
+    from backend.config import get_config as _get_config
 
-        config_obj = _get_config()
-        saver_ctx: Any
-        if config_obj.postgres_url:
-            from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+    config_obj = _get_config()
+    saver_ctx: Any
+    if config_obj.postgres_url:
+        from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
-            saver_ctx = AsyncPostgresSaver.from_conn_string(config_obj.postgres_url)
-        else:
-            from langgraph.checkpoint.redis.aio import AsyncRedisSaver
+        saver_ctx = AsyncPostgresSaver.from_conn_string(config_obj.postgres_url)
+    else:
+        from langgraph.checkpoint.redis.aio import AsyncRedisSaver
 
-            saver_ctx = AsyncRedisSaver.from_conn_string(config_obj.redis_url)
-        return config_obj, saver_ctx
-
-    async def _replace_thread_messages(memory, thread_id: str, new_messages: list):
-        """Replace a thread's full message list in the checkpointer."""
-        from langchain_core.messages import RemoveMessage
-        from langgraph.graph.message import REMOVE_ALL_MESSAGES
+        saver_ctx = AsyncRedisSaver.from_conn_string(config_obj.redis_url)
+    return config_obj, saver_ctx
 
 
-        workflow = chat_mod._get_workflow()
-        app = workflow.compile(checkpointer=memory)
-        await app.aupdate_state(
-            {"configurable": {"thread_id": thread_id}},
-            {"messages": [RemoveMessage(id=REMOVE_ALL_MESSAGES), *new_messages]},
-        )
+async def _replace_thread_messages(memory, thread_id: str, new_messages: list):
+    """Replace a thread's full message list in the checkpointer."""
+    import backend.routes.chat as chat_mod
+    from langchain_core.messages import RemoveMessage
+    from langgraph.graph.message import REMOVE_ALL_MESSAGES
+
+    workflow = chat_mod._get_workflow()
+    app = workflow.compile(checkpointer=memory)
+    await app.aupdate_state(
+        {"configurable": {"thread_id": thread_id}},
+        {"messages": [RemoveMessage(id=REMOVE_ALL_MESSAGES), *new_messages]},
+    )
+
+
+def _register_chat_compaction_preview_routes(app_router, get_tenant_id, chat_mod):
+    """Register compaction preview and apply endpoints."""
 
     @app_router.post("/api/chat/threads/{thread_id}/compact/preview")
     async def compact_preview(
@@ -300,6 +302,9 @@ def register_chat_interaction_routes(
                 detail="Internal server error. Please try again later.",
             )
 
+def _register_chat_compaction_recovery_routes(app_router, get_tenant_id, chat_mod):
+    """Register compaction restore, clear-tool-results, and regenerate endpoints."""
+
     @app_router.post("/api/chat/threads/{thread_id}/compact/restore")
     async def compact_restore(
         thread_id: str,
@@ -399,4 +404,15 @@ def register_chat_interaction_routes(
         thread_id: str, request: Request, tenant_id: str = Depends(get_tenant_id)
     ):
         return {"status": "ok", "message": "Regenerate triggered (mock)"}
+
+
+def register_chat_interaction_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
+    """Register feedback, message edit, compaction, and regenerate endpoints."""
+    import backend.routes.chat as chat_mod
+
+    _register_chat_message_interaction_routes(app_router, get_tenant_id, chat_mod)
+    _register_chat_compaction_preview_routes(app_router, get_tenant_id, chat_mod)
+    _register_chat_compaction_recovery_routes(app_router, get_tenant_id, chat_mod)
 

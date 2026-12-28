@@ -405,21 +405,8 @@ def _filter_incomplete_github_app_repos(
     return [r for r in repos if str(r.get("repo_key") or "") not in incomplete]
 
 
-def register_code_intel_routes(
-    app_router,
-    get_tenant_id,
-    _get_supabase=None,
-    config=None,
-    verify_infrastructure_access=None,
-    limiter=None,
-):
-    """Register Repo X-Ray and Vuln Intel routes."""
-    infra_dep = verify_infrastructure_access or get_tenant_id
-    ingest_limit = (
-        limiter.limit(getattr(config, "rate_limit_ingest", "20/minute"))
-        if limiter is not None
-        else (lambda fn: fn)
-    )
+def _register_code_intel_ingest_routes(app_router, infra_dep, ingest_limit):
+    """Register server-side code graph ingest, update, and webhook endpoints."""
 
     @app_router.post("/api/v1/code/ingest")
     @ingest_limit
@@ -467,6 +454,9 @@ def register_code_intel_routes(
                 status_code=500, detail="Failed to update code graph"
             ) from e
         return {"status": "ok", "repo_path": resolved, **counts}
+
+def _register_code_intel_webhook_route(app_router):
+    """Register GitHub push webhook endpoint for incremental code-graph updates."""
 
     @app_router.post("/api/v1/code/github-webhook")
     async def github_push_webhook(request: Request):
@@ -603,6 +593,9 @@ def register_code_intel_routes(
             "updates": updates,
         }
 
+def _register_code_intel_client_ingest_routes(app_router, infra_dep, ingest_limit):
+    """Register client-parsed graph and SCIP upload endpoints."""
+
     @app_router.post("/api/v1/code/ingest-graph")
     @ingest_limit
     async def ingest_parsed_code_graph(
@@ -696,6 +689,11 @@ def register_code_intel_routes(
                 status_code=500, detail="Failed to ingest SCIP index"
             ) from e
         return {"status": "ok", **counts}
+
+def _register_code_intel_query_routes(
+    app_router, infra_dep, _get_supabase, config
+):
+    """Register indexed repo, file, overview, symbol, and impact read endpoints."""
 
     @app_router.get("/api/v1/code/repos")
     async def get_indexed_repos(tenant_id: str = Depends(infra_dep)):
@@ -799,6 +797,9 @@ def register_code_intel_routes(
             raise HTTPException(
                 status_code=500, detail="Failed to run impact analysis"
             ) from e
+
+def _register_code_intel_file_route(app_router, infra_dep, _get_supabase, config):
+    """Register indexed code-file citation viewer endpoint."""
 
     @app_router.get("/api/v1/code/file")
     async def get_code_file(
@@ -905,6 +906,28 @@ def register_code_intel_routes(
             "end_line": len(lines),
             "line_count": len(lines),
         }
+
+def register_code_intel_routes(
+    app_router,
+    get_tenant_id,
+    _get_supabase=None,
+    config=None,
+    verify_infrastructure_access=None,
+    limiter=None,
+):
+    """Register Repo X-Ray and Vuln Intel routes."""
+    infra_dep = verify_infrastructure_access or get_tenant_id
+    ingest_limit = (
+        limiter.limit(getattr(config, "rate_limit_ingest", "20/minute"))
+        if limiter is not None
+        else (lambda fn: fn)
+    )
+
+    _register_code_intel_ingest_routes(app_router, infra_dep, ingest_limit)
+    _register_code_intel_webhook_route(app_router)
+    _register_code_intel_client_ingest_routes(app_router, infra_dep, ingest_limit)
+    _register_code_intel_query_routes(app_router, infra_dep, _get_supabase, config)
+    _register_code_intel_file_route(app_router, infra_dep, _get_supabase, config)
 
     from backend.routes.vuln_intel_routes import register_vuln_intel_routes
 
