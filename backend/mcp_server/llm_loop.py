@@ -408,6 +408,119 @@ def _flush_think_parser(
     return out
 
 
+def _stream_model_chunk_events(
+    event: dict,
+    think_parser: ThinkTagStreamParser,
+    follow_up_filter: FollowUpTagStreamFilter,
+) -> list[dict] | None:
+    chunk = event.get("data", {}).get("chunk")
+    if hasattr(chunk, "additional_kwargs") and chunk.additional_kwargs.get(
+        "reasoning_content"
+    ):
+        parsed = think_parser.feed_explicit_reasoning(
+            chunk.additional_kwargs["reasoning_content"]
+        )
+        return _reasoning_events_from_parse(parsed, event, chunk)
+    if hasattr(chunk, "content") and isinstance(chunk.content, str):
+        parsed = think_parser.feed_content(chunk.content)
+        return _reasoning_events_from_parse(parsed, event, chunk, follow_up_filter)
+    return None
+
+
+def _check_tool_loop_guard(
+    tool_events: list[dict], called_tools: list[str]
+) -> tuple[list[dict], bool]:
+    emitted: list[dict] = []
+    for te in tool_events:
+        t_fp = f"{te['name']}:{json.dumps(te['data'].get('input', {}), sort_keys=True)}"
+        if called_tools.count(t_fp) >= 2:
+            logger.warning("Loop detector caught runaway tool repetition: %s", t_fp)
+            return emitted, True
+        called_tools.append(t_fp)
+        emitted.append(te)
+    return emitted, False
+
+
+async def _process_langgraph_stream(stream):
+    tool_start_times: dict[str, float] = {}
+    current_step = 1
+    think_parser = ThinkTagStreamParser()
+    follow_up_filter = FollowUpTagStreamFilter()
+    called_tools: list[str] = []
+    started_at = time.perf_counter()
+
+    yield {
+        "event": "on_step_start",
+        "step": current_step,
+        "name": "Planning & Discovery",
+        "description": "Analyzing intent and selecting domain tools...",
+    }
+
+    async for event in stream:
+        if "crag_evaluator" in event.get("tags", []) and event["event"] in (
+            "on_chat_model_stream",
+            "on_chat_model_end",
+            "on_tool_start",
+            "on_tool_end",
+        ):
+            continue
+
+        if event["event"] == "on_chat_model_stream":
+            sse_events = _stream_model_chunk_events(
+                event, think_parser, follow_up_filter
+            )
+            if sse_events is not None:
+                for sse_ev in sse_events:
+                    yield sse_ev
+                continue
+
+        if event["event"] == "on_chat_model_end":
+            for sse_ev in _flush_think_parser(think_parser, follow_up_filter):
+                yield sse_ev
+            tool_events = _handle_chat_model_end(event, tool_start_times, current_step)
+            emitted, loop_detected = _check_tool_loop_guard(tool_events, called_tools)
+            for te in emitted:
+                yield te
+            if loop_detected:
+                yield {
+                    "event": "on_tool_end",
+                    "name": "loop_guard",
+                    "run_id": str(uuid.uuid4()),
+                    "duration_ms": 0,
+                    "status": "warning",
+                    "summary": "Detected repetitive tool pattern; proceeding to synthesis to prevent timeout",
+                    "data": {
+                        "output": "Tool execution paused by loop guard to prevent timeout."
+                    },
+                }
+
+        if event["event"] == "on_chain_end" and event.get("name") in (
+            "execute_tools",
+            "tools",
+        ):
+            for e in _handle_chain_end_tools(event, tool_start_times, current_step):
+                yield e
+            current_step += 1
+            yield {
+                "event": "on_step_start",
+                "step": current_step,
+                "name": "Answer Synthesis",
+                "description": "Synthesizing answer grounded in retrieved knowledge...",
+            }
+
+        if event["event"] == "on_chain_end" and event.get("name") in (
+            "agent",
+            "LangGraph",
+        ):
+            for e in _handle_chain_end_langgraph(event, started_at):
+                yield e
+
+        yield event
+
+    for sse_ev in _flush_think_parser(think_parser, follow_up_filter):
+        yield sse_ev
+
+
 async def stream_answer_question(
     question: str,
     tenant_id: str = "default",
@@ -447,129 +560,15 @@ async def stream_answer_question(
         )
         workflow = _get_workflow()
 
-        async def _process_stream(stream):
-            tool_start_times: dict[str, float] = {}
-            current_step = 1
-            think_parser = ThinkTagStreamParser()
-            follow_up_filter = FollowUpTagStreamFilter()
-            called_tools: list[str] = []
-            started_at = time.perf_counter()
-
-            # Step 1: Initial research & tool determination
-            yield {
-                "event": "on_step_start",
-                "step": current_step,
-                "name": "Planning & Discovery",
-                "description": "Analyzing intent and selecting domain tools...",
-            }
-
-            async for event in stream:
-                if "crag_evaluator" in event.get("tags", []):  # noqa: SIM102
-                    # We ignore stream events and end events for the internal CRAG evaluator
-                    # so that it doesn't accidentally emit 'GradeDocuments' tool calls to the UI.
-                    if event["event"] in [
-                        "on_chat_model_stream",
-                        "on_chat_model_end",
-                        "on_tool_start",
-                        "on_tool_end",
-                    ]:
-                        continue
-
-                # Parse reasoning / <think> blocks (DeepSeek-R1 / QwQ / Qwen3 / Ollama)
-                if event["event"] == "on_chat_model_stream":
-                    chunk = event.get("data", {}).get("chunk")
-                    if hasattr(
-                        chunk, "additional_kwargs"
-                    ) and chunk.additional_kwargs.get("reasoning_content"):
-                        parsed = think_parser.feed_explicit_reasoning(
-                            chunk.additional_kwargs["reasoning_content"]
-                        )
-                        for sse_ev in _reasoning_events_from_parse(parsed, event, chunk):
-                            yield sse_ev
-                        continue
-                    if hasattr(chunk, "content") and isinstance(chunk.content, str):
-                        parsed = think_parser.feed_content(chunk.content)
-                        for sse_ev in _reasoning_events_from_parse(
-                            parsed, event, chunk, follow_up_filter
-                        ):
-                            yield sse_ev
-                        continue
-
-                if event["event"] == "on_chat_model_end":
-                    for sse_ev in _flush_think_parser(think_parser, follow_up_filter):
-                        yield sse_ev
-                    tool_events = _handle_chat_model_end(
-                        event, tool_start_times, current_step
-                    )
-                    # Loop detection: detect repeated tool calls with identical args
-                    loop_detected = False
-                    for te in tool_events:
-                        t_fp = f"{te['name']}:{json.dumps(te['data'].get('input', {}), sort_keys=True)}"
-                        if called_tools.count(t_fp) >= 2:
-                            logger.warning(
-                                "Loop detector caught runaway tool repetition: %s", t_fp
-                            )
-                            loop_detected = True
-                            break
-                        called_tools.append(t_fp)
-                        yield te
-
-                    if loop_detected:
-                        yield {
-                            "event": "on_tool_end",
-                            "name": "loop_guard",
-                            "label": "Runaway Loop Guard",
-                            "step": current_step,
-                            "run_id": str(uuid.uuid4()),
-                            "duration_ms": 0,
-                            "status": "warning",
-                            "summary": "Detected repetitive tool pattern; proceeding to synthesis to prevent timeout",
-                            "data": {
-                                "output": "Tool execution paused by loop guard to prevent timeout."
-                            },
-                        }
-
-                if event["event"] == "on_chain_end" and event.get("name") in [
-                    "execute_tools",
-                    "tools",
-                ]:
-                    for e in _handle_chain_end_tools(
-                        event, tool_start_times, current_step
-                    ):
-                        yield e
-
-                    # Advance to synthesis step once tools complete
-                    current_step += 1
-                    yield {
-                        "event": "on_step_start",
-                        "step": current_step,
-                        "name": "Answer Synthesis",
-                        "description": "Synthesizing answer grounded in retrieved knowledge...",
-                    }
-
-                # Emit metrics as each agent step finishes so mid-turn failures
-                # (e.g. rate limits on a later step) still surface completed usage.
-                if (
-                    event["event"] == "on_chain_end"
-                    and event.get("name") in ("agent", "LangGraph")
-                ):
-                    for e in _handle_chain_end_langgraph(event, started_at):
-                        yield e
-
-                yield event
-
-            for sse_ev in _flush_think_parser(think_parser, follow_up_filter):
-                yield sse_ev
-
         if is_temporary:
             app = workflow.compile()
-            async for evt in _process_stream(
+            async for evt in _process_langgraph_stream(
                 app.astream_events(initial_state, config=config, version="v2")
             ):
                 yield evt
         elif not config_obj.postgres_url:
             app = workflow.compile(checkpointer=_FALLBACK_MEMORY_SAVER)
-            async for evt in _process_stream(
+            async for evt in _process_langgraph_stream(
                 app.astream_events(initial_state, config=config, version="v2")
             ):
                 yield evt
@@ -579,7 +578,7 @@ async def stream_answer_question(
             ) as memory:
                 await setup_postgres_checkpointer_once(memory, config_obj.postgres_url)
                 app = workflow.compile(checkpointer=memory)
-                async for evt in _process_stream(
+                async for evt in _process_langgraph_stream(
                     app.astream_events(initial_state, config=config, version="v2")
                 ):
                     yield evt

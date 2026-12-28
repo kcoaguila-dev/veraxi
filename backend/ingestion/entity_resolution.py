@@ -158,6 +158,24 @@ def is_extractable_entity(name: str) -> bool:
     return not (len(trimmed) < 3 and not (trimmed.isupper() and trimmed.isalpha()))
 
 
+def _merge_surname_into_target(
+    target: dict[str, Any], ent: dict[str, Any]
+) -> None:
+    aliases = list(target.get("aliases") or [])
+    if ent.get("name") and ent["name"] not in aliases:
+        aliases.append(ent["name"])
+    for alias in ent.get("aliases") or []:
+        if alias not in aliases:
+            aliases.append(alias)
+    target["aliases"] = aliases
+    pids = list(target.get("source_point_ids") or [])
+    for pid in ent.get("source_point_ids") or []:
+        if pid not in pids:
+            pids.append(pid)
+    if pids:
+        target["source_point_ids"] = pids
+
+
 def canonicalize_entities(
     entities: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -199,19 +217,7 @@ def canonicalize_entities(
             target = candidates[0]
             if target is ent:
                 continue
-            aliases = list(target.get("aliases") or [])
-            if ent.get("name") and ent["name"] not in aliases:
-                aliases.append(ent["name"])
-            for alias in ent.get("aliases") or []:
-                if alias not in aliases:
-                    aliases.append(alias)
-            target["aliases"] = aliases
-            pids = list(target.get("source_point_ids") or [])
-            for pid in ent.get("source_point_ids") or []:
-                if pid not in pids:
-                    pids.append(pid)
-            if pids:
-                target["source_point_ids"] = pids
+            _merge_surname_into_target(target, ent)
             absorbed.add(id(ent))
         merged_all.extend(ent for ent in group if id(ent) not in absorbed)
     return merged_all
@@ -436,55 +442,42 @@ def _group_entities_by_type(
     return type_groups
 
 
-def _cluster_entities(group: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
-    """
-    Cluster entities within a single type group.
-    Groups by entity_key, shared aliases, or is_acronym_match first, then uses batch embedding
-    and vectorized cosine similarity for O(N) performance.
-    """
-    if not group:
-        return []
+def _match_pre_cluster_index(
+    forms: set[str],
+    raw_names_upper: set[str],
+    form_to_cluster_idx: dict[str, int],
+    acronym_to_cluster_idx: dict[str, int],
+) -> int:
+    for f in forms:
+        if f in form_to_cluster_idx:
+            return form_to_cluster_idx[f]
+    for f in forms:
+        for acr in acronym_candidates(f):
+            if acr in acronym_to_cluster_idx:
+                return acronym_to_cluster_idx[acr]
+        if f in acronym_to_cluster_idx and (
+            len(f) > 2 or any(len(r) == 2 for r in raw_names_upper)
+        ):
+            return acronym_to_cluster_idx[f]
+    return -1
 
-    valid_group = [e for e in group if e.get("name", "").strip()]
-    if not valid_group:
-        return [[e] for e in group]
 
-    # Pre-group by entity_key, alias intersection, and acronym matches via inverted index
+def _build_pre_clusters(
+    valid_group: list[dict[str, Any]],
+) -> list[list[dict[str, Any]]]:
     pre_clusters: list[list[dict[str, Any]]] = []
     form_to_cluster_idx: dict[str, int] = {}
     acronym_to_cluster_idx: dict[str, int] = {}
 
     for ent in valid_group:
         forms = _entity_norm_forms(ent)
-        matched_cluster_idx = -1
-
-        # Direct alias/form match via inverted index
-        for f in forms:
-            if f in form_to_cluster_idx:
-                matched_cluster_idx = form_to_cluster_idx[f]
-                break
-
-        # Acronym matching via inverted index
         raw_names = [ent.get("name", "")] + list(ent.get("aliases", []) or [])
         raw_names_upper = {
             r.strip() for r in raw_names if isinstance(r, str) and r.strip().isupper()
         }
-
-        if matched_cluster_idx == -1:
-            for f in forms:
-                for acr in acronym_candidates(f):
-                    if acr in acronym_to_cluster_idx:
-                        matched_cluster_idx = acronym_to_cluster_idx[acr]
-                        break
-                # Guard 2-char tokens: only match if ent or cluster has raw uppercase representation
-                if f in acronym_to_cluster_idx and (
-                    len(f) > 2 or any(len(r) == 2 for r in raw_names_upper)
-                ):
-                    matched_cluster_idx = acronym_to_cluster_idx[f]
-                    break
-                if matched_cluster_idx != -1:
-                    break
-
+        matched_cluster_idx = _match_pre_cluster_index(
+            forms, raw_names_upper, form_to_cluster_idx, acronym_to_cluster_idx
+        )
         if matched_cluster_idx != -1:
             pre_clusters[matched_cluster_idx].append(ent)
         else:
@@ -501,6 +494,38 @@ def _cluster_entities(group: list[dict[str, Any]]) -> list[list[dict[str, Any]]]
                 and (len(f) > 2 or any(len(r) == 2 for r in raw_names_upper))
             ):
                 acronym_to_cluster_idx[f] = matched_cluster_idx
+    return pre_clusters
+
+
+def _encode_unique_names(unique_names: list[str]) -> dict[str, np.ndarray]:
+    model = get_embedding_model()
+    raw_embeddings = model.encode(
+        unique_names, batch_size=64, normalize_embeddings=True
+    )
+    if isinstance(raw_embeddings, list):
+        embeddings = np.array(raw_embeddings)
+    elif hasattr(raw_embeddings, "cpu"):
+        embeddings = raw_embeddings.cpu().numpy()
+    else:
+        embeddings = np.asarray(raw_embeddings)
+    return {name: embeddings[i] for i, name in enumerate(unique_names)}
+
+
+def _cluster_entities(group: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """
+    Cluster entities within a single type group.
+    Groups by entity_key, shared aliases, or is_acronym_match first, then uses batch embedding
+    and vectorized cosine similarity for O(N) performance.
+    """
+    if not group:
+        return []
+
+    valid_group = [e for e in group if e.get("name", "").strip()]
+    if not valid_group:
+        return [[e] for e in group]
+
+    # Pre-group by entity_key, alias intersection, and acronym matches via inverted index
+    pre_clusters = _build_pre_clusters(valid_group)
 
     # Extract the longest name from each pre_cluster as its canonical name for embedding
     canonical_names = []
@@ -514,20 +539,7 @@ def _cluster_entities(group: list[dict[str, Any]]) -> list[list[dict[str, Any]]]
         return [valid_group]
 
     # Pre-compute normalized embeddings in batches
-    model = get_embedding_model()
-    raw_embeddings = model.encode(
-        unique_names, batch_size=64, normalize_embeddings=True
-    )
-    if isinstance(raw_embeddings, list):
-        embeddings = np.array(raw_embeddings)
-    elif hasattr(raw_embeddings, "cpu"):
-        embeddings = raw_embeddings.cpu().numpy()
-    else:
-        embeddings = np.asarray(raw_embeddings)
-
-    name_to_emb: dict[str, np.ndarray] = {
-        name: embeddings[i] for i, name in enumerate(unique_names)
-    }
+    name_to_emb = _encode_unique_names(unique_names)
 
     # Vectorized clustering over unique canonical names
     name_clusters: list[list[str]] = []
