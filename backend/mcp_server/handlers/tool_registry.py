@@ -204,6 +204,24 @@ def _resolve_pdf_printed_page(pdf_path: str, canvas_page: int) -> str | None:
     return None
 
 
+def _relative_document_url_path(pdf_path: str) -> str:
+    """Return the path of pdf_path relative to its matching allowed search dir.
+
+    Preserves tenant subdirectories under uploads/ (e.g. ``tenant_a/doc.pdf``)
+    so ``/api/documents/raw`` resolves them instead of 404ing on bare basenames.
+    """
+    real_pdf = os.path.realpath(pdf_path)
+    for base_dir in _canonical_base_dirs(_document_search_dirs()):
+        try:
+            if os.path.commonpath([base_dir, real_pdf]) == base_dir:
+                rel = os.path.relpath(real_pdf, base_dir).replace(os.sep, "/")
+                if rel and not rel.startswith(".."):
+                    return rel
+        except ValueError:
+            continue
+    return os.path.basename(pdf_path)
+
+
 def _format_mcp_proof_card(
     query: str, hits: list, *, tenant_id: str | None = None
 ) -> str:
@@ -250,7 +268,7 @@ def _format_mcp_proof_card(
 
         action_str = "N/A"
         if pdf_path and page_num is not None:
-            url_path = url_quote(os.path.basename(pdf_path))
+            url_path = url_quote(_relative_document_url_path(pdf_path), safe="/")
             token_qs = ""
             if tenant_id:
                 from backend.security.scoped_tokens import mint_document_citation_token
