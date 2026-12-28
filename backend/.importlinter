@@ -90,3 +90,19 @@ source_modules=
     backend.mcp_server
 forbidden_modules=
     backend.cli
+
+[importlinter:contract:12]
+name=services must not import mcp_server
+type=forbidden
+source_modules=
+    backend.services
+forbidden_modules=
+    backend.mcp_server
+
+[importlinter:contract:13]
+name=retrieval must not import ingestion
+type=forbidden
+source_modules=
+    backend.retrieval
+forbidden_modules=
+    backend.ingestion
