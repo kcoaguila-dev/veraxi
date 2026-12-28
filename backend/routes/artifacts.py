@@ -487,10 +487,8 @@ async def _run_artifact_completion(
     )
 
 
-def register_artifact_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
-    """Register all published-artifact routes with injected auth dependencies."""
+def _register_artifact_publish_routes(app_router, get_tenant_id, limiter, config):
+    """Register artifact publish, export, completion, and delete endpoints."""
 
     @app_router.post("/api/artifacts/publish")
     @limiter.limit(config.rate_limit_ingest)
@@ -553,6 +551,9 @@ def register_artifact_routes(
         url = f"{request.base_url}a/{artifact_id}"
         return {"id": artifact_id, "url": url}
 
+def _register_artifact_export_route(app_router, get_tenant_id, limiter, config):
+    """Register artifact export endpoint."""
+
     @app_router.post("/api/artifacts/export")
     @limiter.limit(config.rate_limit_ingest)
     async def export_artifact(
@@ -610,6 +611,9 @@ def register_artifact_routes(
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
 
+def _register_artifact_completion_routes(app_router, get_tenant_id, limiter, config):
+    """Register artifact AI completion and delete endpoints."""
+
     @app_router.post("/api/artifacts/complete")
     @limiter.limit(config.rate_limit_artifact_complete)
     async def complete_artifact(
@@ -666,6 +670,9 @@ def register_artifact_routes(
             logger.error(f"Error deleting artifact: {e}")
             raise HTTPException(status_code=500, detail=str(e))
         return {"deleted": True}
+
+def _register_artifact_work_routes(app_router, get_tenant_id, limiter, config):
+    """Register per-thread artifact work sync endpoints."""
 
     @app_router.put("/api/artifacts/work/{thread_id}")
     @limiter.limit(config.rate_limit_ingest)
@@ -729,6 +736,9 @@ def register_artifact_routes(
                 )
         return {"entries": entries}
 
+def _register_artifact_storage_routes(app_router, get_tenant_id, limiter, config):
+    """Register artifact runtime storage and public preview endpoints."""
+
     @app_router.get("/api/artifacts/storage/{scope_id}")
     async def get_artifact_storage(
         scope_id: str,
@@ -754,6 +764,9 @@ def register_artifact_routes(
             if field is not None and value is not None:
                 entries[field] = value
         return {"entries": entries}
+
+def _register_artifact_storage_write_routes(app_router, get_tenant_id, limiter, config):
+    """Register artifact runtime storage write and delete endpoints."""
 
     @app_router.put("/api/artifacts/storage/{scope_id}")
     @limiter.limit(config.rate_limit_ingest)
@@ -835,6 +848,9 @@ def register_artifact_routes(
             raise HTTPException(status_code=500, detail=str(e))
         return {"deleted": True}
 
+def _register_artifact_public_routes(app_router):
+    """Register public artifact HTML preview endpoint."""
+
     @app_router.get("/a/{artifact_id}")
     async def get_public_artifact(artifact_id: str, request: Request):
         artifact = await _load_artifact(_get_store(request), artifact_id)
@@ -848,3 +864,16 @@ def register_artifact_routes(
                 "Content-Security-Policy": PUBLIC_PAGE_CSP,
             },
         )
+
+
+def register_artifact_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
+    """Register all published-artifact routes with injected auth dependencies."""
+    _register_artifact_publish_routes(app_router, get_tenant_id, limiter, config)
+    _register_artifact_export_route(app_router, get_tenant_id, limiter, config)
+    _register_artifact_completion_routes(app_router, get_tenant_id, limiter, config)
+    _register_artifact_work_routes(app_router, get_tenant_id, limiter, config)
+    _register_artifact_storage_routes(app_router, get_tenant_id, limiter, config)
+    _register_artifact_storage_write_routes(app_router, get_tenant_id, limiter, config)
+    _register_artifact_public_routes(app_router)

@@ -65,11 +65,8 @@ def _parse_thread_activity_history(
     return activity_history, reasoning_history, files_changed_history, error_history
 
 
-def register_chat_thread_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
-    """Register thread CRUD, listing, sharing, and duplication endpoints."""
-    import backend.routes.chat as chat_mod
+def _register_chat_thread_read_routes(app_router, get_tenant_id, chat_mod):
+    """Register thread listing and history read endpoints."""
 
     @app_router.get("/api/chat/threads")
     async def list_threads(
@@ -147,6 +144,9 @@ def register_chat_thread_routes(
                 status_code=500,
                 detail="Internal server error. Please try again later.",
             )
+
+def _register_chat_thread_history_route(app_router, get_tenant_id, chat_mod):
+    """Register thread history read endpoint."""
 
     @app_router.get("/api/chat/threads/{thread_id}")
     async def get_thread_history(
@@ -234,6 +234,9 @@ def register_chat_thread_routes(
                 status_code=500,
                 detail="Internal server error. Please try again later.",
             )
+
+def _register_chat_thread_share_routes(app_router, get_tenant_id, chat_mod):
+    """Register thread sharing and public shared-thread read endpoints."""
 
     @app_router.post("/api/chat/threads/{thread_id}/share")
     async def share_thread(
@@ -330,6 +333,9 @@ def register_chat_thread_routes(
             )
 
 
+def _register_chat_thread_state_routes(app_router, get_tenant_id, chat_mod):
+    """Register thread rename, pin, and archive endpoints."""
+
     @app_router.put("/api/chat/threads/{thread_id}/title")
     async def rename_thread(
         thread_id: str,
@@ -423,6 +429,9 @@ def register_chat_thread_routes(
             {"thread_id": thread_id},
         )
         return {"status": "archived"}
+
+def _register_chat_thread_lifecycle_routes(app_router, get_tenant_id, chat_mod):
+    """Register thread delete and duplicate endpoints."""
 
     @app_router.delete("/api/chat/threads/{thread_id}")
     async def delete_thread(
@@ -546,3 +555,16 @@ def register_chat_thread_routes(
             sentry_sdk.capture_exception(e)
             logger.error(f"Error duplicating LangGraph state: {e}")
         return {"status": "ok", "new_thread_id": new_thread_id}
+
+
+def register_chat_thread_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
+    """Register thread CRUD, listing, sharing, and duplication endpoints."""
+    import backend.routes.chat as chat_mod
+
+    _register_chat_thread_read_routes(app_router, get_tenant_id, chat_mod)
+    _register_chat_thread_history_route(app_router, get_tenant_id, chat_mod)
+    _register_chat_thread_share_routes(app_router, get_tenant_id, chat_mod)
+    _register_chat_thread_state_routes(app_router, get_tenant_id, chat_mod)
+    _register_chat_thread_lifecycle_routes(app_router, get_tenant_id, chat_mod)
