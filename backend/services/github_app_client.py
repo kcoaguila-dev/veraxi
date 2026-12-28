@@ -170,7 +170,7 @@ async def _request_with_backoff(
     params: dict[str, Any] | None = None,
     json_body: dict[str, Any] | None = None,
     data: dict[str, Any] | None = None,
-    timeout: float = 30.0,
+    timeout: float = 30.0,  # noqa: ASYNC109
     follow_redirects: bool = True,
 ) -> httpx.Response:
     last_exc: Exception | None = None

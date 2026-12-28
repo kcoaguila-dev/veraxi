@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import uuid
+from typing import Any
 
 import sentry_sdk
 from fastapi import Depends, HTTPException, Request
@@ -17,6 +18,51 @@ from backend.routes.chat_metadata import _build_thread_list
 from backend.routes.chat_schemas import TitleRequest
 
 logger = logging.getLogger(__name__)
+
+
+def _parse_thread_activity_history(
+    decoded: Any, raw_messages: list[Any]
+) -> tuple[list[Any], list[dict | None], list[dict | None], list[str | None]]:
+    if not isinstance(decoded, list):
+        return [], [], [], []
+    valid = [item for item in decoded if isinstance(item, (dict, list))]
+    activity_history = [
+        item.get("activity", []) if isinstance(item, dict) else item for item in valid
+    ]
+    reasoning_history: list[dict | None] = [
+        {
+            "reasoning": item.get("reasoning"),
+            "reasoning_duration_seconds": item.get("reasoning_duration_seconds"),
+        }
+        if isinstance(item, dict)
+        else None
+        for item in valid
+    ]
+    files_changed_history: list[dict | None] = [
+        item.get("files_changed") if isinstance(item, dict) else None for item in valid
+    ]
+    error_history: list[str | None] = [
+        item.get("error") if isinstance(item, dict) else None for item in valid
+    ]
+    response_times = [
+        item.get("response_at") if isinstance(item, dict) else None for item in valid
+    ]
+    assistant_messages = [
+        message
+        for message in raw_messages
+        if message.__class__.__name__ == "AIMessage"
+        and not getattr(message, "tool_calls", None)
+    ]
+    if assistant_messages and response_times:
+        for message, response_at in zip(
+            assistant_messages[-len(response_times) :],
+            response_times[-len(assistant_messages) :],
+        ):
+            if response_at is not None:
+                message.additional_kwargs.setdefault("metrics", {})["response_at"] = (
+                    response_at
+                )
+    return activity_history, reasoning_history, files_changed_history, error_history
 
 
 def register_chat_thread_routes(
@@ -150,7 +196,7 @@ def register_chat_thread_routes(
             except Exception as e:
                 sentry_sdk.capture_exception(e)
                 logger.error(f"Failed to fetch feedback: {e}")
-            activity_history = []
+            activity_history: list[Any] = []
             reasoning_history: list[dict | None] = []
             files_changed_history: list[dict | None] = []
             error_history: list[str | None] = []
@@ -160,58 +206,12 @@ def register_chat_thread_routes(
                 )
                 if activity_raw:
                     decoded = json.loads(activity_raw.decode("utf-8"))
-                    if isinstance(decoded, list):
-                        activity_history = [
-                            item.get("activity", [])
-                            if isinstance(item, dict)
-                            else item
-                            for item in decoded
-                            if isinstance(item, (dict, list))
-                        ]
-                        reasoning_history = [
-                            {
-                                "reasoning": item.get("reasoning"),
-                                "reasoning_duration_seconds": item.get(
-                                    "reasoning_duration_seconds"
-                                ),
-                            }
-                            if isinstance(item, dict)
-                            else None
-                            for item in decoded
-                            if isinstance(item, (dict, list))
-                        ]
-                        files_changed_history = [
-                            item.get("files_changed")
-                            if isinstance(item, dict)
-                            else None
-                            for item in decoded
-                            if isinstance(item, (dict, list))
-                        ]
-                        error_history = [
-                            item.get("error") if isinstance(item, dict) else None
-                            for item in decoded
-                            if isinstance(item, (dict, list))
-                        ]
-                        response_times = [
-                            item.get("response_at") if isinstance(item, dict) else None
-                            for item in decoded
-                            if isinstance(item, (dict, list))
-                        ]
-                        assistant_messages = [
-                            message
-                            for message in raw_messages
-                            if message.__class__.__name__ == "AIMessage"
-                            and not getattr(message, "tool_calls", None)
-                        ]
-                        if assistant_messages and response_times:
-                            for message, response_at in zip(
-                                assistant_messages[-len(response_times) :],
-                                response_times[-len(assistant_messages) :],
-                            ):
-                                if response_at is not None:
-                                    message.additional_kwargs.setdefault(
-                                        "metrics", {}
-                                    )["response_at"] = response_at
+                    (
+                        activity_history,
+                        reasoning_history,
+                        files_changed_history,
+                        error_history,
+                    ) = _parse_thread_activity_history(decoded, raw_messages)
             except Exception as e:
                 sentry_sdk.capture_exception(e)
                 logger.error(f"Failed to fetch activity history: {e}")

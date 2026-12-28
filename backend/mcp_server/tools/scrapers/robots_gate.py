@@ -40,6 +40,35 @@ class RobotsGate:
     _rules_cache: ClassVar[dict[str, dict[str, Any]]] = {}
     _domain_last_request: ClassVar[dict[str, float]] = {}
 
+    @staticmethod
+    def _parse_robots_txt(text: str, rules: dict[str, Any]) -> None:
+        user_agent_active = False
+        for raw_line in text.splitlines():
+            line = raw_line.strip().lower()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("user-agent:"):
+                agent = line.split(":", 1)[1].strip()
+                # Match wildcard or generic crawler
+                user_agent_active = agent in ("*", "veraxi", "bot", "crawler")
+                continue
+            if not user_agent_active:
+                continue
+            if line.startswith("disallow:"):
+                path = raw_line.split(":", 1)[1].strip()
+                if path:
+                    rules["disallowed"].append(path)
+            elif line.startswith("crawl-delay:"):
+                try:
+                    val = float(raw_line.split(":", 1)[1].strip())
+                    # Bound delay to safe maximum
+                    rules["delay"] = min(
+                        max(val, _DEFAULT_PACING_SECONDS),
+                        _MAX_SLEEP_SECONDS,
+                    )
+                except (ValueError, IndexError):
+                    pass
+
     @classmethod
     def get_rules(cls, domain: str, timeout: float = 3.0) -> dict[str, Any]:
         """
@@ -67,37 +96,7 @@ class RobotsGate:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 if resp.status == 200:
                     text = resp.read().decode("utf-8", errors="replace")
-                    user_agent_active = False
-
-                    for raw_line in text.splitlines():
-                        line = raw_line.strip().lower()
-                        if not line or line.startswith("#"):
-                            continue
-
-                        if line.startswith("user-agent:"):
-                            agent = line.split(":", 1)[1].strip()
-                            # Match wildcard or generic crawler
-                            user_agent_active = agent in (
-                                "*",
-                                "veraxi",
-                                "bot",
-                                "crawler",
-                            )
-                        elif user_agent_active:
-                            if line.startswith("disallow:"):
-                                path = raw_line.split(":", 1)[1].strip()
-                                if path:
-                                    rules["disallowed"].append(path)
-                            elif line.startswith("crawl-delay:"):
-                                try:
-                                    val = float(raw_line.split(":", 1)[1].strip())
-                                    # Bound delay to safe maximum
-                                    rules["delay"] = min(
-                                        max(val, _DEFAULT_PACING_SECONDS),
-                                        _MAX_SLEEP_SECONDS,
-                                    )
-                                except (ValueError, IndexError):
-                                    pass
+                    cls._parse_robots_txt(text, rules)
         except Exception as exc:
             # If robots.txt fails or 404s, allow scraping with default pacing
             logger.debug("Domain %s robots.txt lookup skipped: %s", domain, exc)

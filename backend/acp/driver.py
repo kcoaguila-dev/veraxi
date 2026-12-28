@@ -215,7 +215,7 @@ class LocalAcpDriver:
         session: AcpSession,
         method: str,
         params: dict[str, Any],
-        timeout: float = 300.0,
+        timeout: float = 300.0,  # noqa: ASYNC109
     ) -> dict[str, Any]:
         req_id = uuid.uuid4().hex
         loop = asyncio.get_running_loop()
