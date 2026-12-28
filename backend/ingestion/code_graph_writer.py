@@ -274,7 +274,7 @@ def graph_from_payload(
     for raw in nodes or []:
         label = raw.get("label")
         qualified_name = raw.get("qualified_name")
-        if label not in NODE_LABELS or not qualified_name:
+        if not isinstance(label, str) or label not in NODE_LABELS or not qualified_name:
             continue
         key = (label, str(qualified_name))
         if key in seen:
