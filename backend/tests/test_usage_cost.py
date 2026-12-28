@@ -99,14 +99,20 @@ class TestRuntimeContextWindow:
     """Runtime-reported windows outrank the catalog; failures fall back."""
 
     def setup_method(self):
-        formatter.runtime_context_window_tokens.cache_clear()
+        from backend.services import context_window
+
+        context_window.runtime_context_window_tokens.cache_clear()
 
     def teardown_method(self):
-        formatter.runtime_context_window_tokens.cache_clear()
+        from backend.services import context_window
+
+        context_window.runtime_context_window_tokens.cache_clear()
 
     def test_vllm_max_model_len_overrides_catalog(self, monkeypatch):
+        from backend.services import context_window
+
         monkeypatch.setattr(
-            formatter,
+            context_window,
             "_http_get_json",
             lambda url: {
                 "data": [{"id": "gpt-4o", "max_model_len": 8192}],
@@ -119,8 +125,10 @@ class TestRuntimeContextWindow:
         )
 
     def test_llama_cpp_served_n_ctx_beats_trained(self, monkeypatch):
+        from backend.services import context_window
+
         monkeypatch.setattr(
-            formatter,
+            context_window,
             "_http_get_json",
             lambda url: {
                 "data": [
@@ -134,8 +142,10 @@ class TestRuntimeContextWindow:
         )
 
     def test_ollama_num_ctx_beats_trained_context_length(self, monkeypatch):
+        from backend.services import context_window
+
         monkeypatch.setattr(
-            formatter,
+            context_window,
             "_http_post_json",
             lambda url, payload: {
                 "parameters": "temperature 0.7\nnum_ctx 32768",
@@ -150,8 +160,10 @@ class TestRuntimeContextWindow:
         )
 
     def test_ollama_context_length_when_no_num_ctx(self, monkeypatch):
+        from backend.services import context_window
+
         monkeypatch.setattr(
-            formatter,
+            context_window,
             "_http_post_json",
             lambda url, payload: {
                 "model_info": {"qwen2.context_length": 32768},
@@ -163,15 +175,19 @@ class TestRuntimeContextWindow:
         )
 
     def test_runtime_failure_falls_back_to_catalog(self, monkeypatch):
-        monkeypatch.setattr(formatter, "_http_get_json", lambda url: None)
+        from backend.services import context_window
+
+        monkeypatch.setattr(context_window, "_http_get_json", lambda url: None)
         assert (
             resolve_context_window_tokens("gpt-4o", "http://localhost:8000/v1")
             == 128_000
         )
 
     def test_runtime_without_window_falls_back_to_catalog(self, monkeypatch):
+        from backend.services import context_window
+
         monkeypatch.setattr(
-            formatter,
+            context_window,
             "_http_get_json",
             lambda url: {"data": [{"id": "gpt-4o"}]},
         )
@@ -181,7 +197,9 @@ class TestRuntimeContextWindow:
         )
 
     def test_unknown_model_and_no_runtime_window_is_none(self, monkeypatch):
-        monkeypatch.setattr(formatter, "_http_get_json", lambda url: None)
+        from backend.services import context_window
+
+        monkeypatch.setattr(context_window, "_http_get_json", lambda url: None)
         assert (
             resolve_context_window_tokens(
                 "no-such-model-xyz", "http://localhost:8000/v1"
@@ -190,8 +208,10 @@ class TestRuntimeContextWindow:
         )
 
     def test_shape_usage_uses_runtime_window(self, monkeypatch):
+        from backend.services import context_window
+
         monkeypatch.setattr(
-            formatter,
+            context_window,
             "_http_get_json",
             lambda url: {"data": [{"id": "gpt-4o", "max_model_len": 16384}]},
         )
