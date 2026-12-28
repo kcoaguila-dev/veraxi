@@ -40,3 +40,17 @@ import_lint:
       from: "package:veraxi_app/core/network/**.dart"
       severity: error
       except: []
+    features_no_cross_feature_data:
+      target: "package:veraxi_app/features/**.dart"
+      from: "package:veraxi_app/features/*/data/**.dart"
+      severity: error
+      except:
+        - "package:veraxi_app/features/auth/view_models/**.dart"
+        - "package:veraxi_app/features/chat/view_models/**.dart"
+        - "package:veraxi_app/features/chat/data/**.dart"
+        - "package:veraxi_app/features/knowledge_hub/view_models/**.dart"
+        - "package:veraxi_app/features/project/view_models/**.dart"
+        - "package:veraxi_app/features/settings/view_models/**.dart"
+        - "package:veraxi_app/features/code/view_models/**.dart"
+        - "package:veraxi_app/features/activity/view_models/**.dart"
+        - "package:veraxi_app/features/sandbox/view_models/**.dart"
