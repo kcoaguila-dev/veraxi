@@ -24,6 +24,75 @@ from backend.storage.qdrant_client import QdrantStorageClient
 logger = logging.getLogger(__name__)
 
 
+_QUERY_STOP_WORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "did", "do", "does",
+    "for", "from", "had", "has", "have", "how", "in", "is", "it", "of", "on",
+    "or", "that", "the", "to", "was", "were", "what", "when", "where",
+    "which", "who", "why", "with",
+}
+
+
+def _score_ephemeral_graph_row(row: dict, norm_q: str, query_tokens: set[str]) -> int:
+    candidate_name = row.get("name", "")
+    if not candidate_name:
+        return 0
+    surface_forms = [candidate_name, *(row.get("aliases") or [])]
+    acro = row.get("acronym_key")
+    if acro:
+        surface_forms.append(str(acro))
+    best_score = 0
+    for sf in surface_forms:
+        norm_sf = normalize_name(str(sf))
+        if not norm_sf:
+            continue
+        if norm_sf in norm_q:
+            best_score = max(best_score, 10 + len(norm_sf.split()))
+        sf_tokens = {
+            t for t in norm_sf.split() if len(t) >= 2 and t not in _QUERY_STOP_WORDS
+        }
+        overlap = len(query_tokens.intersection(sf_tokens))
+        if overlap > 0:
+            best_score = max(best_score, overlap)
+    return best_score
+
+
+def _fallback_ephemeral_graph_hits(query: str, ephemeral_tenant_id: str, config) -> list:
+    neo4j_client = Neo4jStorageClient.from_config(config)
+    g_hits: list = []
+    try:
+        rows = neo4j_client.execute_read(
+            """
+            MATCH (n)
+            WHERE n.tenant_id = $tenant_id AND n.name IS NOT NULL AND NOT n:Chunk
+            RETURN DISTINCT n.name AS name,
+                            coalesce(n.aliases, []) AS aliases,
+                            n.acronym_key AS acronym_key
+            """,
+            {"tenant_id": ephemeral_tenant_id},
+        )
+        norm_q = normalize_name(query)
+        query_tokens = {
+            t for t in norm_q.split() if len(t) >= 2 and t not in _QUERY_STOP_WORDS
+        }
+        scored = [
+            (score, row.get("name", ""))
+            for row in rows
+            if (score := _score_ephemeral_graph_row(row, norm_q, query_tokens)) > 0
+        ]
+        scored.sort(key=lambda item: item[0], reverse=True)
+        for _, ent in scored[:3]:
+            g_hits.extend(
+                query_graph(
+                    entity_name=ent,
+                    max_hops=config.default_max_hops,
+                    tenant_id=ephemeral_tenant_id,
+                )
+            )
+    finally:
+        neo4j_client.close()
+    return g_hits
+
+
 def mcp_ephemeral_web_rag(
     query: str,
     tenant_id: str,
@@ -130,102 +199,14 @@ def mcp_ephemeral_web_rag(
             tenant_id=ephemeral_tenant_id,
         )
         if not g_hits:
-            _QUERY_STOP_WORDS = {
-                "a",
-                "an",
-                "and",
-                "are",
-                "as",
-                "at",
-                "be",
-                "by",
-                "did",
-                "do",
-                "does",
-                "for",
-                "from",
-                "had",
-                "has",
-                "have",
-                "how",
-                "in",
-                "is",
-                "it",
-                "of",
-                "on",
-                "or",
-                "that",
-                "the",
-                "to",
-                "was",
-                "were",
-                "what",
-                "when",
-                "where",
-                "which",
-                "who",
-                "why",
-                "with",
-            }
-            neo4j_client = Neo4jStorageClient.from_config(config)
             try:
-                rows = neo4j_client.execute_read(
-                    """
-                    MATCH (n)
-                    WHERE n.tenant_id = $tenant_id AND n.name IS NOT NULL AND NOT n:Chunk
-                    RETURN DISTINCT n.name AS name,
-                                    coalesce(n.aliases, []) AS aliases,
-                                    n.acronym_key AS acronym_key
-                    """,
-                    {"tenant_id": ephemeral_tenant_id},
+                g_hits = _fallback_ephemeral_graph_hits(
+                    query, ephemeral_tenant_id, config
                 )
-                norm_q = normalize_name(query)
-                query_tokens = {
-                    t
-                    for t in norm_q.split()
-                    if len(t) >= 2 and t not in _QUERY_STOP_WORDS
-                }
-                scored_candidates: list[tuple[int, str]] = []
-                for row in rows:
-                    candidate_name = row.get("name", "")
-                    if not candidate_name:
-                        continue
-                    surface_forms = [candidate_name, *(row.get("aliases") or [])]
-                    acro = row.get("acronym_key")
-                    if acro:
-                        surface_forms.append(str(acro))
-                    best_score = 0
-                    for sf in surface_forms:
-                        norm_sf = normalize_name(str(sf))
-                        if not norm_sf:
-                            continue
-                        if norm_sf in norm_q:
-                            best_score = max(best_score, 10 + len(norm_sf.split()))
-                        sf_tokens = {
-                            t
-                            for t in norm_sf.split()
-                            if len(t) >= 2 and t not in _QUERY_STOP_WORDS
-                        }
-                        overlap = len(query_tokens.intersection(sf_tokens))
-                        if overlap > 0:
-                            best_score = max(best_score, overlap)
-                    if best_score > 0:
-                        scored_candidates.append((best_score, candidate_name))
-
-                scored_candidates.sort(key=lambda item: item[0], reverse=True)
-                for _, ent in scored_candidates[:3]:
-                    sub_hits = query_graph(
-                        entity_name=ent,
-                        max_hops=config.default_max_hops,
-                        tenant_id=ephemeral_tenant_id,
-                    )
-                    g_hits.extend(sub_hits)
             except Exception as e:
                 logger.warning(
                     f"Error resolving entity anchors for ephemeral graph query: {e}"
                 )
-            finally:
-                neo4j_client.close()
 
         # Fuse results using Reciprocal Rank Fusion
         results = merge_rank(

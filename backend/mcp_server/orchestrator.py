@@ -254,6 +254,72 @@ def _can_bind_tools_this_step(
     return False
 
 
+def _build_citation_rules_message(
+    tool_settings: dict, *, can_bind_tools: bool
+) -> SystemMessage | None:
+    from backend.storage.scope import has_selected_doc_sources
+
+    file_search_enabled = tool_settings.get("file_search_enabled", False)
+    has_scoped_docs = has_selected_doc_sources(tool_settings)
+    web_search = tool_settings.get("web_search", {})
+    web_enabled = (
+        web_search.get("enabled", False) if isinstance(web_search, dict) else False
+    )
+    if not (file_search_enabled or web_enabled or has_scoped_docs):
+        return None
+    if not can_bind_tools:
+        rule_2 = (
+            "2. ANTI-ATTRIBUTION-DRIFT: NEVER reuse citations from previous turns to justify new claims. "
+            "Tool execution for this turn is already complete and NO tools are available right now — "
+            "synthesize your final answer directly in plain text/Markdown using only the retrieved context above, "
+            "and do NOT attempt to call or invoke any tools.\n"
+        )
+    else:
+        rule_2 = (
+            "2. ANTI-ATTRIBUTION-DRIFT: In multi-turn conversations and follow-up questions, NEVER reuse citations "
+            "from previous turns to justify new claims. If a follow-up question introduces new entities or questions "
+            "not answered by prior tool outputs, you MUST call the retrieval tools again for fresh context.\n"
+        )
+    return SystemMessage(
+        content=(
+            "CITATION & GROUNDING RULES:\n"
+            "1. When information is retrieved from tools (such as web search, vector search, knowledge graph, or code search), "
+            "ground your statements with inline citations as standard markdown links immediately after the corresponding "
+            "claim, using the source or symbol name as the link text and the exact URL provided in the tool output as "
+            "the target (e.g. [Reuters](https://...) or [merge_rank](file://backend/retrieval/merge_rank.py#L136-L278)). "
+            "DO NOT use bare numeric citations like [1], and DO NOT wrap citations in parentheses.\n"
+            f"{rule_2}"
+            "3. DO NOT make up URLs or cite materials not retrieved by tools for the current claim."
+        )
+    )
+
+
+async def _bind_call_model_tools(
+    llm: Any,
+    messages: Any,
+    modified_messages: list,
+    tool_settings: dict,
+    tenant_id: str | None,
+) -> tuple[Any, list, list]:
+    tools_list = await get_tools(
+        tool_settings,
+        tenant_id=tenant_id,
+        execution_mode=tool_settings.get("execution_mode"),
+    )
+    if not tools_list:
+        return llm, [], modified_messages
+    note = _integration_capability_note(tools_list)
+    if note:
+        modified_messages = _append_system_note(modified_messages, note)
+    # Smaller models reliably miss create_office_artifact for
+    # slide requests without a direct, high-priority nudge.
+    if _detect_office_artifact_intent(messages) and (
+        "create_office_artifact" in _tool_names(tools_list)
+    ):
+        modified_messages = _append_system_note(modified_messages, _SLIDE_DIRECTIVE)
+    return llm.bind_tools(tools_list, parallel_tool_calls=True), tools_list, modified_messages
+
+
 async def call_model(state: AgentState):
     """The AI Agent node that decides what to do."""
     messages = state["messages"]
@@ -328,7 +394,6 @@ async def call_model(state: AgentState):
         build_study_mode_prompt,
         build_workspace_context_prompt,
     )
-    from backend.storage.scope import has_selected_doc_sources
 
     workspace_note = await build_workspace_context_prompt(
         state.get("tenant_id"),
@@ -347,40 +412,11 @@ async def call_model(state: AgentState):
     if study_note:
         extra_system_messages.append(SystemMessage(content=study_note))
 
-    file_search_enabled = tool_settings.get("file_search_enabled", False)
-    has_scoped_docs = has_selected_doc_sources(tool_settings)
-    web_search = tool_settings.get("web_search", {})
-    web_enabled = (
-        web_search.get("enabled", False) if isinstance(web_search, dict) else False
+    citation_msg = _build_citation_rules_message(
+        tool_settings, can_bind_tools=can_bind_tools
     )
-    if file_search_enabled or web_enabled or has_scoped_docs:
-        if not can_bind_tools:
-            rule_2 = (
-                "2. ANTI-ATTRIBUTION-DRIFT: NEVER reuse citations from previous turns to justify new claims. "
-                "Tool execution for this turn is already complete and NO tools are available right now — "
-                "synthesize your final answer directly in plain text/Markdown using only the retrieved context above, "
-                "and do NOT attempt to call or invoke any tools.\n"
-            )
-        else:
-            rule_2 = (
-                "2. ANTI-ATTRIBUTION-DRIFT: In multi-turn conversations and follow-up questions, NEVER reuse citations "
-                "from previous turns to justify new claims. If a follow-up question introduces new entities or questions "
-                "not answered by prior tool outputs, you MUST call the retrieval tools again for fresh context.\n"
-            )
-        extra_system_messages.append(
-            SystemMessage(
-                content=(
-                    "CITATION & GROUNDING RULES:\n"
-                    "1. When information is retrieved from tools (such as web search, vector search, knowledge graph, or code search), "
-                    "ground your statements with inline citations as standard markdown links immediately after the corresponding "
-                    "claim, using the source or symbol name as the link text and the exact URL provided in the tool output as "
-                    "the target (e.g. [Reuters](https://...) or [merge_rank](file://backend/retrieval/merge_rank.py#L136-L278)). "
-                    "DO NOT use bare numeric citations like [1], and DO NOT wrap citations in parentheses.\n"
-                    f"{rule_2}"
-                    "3. DO NOT make up URLs or cite materials not retrieved by tools for the current claim."
-                )
-            )
-        )
+    if citation_msg is not None:
+        extra_system_messages.append(citation_msg)
 
     extra_system_messages.append(_current_date_system_message())
 
@@ -399,27 +435,13 @@ async def call_model(state: AgentState):
     if not can_bind_tools:
         llm_with_tools = llm
     else:
-        tools_list = await get_tools(
+        llm_with_tools, bound_tools, modified_messages = await _bind_call_model_tools(
+            llm,
+            messages,
+            modified_messages,
             tool_settings,
-            tenant_id=state.get("tenant_id"),
-            execution_mode=tool_settings.get("execution_mode"),
+            state.get("tenant_id"),
         )
-        if tools_list:
-            bound_tools = tools_list
-            note = _integration_capability_note(tools_list)
-            if note:
-                modified_messages = _append_system_note(modified_messages, note)
-            # Smaller models reliably miss create_office_artifact for
-            # slide requests without a direct, high-priority nudge.
-            if _detect_office_artifact_intent(messages) and (
-                "create_office_artifact" in _tool_names(tools_list)
-            ):
-                modified_messages = _append_system_note(
-                    modified_messages, _SLIDE_DIRECTIVE
-                )
-            llm_with_tools = llm.bind_tools(tools_list, parallel_tool_calls=True)
-        else:
-            llm_with_tools = llm
 
     response = await _ainvoke_with_tool_recovery(
         llm, llm_with_tools, modified_messages, effective_model

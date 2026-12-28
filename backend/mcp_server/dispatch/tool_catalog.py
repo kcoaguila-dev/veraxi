@@ -49,6 +49,25 @@ def _tool_name_of(tool: Any) -> str | None:
     return getattr(tool, "name", None)
 
 
+async def _collect_connector_tools(
+    tenant_id: str | None, tool_settings: dict | None
+) -> list:
+    tools: list = []
+    for label, loader_path, fn_name in (
+        ("external MCP", "backend.services.mcp_client_manager", "get_external_tools"),
+        ("GitHub connector", "backend.mcp_server.tools.github_tools", "get_github_tools"),
+        ("OpenAPI action", "backend.services.openapi_importer", "get_openapi_tools"),
+    ):
+        try:
+            import importlib
+
+            mod = importlib.import_module(loader_path)
+            tools.extend(await getattr(mod, fn_name)(tenant_id, tool_settings))
+        except Exception as e:
+            logger.error(f"Failed to fetch {label} tools: {e}")
+    return tools
+
+
 async def get_tools(
     tool_settings: dict | None = None,
     tenant_id: str | None = None,
@@ -354,34 +373,7 @@ async def get_tools(
         if GLOBAL_REGISTRY.is_connected(tenant_id):
             all_tools.extend(_lsp_tool_definitions())
 
-    # External MCP tools come from the hardened client manager: stored
-    # tenant integrations first (no skills_enabled gate), legacy
-    # tool_settings servers as fallback (legacy gate preserved inside
-    # the manager). Schemas are tenant-cached and capped.
-    try:
-        from backend.services.mcp_client_manager import get_external_tools
-
-        all_tools.extend(await get_external_tools(tenant_id, tool_settings))
-    except Exception as e:
-        logger.error(f"Failed to fetch external MCP tools: {e}")
-
-    # Curated GitHub connector tools (only when the tenant has an
-    # active GitHub integration; the registrar no-ops otherwise).
-    try:
-        from backend.mcp_server.tools.github_tools import get_github_tools
-
-        all_tools.extend(await get_github_tools(tenant_id, tool_settings))
-    except Exception as e:
-        logger.error(f"Failed to fetch GitHub connector tools: {e}")
-
-    # Imported OpenAPI actions (only when the tenant has enabled
-    # OpenAPI integrations; the registrar no-ops otherwise).
-    try:
-        from backend.services.openapi_importer import get_openapi_tools
-
-        all_tools.extend(await get_openapi_tools(tenant_id, tool_settings))
-    except Exception as e:
-        logger.error(f"Failed to fetch OpenAPI action tools: {e}")
+    all_tools.extend(await _collect_connector_tools(tenant_id, tool_settings))
 
     if str(effective_execution_mode).strip().lower() == "plan":
         all_tools = [
