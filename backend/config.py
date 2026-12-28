@@ -107,6 +107,7 @@ class Config:
     # External integrations (MCP / OAuth / OpenAPI connectors)
     integration_encryption_key: str = ""
     allow_private_mcp_urls: bool = False
+    allow_server_search_keys: bool = True
     # Hybrid agentic coding sandboxes (Modal / E2B / remote MCP / runner)
     sandbox_enabled: bool = True
     sandbox_default_provider: str = "disabled"
@@ -341,6 +342,10 @@ class Config:
             ),
             allow_private_mcp_urls=os.environ.get(
                 "ALLOW_PRIVATE_MCP_URLS", "false"
+            ).lower()
+            == "true",
+            allow_server_search_keys=os.environ.get(
+                "ALLOW_SERVER_SEARCH_KEYS", "true"
             ).lower()
             == "true",
             sandbox_enabled=os.environ.get("SANDBOX_ENABLED", "true").lower()
