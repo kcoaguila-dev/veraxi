@@ -31,16 +31,42 @@ from backend.mcp_server.tools.scrapers.sanitizer import (
     apply_authority_weights,
     is_bot_challenge_or_boilerplate,
 )
+from backend.mcp_server.tools.search_outcome import (
+    SearchOutcome,
+    classify_search_exception,
+    missing_key_outcome,
+    outcome_from_results,
+)
 
 logger = logging.getLogger(__name__)
 
 
 class SearchProvider(ABC):
+    provider_name: str = "search"
+    api_key_setting: str | None = None
+    api_key_env_var: str | None = None
+
     @abstractmethod
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
         """Execute search and return standardized results."""
+
+    def search_outcome(
+        self, query: str, language: str, max_results: int, web_settings: dict
+    ) -> SearchOutcome:
+        """Execute search and return a structured SearchOutcome."""
+        if self.api_key_setting and self.api_key_env_var:
+            key = _resolve_api_key(
+                web_settings, self.api_key_setting, self.api_key_env_var
+            )
+            if not key:
+                return missing_key_outcome(provider=self.provider_name)
+        try:
+            results = self.search(query, language, max_results, web_settings)
+        except Exception as exc:
+            return classify_search_exception(exc, provider=self.provider_name)
+        return outcome_from_results(results, provider=self.provider_name)
 
 
 class DuckDuckGoProvider(SearchProvider):
@@ -345,6 +371,10 @@ def _post_json(url: str, payload: dict, headers: dict, timeout: int = 10) -> dic
 
 
 class TavilyProvider(SearchProvider):
+    provider_name = "tavily"
+    api_key_setting = "tavily_api_key"
+    api_key_env_var = "TAVILY_API_KEY"
+
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
