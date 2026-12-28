@@ -36,6 +36,7 @@ CREATE INDEX IF NOT EXISTS tenant_integrations_tenant_idx
 -- The service-role key (used by the backend) bypasses RLS entirely.
 ALTER TABLE tenant_integrations ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "users_own_integrations" ON tenant_integrations;
 CREATE POLICY "users_own_integrations" ON tenant_integrations
     FOR ALL
     USING (tenant_id = auth.uid()::TEXT)

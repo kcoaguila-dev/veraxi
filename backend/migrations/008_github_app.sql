@@ -55,11 +55,13 @@ CREATE INDEX IF NOT EXISTS gh_app_repos_lookup_idx
 ALTER TABLE github_app_installations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE github_app_repos ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "users_own_gh_app_installations" ON github_app_installations;
 CREATE POLICY "users_own_gh_app_installations" ON github_app_installations
     FOR ALL
     USING (tenant_id = auth.uid()::TEXT)
     WITH CHECK (tenant_id = auth.uid()::TEXT);
 
+DROP POLICY IF EXISTS "users_own_gh_app_repos" ON github_app_repos;
 CREATE POLICY "users_own_gh_app_repos" ON github_app_repos
     FOR ALL
     USING (tenant_id = auth.uid()::TEXT)
