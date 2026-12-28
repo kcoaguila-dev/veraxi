@@ -1,0 +1,48 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final featuresDir = Directory('lib/features');
+  final importPattern = RegExp(
+    r'''import\s+['"]package:veraxi_app/features/([^/]+)/([^/]+)/([^'"]+)['"]''',
+  );
+
+  test('no feature imports another feature data layer directly', () {
+    final violations = <String>[];
+    for (final entity in featuresDir.listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final normalized = entity.path.replaceAll('\\', '/');
+      final parts = normalized.split('/');
+      final featIdx = parts.indexOf('features');
+      if (featIdx < 0 || featIdx + 1 >= parts.length) continue;
+      final ownerFeature = parts[featIdx + 1];
+
+      for (final match in importPattern.allMatches(entity.readAsStringSync())) {
+        final targetFeature = match.group(1)!;
+        final targetLayer = match.group(2)!;
+        if (targetFeature != ownerFeature && targetLayer == 'data') {
+          violations.add('$normalized -> ${match.group(0)}');
+        }
+      }
+    }
+    expect(violations, isEmpty, reason: violations.join('\n'));
+  });
+
+  test('no data layer imports any view_models layer', () {
+    final violations = <String>[];
+    for (final entity in featuresDir.listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final normalized = entity.path.replaceAll('\\', '/');
+      if (!normalized.contains('/data/')) continue;
+
+      for (final match in importPattern.allMatches(entity.readAsStringSync())) {
+        final targetLayer = match.group(2)!;
+        if (targetLayer == 'view_models') {
+          violations.add('$normalized -> ${match.group(0)}');
+        }
+      }
+    }
+    expect(violations, isEmpty, reason: violations.join('\n'));
+  });
+}

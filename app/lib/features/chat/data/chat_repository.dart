@@ -20,14 +20,14 @@ import 'package:veraxi_app/features/chat/data/desktop_acp_client.dart';
 import 'package:veraxi_app/features/chat/data/local_chat_repository.dart';
 import 'package:veraxi_app/features/chat/data/local_chat_data_source.dart'
     if (dart.library.html) 'package:veraxi_app/features/chat/data/local_chat_data_source_web.dart';
-import 'package:veraxi_app/features/auth/view_models/auth_view_model.dart';
+import 'package:veraxi_app/core/providers/auth_session_provider.dart';
 
 const bool _isAuthEnabled =
     bool.fromEnvironment('AUTH_ENABLED', defaultValue: true);
 
 final chatRepositoryProvider = Provider<IChatRepository>((ref) {
   final hasAuthSession = ref.watch(
-    authStateProvider
+    coreAuthStateProvider
         .select((asyncAuth) => asyncAuth.valueOrNull?.session != null),
   );
   final apiClient = ref.watch(apiClientProvider);
