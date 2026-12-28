@@ -417,6 +417,29 @@ def _register_admin_catalog_routes(
         return {"status": "ok"}
 
 
+def _register_admin_integrity_routes(app_router, verify_infrastructure_access):
+    """Register report-only Neo4j <-> Qdrant link integrity endpoint."""
+
+    @app_router.get("/api/admin/integrity/links")
+    async def get_link_integrity_report(
+        tenant_id: str = Depends(verify_infrastructure_access),
+    ):
+        import asyncio
+        from backend.services.link_reconciler import reconcile_tenant_links
+
+        cfg = get_config()
+        qdrant = QdrantStorageClient.from_config(cfg)
+        neo4j = Neo4jStorageClient.from_config(cfg)
+        report = await asyncio.to_thread(
+            reconcile_tenant_links,
+            tenant_id=tenant_id,
+            neo4j_client=neo4j,
+            qdrant_client=qdrant,
+            collection_name=cfg.qdrant_collection_name,
+        )
+        return report.to_dict()
+
+
 def register_admin_routes(
     app_router, get_tenant_id, verify_infrastructure_access, limiter, config
 ):
@@ -424,6 +447,7 @@ def register_admin_routes(
     _register_admin_stats_route(
         app_router, get_tenant_id, verify_infrastructure_access, limiter, config
     )
+    _register_admin_integrity_routes(app_router, verify_infrastructure_access)
     get_models = _register_admin_models_routes(
         app_router, get_tenant_id, verify_infrastructure_access, limiter, config
     )
