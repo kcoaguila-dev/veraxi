@@ -275,11 +275,9 @@ async def _dispatch_ingestion_job(request: Request, config, *args) -> dict:
     return {"status": "queued", "job_id": job.job_id}
 
 
-def register_ingestion_routes(
+def _register_ingestion_data_routes(
     app_router, get_tenant_id, verify_infrastructure_access, limiter, config
 ):
-    """Register all ingestion routes with injected auth dependencies."""
-
     @app_router.post("/api/admin/ingest")
     @limiter.limit(config.rate_limit_ingest)
     async def ingest_data(
@@ -414,6 +412,10 @@ def register_ingestion_routes(
             logger.error(f"Error during file ingestion: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
+
+def _register_ingestion_url_route(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
     @app_router.post("/api/admin/ingest/url")
     @limiter.limit(config.rate_limit_ingest)
     async def ingest_url(
@@ -494,6 +496,10 @@ def register_ingestion_routes(
             ):
                 await asyncio.to_thread(os.unlink, tmp_path)
 
+
+def _register_ingestion_status_and_schema_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
     @app_router.get("/api/admin/ingest/status/{job_id}")
     async def get_ingest_status(
         request: Request,
@@ -589,6 +595,10 @@ def register_ingestion_routes(
                 status_code=500, detail=f"Failed to generate valid schema: {e!s}"
             )
 
+
+def _register_ingestion_source_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
     @app_router.get("/api/admin/sources")
     async def list_sources(
         request: Request,
@@ -728,3 +738,13 @@ def register_ingestion_routes(
             "source_id": body.source_id,
             "message": "Re-upload the local document to re-index its contents.",
         }
+
+
+def register_ingestion_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
+    """Register routes via cohesive sub-registrars."""
+    _register_ingestion_data_routes(app_router, get_tenant_id, verify_infrastructure_access, limiter, config)
+    _register_ingestion_url_route(app_router, get_tenant_id, verify_infrastructure_access, limiter, config)
+    _register_ingestion_status_and_schema_routes(app_router, get_tenant_id, verify_infrastructure_access, limiter, config)
+    _register_ingestion_source_routes(app_router, get_tenant_id, verify_infrastructure_access, limiter, config)

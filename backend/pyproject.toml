@@ -146,9 +146,7 @@ max-complexity = 15
 "routes/chat_threads.py" = ["C901"]
 "routes/code_intel.py" = ["C901"]
 "routes/github_app.py" = ["C901"]
-"routes/ingestion.py" = ["C901"]
 "routes/sandboxes.py" = ["C901"]
-"routes/vuln_intel_routes.py" = ["C901"]
 
 
 [tool.uv.sources]
