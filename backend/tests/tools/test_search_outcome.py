@@ -1,0 +1,54 @@
+"""Tests for structured SearchOutcome classification and status mapping."""
+
+from __future__ import annotations
+
+import io
+import urllib.error
+
+from backend.mcp_server.tools.search_outcome import (
+    classify_search_exception,
+    missing_key_outcome,
+    outcome_from_results,
+)
+
+
+def test_outcome_from_results_distinguishes_ok_and_empty() -> None:
+    ok = outcome_from_results([{"title": "A", "url": "https://a.test"}], provider="tavily")
+    assert ok.status == "ok"
+    assert ok.error_code is None
+    assert len(ok.results) == 1
+
+    empty = outcome_from_results([], provider="tavily")
+    assert empty.status == "empty"
+    assert empty.error_code is None
+
+
+def test_missing_key_outcome_never_reports_empty() -> None:
+    out = missing_key_outcome(provider="brave")
+    assert out.status == "missing_key"
+    assert out.error_code == "missing_api_key"
+    assert out.results == []
+
+
+def test_classify_search_exception_maps_timeout_5xx_429_and_network_errors() -> None:
+    timeout = classify_search_exception(TimeoutError("timed out"), provider="exa")
+    assert timeout.status == "failed"
+    assert timeout.error_code == "timeout"
+
+    err_503 = urllib.error.HTTPError(
+        "https://api.example.com", 503, "Service Unavailable", {}, io.BytesIO(b"")
+    )
+    out_503 = classify_search_exception(err_503, provider="serper")
+    assert out_503.status == "failed"
+    assert out_503.error_code == "http_503"
+
+    err_429 = urllib.error.HTTPError(
+        "https://api.example.com", 429, "Too Many Requests", {}, io.BytesIO(b"")
+    )
+    out_429 = classify_search_exception(err_429, provider="brave")
+    assert out_429.status == "degraded"
+    assert out_429.error_code == "rate_limited"
+
+    net = classify_search_exception(ConnectionError("reset"), provider="searxng")
+    assert net.status == "failed"
+    assert net.error_code == "network_error"
