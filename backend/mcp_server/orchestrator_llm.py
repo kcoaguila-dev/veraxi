@@ -91,6 +91,44 @@ _PROVIDER_TO_LITELLM_PREFIX: dict[str, str] = {
 }
 
 
+_MODEL_PREFIX_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("gemini",), "gemini/"),
+    (("claude",), "anthropic/"),
+    (("deepseek",), "deepseek/"),
+    (("mistral", "codestral", "pixtral", "ministral", "devstral"), "mistral/"),
+    (("moonshot",), "moonshot/"),
+    (("llama", "allam", "canopylabs", "meta-llama", "qwen", "groq"), "groq/"),
+    (("gpt", "o1", "o3", "davinci", "babbage", "chatgpt"), "openai/"),
+)
+
+
+def _normalize_explicit_provider_model(
+    model_name: str, base_url: str | None, provider: str
+) -> tuple[str, str | None] | None:
+    p = provider.strip().lower()
+    if p == "local":
+        if base_url and ("11434" in base_url or model_name.lower().startswith("ollama")):
+            return (
+                model_name
+                if model_name.startswith(("ollama_chat/", "ollama/"))
+                else f"ollama_chat/{model_name}"
+            ), base_url
+        return (
+            model_name if model_name.startswith("openai/") else f"openai/{model_name}"
+        ), base_url
+    if prefix := _PROVIDER_TO_LITELLM_PREFIX.get(p):
+        return (model_name if model_name.startswith(prefix) else f"{prefix}{model_name}"), None
+    return None
+
+
+def _match_prefix_rule(model_name: str) -> str | None:
+    m = model_name.lower()
+    for prefixes, target_prefix in _MODEL_PREFIX_RULES:
+        if m.startswith(prefixes):
+            return model_name if model_name.startswith(target_prefix) else f"{target_prefix}{model_name}"
+    return None
+
+
 def normalize_litellm_model(
     model_name: str,
     base_url: str | None = None,
@@ -106,23 +144,9 @@ def normalize_litellm_model(
         return model_name, base_url
 
     if provider:
-        p = provider.strip().lower()
-        if p == "local":
-            if base_url and ("11434" in base_url or model_name.lower().startswith("ollama")):
-                return (
-                    model_name
-                    if model_name.startswith(("ollama_chat/", "ollama/"))
-                    else f"ollama_chat/{model_name}"
-                ), base_url
-            return (
-                model_name
-                if model_name.startswith("openai/")
-                else f"openai/{model_name}"
-            ), base_url
-        if prefix := _PROVIDER_TO_LITELLM_PREFIX.get(p):
-            if model_name.startswith(prefix):
-                return model_name, None
-            return f"{prefix}{model_name}", None
+        explicit = _normalize_explicit_provider_model(model_name, base_url, provider)
+        if explicit is not None:
+            return explicit
 
     from backend.models_config import DEFAULT_PROVIDER_MODELS
 
@@ -147,47 +171,20 @@ def normalize_litellm_model(
     if any(model_name.startswith(p) for p in known_prefixes):
         return model_name, base_url
 
-    m = model_name.lower()
-
     if base_url:
-        if "11434" in base_url or m.startswith("ollama"):
+        if "11434" in base_url or model_name.lower().startswith("ollama"):
             return f"ollama_chat/{model_name}", base_url
         return f"openai/{model_name}", base_url
 
-    if m.startswith("gemini"):
-        return f"gemini/{model_name}", None
-    if m.startswith("claude"):
-        return f"anthropic/{model_name}", None
-    if m.startswith("deepseek"):
-        return f"deepseek/{model_name}", None
-    if m.startswith(("mistral", "codestral", "pixtral", "ministral", "devstral")):
-        return f"mistral/{model_name}", None
-    if m.startswith("moonshot"):
-        return f"moonshot/{model_name}", None
-    if m.startswith(("llama", "allam", "canopylabs", "meta-llama", "qwen", "groq")):
-        if not model_name.startswith("groq/"):
-            return f"groq/{model_name}", None
-        return model_name, None
-    if m.startswith(("gpt", "o1", "o3", "davinci", "babbage", "chatgpt")):
-        return f"openai/{model_name}", None
+    matched = _match_prefix_rule(model_name)
+    if matched is not None:
+        return matched, None
 
     for prov_name, models in DEFAULT_PROVIDER_MODELS.items():
         if model_name in models:
-            p = prov_name.lower()
-            if p == "google":
-                return f"gemini/{model_name}", None
-            if p == "anthropic":
-                return f"anthropic/{model_name}", None
-            if p == "deepseek":
-                return f"deepseek/{model_name}", None
-            if p == "mistral":
-                return f"mistral/{model_name}", None
-            if p == "kimi":
-                return f"moonshot/{model_name}", None
-            if p == "groq":
-                return f"groq/{model_name}", None
-            if p == "openai":
-                return f"openai/{model_name}", None
+            prefix = _PROVIDER_TO_LITELLM_PREFIX.get(prov_name.lower())
+            if prefix:
+                return f"{prefix}{model_name}", None
 
     return f"openai/{model_name}", base_url
 

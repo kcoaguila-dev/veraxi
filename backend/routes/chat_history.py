@@ -144,6 +144,66 @@ def _sync_tool_results_from_activity(message: dict) -> None:
             te["result"] = by_id[te["id"]]
 
 
+def _apply_saved_history_overlays(
+    messages: list,
+    activity_history: list[list[dict]] | None,
+    reasoning_history: list[dict | None] | None,
+    files_changed_history: list[dict | None] | None,
+) -> None:
+    assistant_messages = _final_assistant_messages(messages)
+    if not assistant_messages:
+        return
+    if activity_history:
+        for message, activity in zip(
+            assistant_messages[-len(activity_history) :],
+            activity_history[-len(assistant_messages) :],
+        ):
+            message["activity"] = activity
+    if reasoning_history:
+        for message, saved_reasoning in zip(
+            assistant_messages[-len(reasoning_history) :],
+            reasoning_history[-len(assistant_messages) :],
+        ):
+            _apply_saved_reasoning(message, saved_reasoning)
+    if files_changed_history:
+        for message, saved_files_changed in zip(
+            assistant_messages[-len(files_changed_history) :],
+            files_changed_history[-len(assistant_messages) :],
+        ):
+            if (
+                "files_changed" not in message
+                and isinstance(saved_files_changed, dict)
+                and saved_files_changed
+            ):
+                message["files_changed"] = saved_files_changed
+
+
+def _apply_saved_error_history(
+    merged: list,
+    error_history: list[str | None] | None,
+    activity_history: list[list[dict]] | None,
+) -> None:
+    if not error_history:
+        return
+    merged_assistants = [m for m in merged if m.get("role") == "assistant"]
+    for message, err in zip(
+        merged_assistants[-len(error_history) :],
+        error_history[-len(merged_assistants) :],
+    ):
+        if err and not str(message.get("content") or "").strip():
+            message["content"] = f"Error: {err}"
+            message["is_error"] = True
+    if len(error_history) > len(merged_assistants) and error_history[-1]:
+        merged.append(
+            {
+                "role": "assistant",
+                "content": f"Error: {error_history[-1]}",
+                "is_error": True,
+                "activity": activity_history[-1] if activity_history else [],
+            }
+        )
+
+
 def _extract_messages_from_state(
     raw_messages: list,
     feedback_dict: dict | None = None,
@@ -167,56 +227,11 @@ def _extract_messages_from_state(
         for msg in raw_messages
         if (p := _process_single_message(msg, tool_results, feedback_dict))
     ]
-    if activity_history:
-        assistant_messages = _final_assistant_messages(messages)
-        if assistant_messages:
-            for message, activity in zip(
-                assistant_messages[-len(activity_history) :],
-                activity_history[-len(assistant_messages) :],
-            ):
-                message["activity"] = activity
-    if reasoning_history:
-        assistant_messages = _final_assistant_messages(messages)
-        if assistant_messages:
-            for message, saved_reasoning in zip(
-                assistant_messages[-len(reasoning_history) :],
-                reasoning_history[-len(assistant_messages) :],
-            ):
-                _apply_saved_reasoning(message, saved_reasoning)
-    if files_changed_history:
-        assistant_messages = _final_assistant_messages(messages)
-        if assistant_messages:
-            for message, saved_files_changed in zip(
-                assistant_messages[-len(files_changed_history) :],
-                files_changed_history[-len(assistant_messages) :],
-            ):
-                if (
-                    "files_changed" not in message
-                    and isinstance(saved_files_changed, dict)
-                    and saved_files_changed
-                ):
-                    message["files_changed"] = saved_files_changed
+    _apply_saved_history_overlays(
+        messages, activity_history, reasoning_history, files_changed_history
+    )
     merged = _merge_intermediate_tool_messages(messages)
-    if error_history:
-        merged_assistants = [m for m in merged if m.get("role") == "assistant"]
-        for message, err in zip(
-            merged_assistants[-len(error_history) :],
-            error_history[-len(merged_assistants) :],
-        ):
-            if err and not str(message.get("content") or "").strip():
-                message["content"] = f"Error: {err}"
-                message["is_error"] = True
-        if len(error_history) > len(merged_assistants) and error_history[-1]:
-            merged.append(
-                {
-                    "role": "assistant",
-                    "content": f"Error: {error_history[-1]}",
-                    "is_error": True,
-                    "activity": (
-                        activity_history[-1] if activity_history else []
-                    ),
-                }
-            )
+    _apply_saved_error_history(merged, error_history, activity_history)
     for message in merged:
         if message.get("role") != "assistant":
             continue
