@@ -295,8 +295,8 @@ def _build_citation_rules_message(
 
 
 async def _bind_call_model_tools(
-    llm,
-    messages: list,
+    llm: Any,
+    messages: Any,
     modified_messages: list,
     tool_settings: dict,
     tenant_id: str | None,
