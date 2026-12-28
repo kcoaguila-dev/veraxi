@@ -1082,7 +1082,7 @@ def test_worker_scheduled_sync_gating_and_public_cron(monkeypatch):
     atk_res = asyncio.run(worker.sync_public_attack_intel_task({}))
     assert vuln_res == {"status": "ok", "cves_written": 5}
     assert atk_res == {"status": "ok", "techniques_written": 3}
-    assert len(worker.WorkerSettings.cron_jobs) == 2
+    assert len(worker.WorkerSettings.cron_jobs) == 3
 
 
 def test_parse_nmap_burp_caido_and_xxe_rejected():
