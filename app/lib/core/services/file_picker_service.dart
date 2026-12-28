@@ -14,7 +14,8 @@ class PickedTextFile {
 /// Abstraction over platform file picking so views perform no direct file I/O
 /// and view models can be unit-tested with fake pickers.
 abstract class FilePickerService {
-  Future<PickedTextFile?> pickTextFile({required List<String> allowedExtensions});
+  Future<PickedTextFile?> pickTextFile(
+      {required List<String> allowedExtensions});
 }
 
 class PlatformFilePickerService implements FilePickerService {
