@@ -52,3 +52,37 @@ def test_extracted_submodules_stay_under_size_budget():
     for rel, max_loc in budgets.items():
         loc = len((BACKEND_ROOT / rel).read_text(encoding="utf-8").splitlines())
         assert loc <= max_loc, f"{rel} exceeded budget: {loc} > {max_loc} LOC"
+
+
+def _iter_production_python_files():
+    for path in sorted(BACKEND_ROOT.rglob("*.py")):
+        if "tests" in path.parts or ".venv" in path.parts or "build" in path.parts:
+            continue
+        yield path
+
+
+def test_no_backend_production_file_exceeds_1000_loc():
+    offenders: list[str] = []
+    for path in _iter_production_python_files():
+        loc = len(path.read_text(encoding="utf-8").splitlines())
+        if loc > 1000:
+            offenders.append(f"{path.relative_to(BACKEND_ROOT)}: {loc} LOC")
+    assert not offenders, "Backend production files exceeding 1000 LOC:\n" + "\n".join(
+        offenders
+    )
+
+
+def test_no_backend_production_function_exceeds_nesting_depth_6():
+    offenders: list[str] = []
+    for path in _iter_production_python_files():
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                depth = _max_nesting_depth(node)
+                if depth > 6:
+                    rel = path.relative_to(BACKEND_ROOT)
+                    offenders.append(f"{rel}:{node.lineno} {node.name} (depth={depth})")
+    assert not offenders, (
+        "Backend production functions exceeding nesting depth 6:\n"
+        + "\n".join(offenders)
+    )
