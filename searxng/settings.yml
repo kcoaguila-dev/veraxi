@@ -6,9 +6,9 @@ use_default_settings: true
 server:
   port: 8080
   bind_address: "0.0.0.0"
-  secret_key: "myveraxisecretkey123"
+  secret_key: "ultrasecretkey"
   limiter: true
-  image_proxy: true
+  image_proxy: false
 
 # Outgoing proxy support: route through SOCKS5 (e.g. Tor daemon at socks5://tor:9050)
 outgoing:

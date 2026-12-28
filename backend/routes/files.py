@@ -72,16 +72,62 @@ def _is_under_dir(path: str, base_dir: str) -> bool:
         return False
 
 
+def _raw_doc_source_candidates(
+    resolved_path: str, allowed_dirs: list[str]
+) -> list[str]:
+    """Build exact source/document_id candidates for an approved on-disk file."""
+    real_target = os.path.realpath(resolved_path)
+    basename = os.path.basename(real_target)
+    candidates: list[str] = [basename, real_target]
+    if basename.lower().endswith(".pdf"):
+        candidates.append(basename[:-4])
+    for base_dir in allowed_dirs:
+        if not base_dir or not _is_under_dir(real_target, base_dir):
+            continue
+        rel = os.path.relpath(real_target, os.path.realpath(base_dir))
+        if rel and rel != ".":
+            candidates.append(rel)
+            if rel.lower().endswith(".pdf"):
+                candidates.append(rel[:-4])
+    return list(dict.fromkeys(c for c in candidates if c))
+
+
+def _tenant_owns_ingested_source(
+    tenant_id: str, source_candidates: list[str], config
+) -> bool:
+    """Check whether ``tenant_id`` owns an ingested document matching ``source_candidates``."""
+    if not source_candidates:
+        return False
+    try:
+        from backend.storage.qdrant_client import QdrantStorageClient
+
+        qdrant = QdrantStorageClient.from_config(config)
+        collection = getattr(config, "qdrant_collection_name", "veraxi_docs")
+        return bool(
+            qdrant.tenant_owns_source(collection, tenant_id, source_candidates)
+        )
+    except Exception as exc:
+        logger.debug("Qdrant ownership check failed for %s: %s", tenant_id, exc)
+        return False
+
+
 async def _is_raw_doc_authorized_for_tenant(
-    resolved_path: str, tenant_id: str, request: Request, config
+    resolved_path: str,
+    tenant_id: str,
+    request: Request,
+    config,
+    allowed_dirs: list[str] | None = None,
 ) -> bool:
     """Enforce tenant ownership on /api/documents/raw when AUTH_ENABLED=true."""
     if not getattr(config, "auth_enabled", True):
         return True
 
-    tenant_uploads = os.path.join(os.getcwd(), "uploads", _safe_tenant_dir(tenant_id))
+    uploads_root = os.path.join(os.getcwd(), "uploads")
+    tenant_uploads = os.path.join(uploads_root, _safe_tenant_dir(tenant_id))
     if _is_under_dir(resolved_path, tenant_uploads):
         return True
+    if _is_under_dir(resolved_path, uploads_root):
+        return False
 
     if not getattr(config, "is_enterprise", False):
         seed_dir = os.path.join(os.getcwd(), "seed")
@@ -106,7 +152,10 @@ async def _is_raw_doc_authorized_for_tenant(
         except Exception as exc:
             logger.debug("Redis ownership check failed for %s: %s", tenant_id, exc)
 
-    return False
+    candidates = _raw_doc_source_candidates(resolved_path, allowed_dirs or [])
+    return await asyncio.to_thread(
+        _tenant_owns_ingested_source, tenant_id, candidates, config
+    )
 
 
 def register_file_routes(
@@ -160,7 +209,7 @@ def register_file_routes(
             raise HTTPException(status_code=404, detail="Document not found")
 
         if not await _is_raw_doc_authorized_for_tenant(
-            resolved_path, tenant_id, request, config
+            resolved_path, tenant_id, request, config, allowed_dirs=allowed_candidates
         ):
             raise HTTPException(status_code=404, detail="Document not found")
 

@@ -535,6 +535,45 @@ class QdrantStorageClient:
         except Exception:
             return False
 
+    def tenant_owns_source(
+        self,
+        collection_name: str,
+        tenant_id: str,
+        source_candidates: list[str],
+    ) -> bool:
+        """Return True if this tenant has at least one ingested point matching any candidate source."""
+        from qdrant_client.http import models
+
+        clean = [str(s) for s in source_candidates if s]
+        if not clean:
+            return False
+
+        try:
+            count = self.client.count(
+                collection_name=collection_name,
+                count_filter=models.Filter(
+                    must=[
+                        models.FieldCondition(
+                            key="tenant_id", match=models.MatchValue(value=tenant_id)
+                        ),
+                        models.Filter(
+                            should=[
+                                models.FieldCondition(
+                                    key="source", match=models.MatchAny(any=clean)
+                                ),
+                                models.FieldCondition(
+                                    key="document_id", match=models.MatchAny(any=clean)
+                                ),
+                            ]
+                        ),
+                    ]
+                ),
+                exact=False,
+            ).count
+            return count > 0
+        except Exception:
+            return False
+
     def delete_by_document(
         self, collection_name: str, document_id: str, tenant_id: str = "default"
     ) -> int:

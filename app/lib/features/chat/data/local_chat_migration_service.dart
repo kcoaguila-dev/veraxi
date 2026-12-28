@@ -1,8 +1,14 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/network/api_client.dart';
 import 'package:veraxi_app/features/chat/data/local_chat_database.dart';
+
+final localChatMigrationServiceProvider =
+    Provider<LocalChatMigrationService>((ref) {
+  return LocalChatMigrationService(apiClient: ref.watch(apiClientProvider));
+});
 
 class LocalChatMigrationService {
   final ApiClient apiClient;

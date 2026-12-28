@@ -10,7 +10,6 @@ import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
 import 'package:veraxi_app/features/chat/data/chat_repository.dart';
 import 'package:veraxi_app/core/repositories/memory_repository.dart';
 import 'package:veraxi_app/core/repositories/model_config_repository.dart';
-import 'package:veraxi_app/core/network/tts_repository.dart';
 import 'package:veraxi_app/core/tts_settings_storage.dart';
 import 'package:veraxi_app/core/api_key_storage.dart';
 import 'package:just_audio/just_audio.dart';

@@ -60,7 +60,10 @@ services:
       - SEARXNG_URL=${SEARXNG_URL:-http://searxng:8080/search}
       - REDIS_URL=${REDIS_URL:-redis://:${REDIS_PASSWORD:-changeme_local_redis_password}@redis:6379/0}
       - IS_ENTERPRISE=${IS_ENTERPRISE:-true}
-      - WORKER_MODE=${WORKER_MODE:-arq}
+      # Default to inline so plain `docker compose up` processes ingestion jobs
+      # without requiring `--profile worker`. Set WORKER_MODE=arq when enabling
+      # the `worker` or `full` profile.
+      - WORKER_MODE=${WORKER_MODE:-inline}
       - CODE_INTERPRETER_SECRET=${CODE_INTERPRETER_SECRET:-}
     env_file:
       - ./backend/.env
@@ -215,7 +218,8 @@ services:
         - IS_SELF_HOSTED=${IS_SELF_HOSTED:-true}
         - AUTH_ENABLED=${AUTH_ENABLED:-true}
         - IS_ENTERPRISE=${IS_ENTERPRISE:-true}
-        - API_URL=${API_URL:-https://api.veraxi.me/api}
+        # Relative /api works out of the box behind Caddy (self-hosted and production).
+        - API_URL=${API_URL:-/api}
         - BASE_HREF=${WEB_BASE_HREF:-/app/}
     depends_on:
       - backend

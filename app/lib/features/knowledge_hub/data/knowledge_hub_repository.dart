@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/network/api_client.dart';
+export 'package:veraxi_app/core/network/api_client.dart'
+    show PaymentRequiredException;
 
 class BackendStats {
   final int nodeCount;

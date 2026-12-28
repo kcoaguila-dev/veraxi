@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:veraxi_app/core/network/api_client.dart';
-import 'package:veraxi_app/core/network/tts_repository.dart';
 import 'package:veraxi_app/core/providers/workspace_mode_provider.dart';
 import 'package:veraxi_app/core/repositories/memory_repository.dart';
 import 'package:veraxi_app/core/theme.dart';

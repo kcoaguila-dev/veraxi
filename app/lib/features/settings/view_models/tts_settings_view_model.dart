@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
-import 'package:veraxi_app/core/network/tts_repository.dart';
+import 'package:veraxi_app/features/settings/data/voices_repository.dart';
 import 'package:veraxi_app/core/tts_settings_storage.dart';
 
 final ttsSettingsViewModelProvider =

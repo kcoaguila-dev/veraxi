@@ -7,8 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:veraxi_app/core/api_key_storage.dart';
 import 'package:veraxi_app/core/models/model_provider_mapper.dart';
-import 'package:veraxi_app/core/network/api_client.dart';
-import 'package:veraxi_app/core/network/tts_repository.dart';
 import 'package:veraxi_app/core/sync/app_focus_observer.dart';
 import 'package:veraxi_app/core/web_search/webview/webview_search_engine.dart';
 import 'package:veraxi_app/features/chat/data/chat_repository.dart';
@@ -25,9 +23,7 @@ final chatViewModelProvider =
   final repo = ref.watch(chatRepositoryProvider);
   final ttsRepo = ref.watch(ttsRepositoryProvider);
   final memoryRepo = ref.watch(memoryRepositoryProvider);
-  final migrationService = LocalChatMigrationService(
-    apiClient: ref.watch(apiClientProvider),
-  );
+  final migrationService = ref.watch(localChatMigrationServiceProvider);
   return ChatViewModel(
     repo,
     ttsRepo,
@@ -45,9 +41,7 @@ final codeChatViewModelProvider =
   final repo = ref.watch(chatRepositoryProvider);
   final ttsRepo = ref.watch(ttsRepositoryProvider);
   final memoryRepo = ref.watch(memoryRepositoryProvider);
-  final migrationService = LocalChatMigrationService(
-    apiClient: ref.watch(apiClientProvider),
-  );
+  final migrationService = ref.watch(localChatMigrationServiceProvider);
   return ChatViewModel(
     repo,
     ttsRepo,

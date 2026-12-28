@@ -80,11 +80,9 @@ import logging
 import os
 import posixpath
 import re
-import subprocess
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -2825,288 +2823,24 @@ def write_repo_code_graph(
 
 
 # ---------------------------------------------------------------------------
-# Git probes (stdlib subprocess; every failure reads as "unknown")
+# Git probes & index metadata (extracted into cohesive submodules)
 # ---------------------------------------------------------------------------
-
-
-def _run_git(root: str | Path, args: list[str]) -> str | None:
-    """Run ``git -C <root> <args>``; return stdout, or None on any failure."""
-    try:
-        result = subprocess.run(
-            ["git", "-C", str(root), *args],
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    if result.returncode != 0:
-        return None
-    return result.stdout
-
-
-def git_head_sha(root: str | Path) -> str | None:
-    """The HEAD commit SHA of the checkout at ``root``, or None.
-
-    None when ``root`` is not inside a git work tree, git is missing,
-    or the repo has no commits yet — callers must treat the commit as
-    unknown rather than guess.
-    """
-    out = _run_git(root, ["rev-parse", "HEAD"])
-    if out is None:
-        return None
-    sha = out.strip()
-    return sha or None
-
-
-def git_origin_repo(root: str | Path) -> str | None:
-    """The ``owner/repo`` slug of the checkout's origin remote, or None."""
-    out = _run_git(root, ["remote", "get-url", "origin"])
-    if out is None:
-        return None
-    url = out.strip().rstrip("/").removesuffix(".git")
-    parts = [p for p in re.split(r"[/:]", url) if p]
-    if len(parts) < 2:
-        return None
-    return f"{parts[-2]}/{parts[-1]}"
-
-
-def derive_repo_key(root: str | Path) -> str:
-    """Stable identity of the repo at ``root`` within a tenant's graph.
-
-    The git origin slug (``owner/repo``) when the checkout has an
-    origin remote — two checkouts of the same repo ARE the same repo
-    and share a key. Otherwise the checkout's absolute real path,
-    the same identifier the index stamp records as ``repo_root``:
-    stable for a given checkout on a given machine. Upload and SCIP
-    graphs have no checkout to derive from; their keys come from the
-    payload instead (see :func:`write_parsed_code_graph` and
-    ``scip_ingest.write_scip_graph``).
-    """
-    slug = git_origin_repo(root)
-    if slug:
-        return slug
-    return str(Path(os.path.realpath(root)))
-
-
-def git_pull_ff_only(root: str | Path, after_sha: str | None) -> dict[str, Any]:
-    """Attempt a safe fast-forward of the checkout at ``root``.
-
-    Used by the GitHub push webhook to sync a local checkout to the
-    pushed commit before updating its graph. Returns a disclosure
-    dict ``{"pulled": bool, "head": str | None, "reason": str | None}``
-    where ``head`` is the checkout's HEAD after the attempt (its
-    previous HEAD when the pull was skipped).
-
-    Safety contract — the pull happens only when ALL of these hold:
-    the push names a target commit different from HEAD, the working
-    tree is completely clean (``git status --porcelain`` empty,
-    untracked files included), the target is fetchable from origin,
-    and the move is a fast-forward (``git merge --ff-only``). Any
-    failure skips the pull and leaves the checkout exactly as it
-    was: nothing is ever reset, and local changes are never
-    discarded.
-    """
-    head = git_head_sha(root)
-    if head is None:
-        return {"pulled": False, "head": None, "reason": "not a git checkout"}
-    if not after_sha or set(after_sha) == {"0"}:
-        # No target (or a branch-deletion push, whose after is all
-        # zeroes): nothing to move to.
-        return {"pulled": False, "head": head, "reason": "push carries no target commit"}
-    if after_sha == head:
-        return {"pulled": False, "head": head, "reason": "already at the pushed commit"}
-    status = _run_git(root, ["status", "--porcelain"])
-    if status is None:
-        return {"pulled": False, "head": head, "reason": "git status failed"}
-    if status.strip():
-        return {"pulled": False, "head": head, "reason": "working tree is dirty"}
-    if _run_git(root, ["fetch", "origin"]) is None:
-        return {"pulled": False, "head": head, "reason": "git fetch failed"}
-    if _run_git(root, ["cat-file", "-e", f"{after_sha}^{{commit}}"]) is None:
-        return {
-            "pulled": False,
-            "head": head,
-            "reason": "pushed commit is not fetchable from origin",
-        }
-    if _run_git(root, ["merge", "--ff-only", after_sha]) is None:
-        return {"pulled": False, "head": head, "reason": "not a fast-forward"}
-    return {"pulled": True, "head": after_sha, "reason": None}
-
-
-def _parse_name_status_z(out: str) -> set[str]:
-    """Paths from ``git diff --name-status -z`` output (renames give both)."""
-    paths: set[str] = set()
-    fields = out.split("\0")
-    i = 0
-    while i < len(fields):
-        status = fields[i]
-        i += 1
-        if not status:
-            continue
-        if status[0] in ("R", "C"):
-            # Rename/copy: old path then new path follow as fields.
-            if i + 1 < len(fields):
-                paths.add(fields[i])
-                paths.add(fields[i + 1])
-            i += 2
-        elif i < len(fields):
-            paths.add(fields[i])
-            i += 1
-    return paths
-
-
-def _parse_porcelain_z(out: str) -> set[str]:
-    """Paths from ``git status --porcelain -z`` output (renames give both)."""
-    paths: set[str] = set()
-    fields = out.split("\0")
-    i = 0
-    while i < len(fields):
-        entry = fields[i]
-        i += 1
-        if len(entry) < 4:
-            continue
-        status = entry[:2]
-        paths.add(entry[3:])
-        # In -z mode a rename/copy source path follows as its own field.
-        if ("R" in status or "C" in status) and i < len(fields):
-            paths.add(fields[i])
-            i += 1
-    return paths
-
-
-def git_changed_paths(root: str | Path, since_sha: str) -> set[str] | None:
-    """Repo-relative paths changed between ``since_sha`` and the work tree.
-
-    Union of the committed diff ``since_sha..HEAD`` (renames contribute
-    both paths) and every path ``git status`` reports — staged,
-    unstaged, deleted and untracked — all relative to ``root`` (which
-    may be a subdirectory of the checkout). Returns None when the
-    change set cannot be determined (not a git repo, ``since_sha``
-    unknown to this repo's history, git failure): callers must fall
-    back to a full re-parse rather than trust a partial answer.
-    """
-    if not since_sha:
-        return None
-    if _run_git(root, ["cat-file", "-e", f"{since_sha}^{{commit}}"]) is None:
-        return None
-    diff = _run_git(
-        root, ["diff", "--name-status", "-M", "-z", "--relative", f"{since_sha}..HEAD"]
-    )
-    if diff is None:
-        return None
-    status = _run_git(
-        root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]
-    )
-    if status is None:
-        return None
-    return _parse_name_status_z(diff) | _parse_porcelain_z(status)
-
-
-# ---------------------------------------------------------------------------
-# Index metadata: provenance stamp for a tenant's indexed repo
-# ---------------------------------------------------------------------------
-
-INDEX_META_LABEL = "CodeIndexMeta"
-
-
-def write_index_meta(
-    client: Any,
-    tenant_id: str,
-    *,
-    repo_key: str,
-    repo_root: str,
-    source_commit: str | None,
-    kind: str,
-) -> dict[str, Any]:
-    """Upsert the tenant's index-provenance stamp for one repo.
-
-    The stamp is a ``CodeIndexMeta`` node in the same graph (keyed by
-    the structural ``code_key`` like every code node), chosen over a
-    side store because it inherits the writer's tenant scoping and
-    parameterized-Cypher discipline and is readable through the same
-    client as the graph itself. One stamp per (tenant, repo_key);
-    re-ingesting overwrites it. An unknown ``source_commit`` is
-    stored as null (which clears any previous SHA) — never a guess.
-
-    The MERGE is issued directly rather than via
-    ``upsert_structural_node`` so the metadata write stays visibly
-    distinct from code-node writes: the stamp is not a code node and
-    carries no ``qualified_name``.
-    """
-    from backend.ingestion.graph_write import structural_key
-
-    indexed_at = datetime.now(UTC).isoformat()
-    properties: dict[str, Any] = {
-        "tenant_id": tenant_id,
-        "repo_key": repo_key,
-        "repo_root": repo_root,
-        "indexed_at": indexed_at,
-        "kind": kind,
-        # Always present in the map: with SET +=, a null value clears
-        # a previously stamped SHA instead of leaving it behind when
-        # the new provenance is unknown.
-        "source_commit": source_commit,
-    }
-    client.execute_write(
-        f"""
-        MERGE (m:{INDEX_META_LABEL} {{code_key: $code_key}})
-        SET m += $properties
-        """,
-        {
-            "code_key": structural_key(tenant_id, INDEX_META_LABEL, repo_key),
-            "properties": properties,
-        },
-    )
-    return {
-        "repo_key": repo_key,
-        "repo_root": repo_root,
-        "source_commit": source_commit,
-        "indexed_at": indexed_at,
-        "kind": kind,
-    }
-
-
-def read_index_meta(
-    client: Any, tenant_id: str, repo_key: str | None = None
-) -> dict[str, Any] | None:
-    """The tenant's most recent index stamp (or one repo's), or None.
-
-    None means nothing was ever stamped for the tenant (graphs
-    ingested before index metadata existed) — consumers disclose
-    provenance as unknown rather than inventing it.
-    """
-    query = """
-    MATCH (m:CodeIndexMeta)
-    WHERE m.tenant_id = $tenant_id
-      AND ($repo_key IS NULL OR m.repo_key = $repo_key)
-    RETURN m.repo_key AS repo_key, m.repo_root AS repo_root,
-           m.source_commit AS source_commit, m.indexed_at AS indexed_at,
-           m.kind AS kind
-    ORDER BY m.indexed_at DESC
-    LIMIT 1
-    """
-    rows = client.execute_read(query, {"tenant_id": tenant_id, "repo_key": repo_key})
-    return rows[0] if rows else None
-
-
-def find_index_meta_for_root(client: Any, repo_root: str) -> list[dict[str, Any]]:
-    """All tenants' index stamps for one on-disk repo root.
-
-    Used by the GitHub push webhook to resolve which tenant(s) indexed
-    a local checkout: the stamp is the only durable tenant ↔ repo-root
-    association the code graph keeps.
-    """
-    query = """
-    MATCH (m:CodeIndexMeta)
-    WHERE m.repo_root = $repo_root
-    RETURN m.tenant_id AS tenant_id, m.repo_key AS repo_key,
-           m.repo_root AS repo_root, m.source_commit AS source_commit,
-           m.indexed_at AS indexed_at, m.kind AS kind
-    ORDER BY m.indexed_at DESC
-    """
-    return client.execute_read(query, {"repo_root": repo_root})
+from backend.ingestion.code_graph_git import (  # noqa: F401
+    _parse_name_status_z,
+    _parse_porcelain_z,
+    _run_git,
+    derive_repo_key,
+    git_changed_paths,
+    git_head_sha,
+    git_origin_repo,
+    git_pull_ff_only,
+)
+from backend.ingestion.code_graph_meta import (
+    INDEX_META_LABEL,
+    find_index_meta_for_root,
+    read_index_meta,
+    write_index_meta,
+)
 
 
 # ---------------------------------------------------------------------------

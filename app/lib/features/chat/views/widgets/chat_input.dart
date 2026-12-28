@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 import 'web_search_dialog.dart';
+import 'paste_text_dialog.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
@@ -783,7 +784,7 @@ class _ChatInputState extends State<ChatInput> {
   Future<void> _showPasteTextDialog() async {
     final pasted = await showDialog<String>(
       context: context,
-      builder: (_) => const _PasteTextDialog(),
+      builder: (_) => const PasteTextDialog(),
     );
     if (pasted == null || pasted.trim().isEmpty || !mounted) return;
     final idx = _pastedSnippets.length + 1;
@@ -2337,69 +2338,6 @@ final class _MemoryPlatformFile extends PlatformFile {
 
   @override
   Stream<Uint8List> readAsByteStream() => Stream<Uint8List>.value(_bytes);
-}
-
-class _PasteTextDialog extends StatefulWidget {
-  const _PasteTextDialog();
-
-  @override
-  State<_PasteTextDialog> createState() => _PasteTextDialogState();
-}
-
-class _PasteTextDialogState extends State<_PasteTextDialog> {
-  final TextEditingController _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ext = Theme.of(context).extension<AppThemeExtension>()!;
-    return AlertDialog(
-      backgroundColor: ext.cardBackground,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: ext.borderColorStrong),
-      ),
-      title: const Text(
-        'Paste Text Snippet',
-        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-      ),
-      content: SizedBox(
-        width: 480,
-        child: TextField(
-          controller: _controller,
-          autofocus: true,
-          minLines: 6,
-          maxLines: 14,
-          style: const TextStyle(fontSize: 13),
-          decoration: InputDecoration(
-            hintText: 'Paste logs, code, or raw text here…',
-            hintStyle: TextStyle(color: ext.textTertiary, fontSize: 13),
-            filled: true,
-            fillColor: ext.sidebarBackground,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: ext.borderColor),
-            ),
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: const Text('Attach Snippet'),
-        ),
-      ],
-    );
-  }
 }
 
 enum _MobileSheetPage { main, skills, connectors, web }
