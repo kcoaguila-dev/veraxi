@@ -15,7 +15,16 @@ def _max_nesting_depth(node: ast.AST, depth: int = 0) -> int:
             1
             if isinstance(
                 child,
-                (ast.If, ast.For, ast.AsyncFor, ast.While, ast.Try, ast.With, ast.AsyncWith),
+                (
+                    ast.If,
+                    ast.For,
+                    ast.AsyncFor,
+                    ast.While,
+                    ast.Try,
+                    ast.With,
+                    ast.AsyncWith,
+                    ast.Match,
+                ),
             )
             else 0
         )
