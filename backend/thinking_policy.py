@@ -473,7 +473,7 @@ def _capability_from_models_dev(bare: str) -> ThinkingCapability | None:
 
 
 def _resolve_cloud_provider_capability(
-    prefix: str, bare: str
+    prefix: str | None, bare: str
 ) -> ThinkingCapability | None:
     if prefix == "groq" or "gpt-oss" in bare or bare.startswith("qwen/"):
         if "gpt-oss" in bare:
