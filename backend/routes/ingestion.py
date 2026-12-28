@@ -489,7 +489,9 @@ def register_ingestion_routes(
             logger.error(f"Error during URL ingestion: {e}")
             raise HTTPException(status_code=500, detail=str(e))
         finally:
-            if tmp_path and await asyncio.to_thread(os.path.exists, tmp_path):
+            if tmp_path is not None and await asyncio.to_thread(
+                os.path.exists, tmp_path
+            ):
                 await asyncio.to_thread(os.unlink, tmp_path)
 
     @app_router.get("/api/admin/ingest/status/{job_id}")

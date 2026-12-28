@@ -196,7 +196,7 @@ def register_chat_thread_routes(
             except Exception as e:
                 sentry_sdk.capture_exception(e)
                 logger.error(f"Failed to fetch feedback: {e}")
-            activity_history = []
+            activity_history: list[Any] = []
             reasoning_history: list[dict | None] = []
             files_changed_history: list[dict | None] = []
             error_history: list[str | None] = []

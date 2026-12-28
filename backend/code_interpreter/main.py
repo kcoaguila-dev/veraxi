@@ -160,5 +160,5 @@ async def execute_code(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
-        if temp_path and await asyncio.to_thread(os.path.exists, temp_path):
+        if temp_path is not None and await asyncio.to_thread(os.path.exists, temp_path):
             await asyncio.to_thread(os.remove, temp_path)
