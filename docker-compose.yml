@@ -93,6 +93,7 @@ services:
     environment:
       - IS_ENTERPRISE=${IS_ENTERPRISE:-true}
       - WORKER_MODE=${WORKER_MODE:-inline}
+      - ALLOW_SERVER_SEARCH_KEYS=${ALLOW_SERVER_SEARCH_KEYS:-false}
     env_file:
       - ./backend/.env
     networks:

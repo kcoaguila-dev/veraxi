@@ -62,11 +62,7 @@ def build_scraper(web_settings: dict) -> "PageScraper | None":
         return TrafilaturaScraper()
 
     if canonical == "jina":
-        api_key = (
-            web_settings.get("jina_api_key")
-            or web_settings.get("api_key")
-            or ""
-        )
+        api_key = (web_settings.get("jina_api_key") or "").strip()
         return JinaScraper(api_key=api_key)
 
     if canonical == "firecrawl":

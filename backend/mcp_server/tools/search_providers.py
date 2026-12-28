@@ -313,13 +313,23 @@ class SearXNGProvider(SearchProvider):
 
 
 def _resolve_api_key(web_settings: dict, key_name: str, env_var: str) -> str:
-    """Resolve an API key from provider-specific setting, generic api_key, or env."""
-    return (
-        web_settings.get(key_name)
-        or web_settings.get("api_key")
-        or os.environ.get(env_var)
-        or ""
-    ).strip()
+    """Resolve an API key strictly from its provider-specific setting or (if allowed) env.
+
+    Never falls back to a generic ``api_key`` field so a tenant's key for one
+    vendor cannot leak to a different search provider. Server-side environment
+    fallback is gated on ``config.allow_server_search_keys`` (enabled by default
+    for self-hosted installs; disabled in hosted multi-tenant deployments).
+    """
+    explicit = (web_settings.get(key_name) or "").strip()
+    if explicit:
+        return explicit
+    try:
+        allow_env = get_config().allow_server_search_keys
+    except Exception:
+        allow_env = os.environ.get("ALLOW_SERVER_SEARCH_KEYS", "true").lower() == "true"
+    if not allow_env:
+        return ""
+    return (os.environ.get(env_var) or "").strip()
 
 
 def _post_json(url: str, payload: dict, headers: dict, timeout: int = 10) -> dict | None:
