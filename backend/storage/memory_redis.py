@@ -152,5 +152,5 @@ class _InMemoryPubSub:
         _ = channels
 
     async def listen(self):
-        if False:
-            yield {}
+        for item in ():
+            yield item
