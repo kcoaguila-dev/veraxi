@@ -68,7 +68,7 @@ def _validate_provider_url(url: str, is_enterprise: bool = False) -> str:
         ) from exc
 
 
-def register_admin_routes(
+def _register_admin_stats_route(
     app_router, get_tenant_id, verify_infrastructure_access, limiter, config
 ):
     """Register all admin routes with injected auth dependencies."""
@@ -132,6 +132,10 @@ def register_admin_routes(
             logger.error(f"Error getting stats: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
+
+def _register_admin_models_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
     @app_router.get("/api/models")
     async def get_models(request: Request):
         """Returns available models, dynamically fetching from providers when possible."""
@@ -214,6 +218,12 @@ def register_admin_routes(
 
         return final_models_dict
 
+    return get_models
+
+
+def _register_admin_capabilities_route(
+    app_router, get_models, get_tenant_id, verify_infrastructure_access, limiter, config
+):
     @app_router.get("/api/models/capabilities")
     async def get_model_capabilities(request: Request):
         """Return per-model thinking/reasoning capabilities for UI filtering."""
@@ -261,6 +271,10 @@ def register_admin_routes(
 
         return capabilities
 
+
+def _register_admin_catalog_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
     @app_router.get("/api/models/catalog")
     async def get_models_catalog(request: Request, refresh: bool = False):
         """Return structured 3-layer model catalog with capabilities & metadata."""
@@ -401,3 +415,26 @@ def register_admin_routes(
     @app_router.get("/health")
     async def health_check():
         return {"status": "ok"}
+
+
+def register_admin_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
+    """Register all admin routes with injected auth dependencies."""
+    _register_admin_stats_route(
+        app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+    )
+    get_models = _register_admin_models_routes(
+        app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+    )
+    _register_admin_capabilities_route(
+        app_router,
+        get_models,
+        get_tenant_id,
+        verify_infrastructure_access,
+        limiter,
+        config,
+    )
+    _register_admin_catalog_routes(
+        app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+    )

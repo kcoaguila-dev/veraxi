@@ -172,20 +172,20 @@ async def _is_raw_doc_authorized_for_tenant(
     )
 
 
-def register_file_routes(
+def _resolve_raw_doc_tenant(
+    get_tenant_id,
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None,
+) -> str:
+    override = request.app.dependency_overrides.get(get_tenant_id)
+    if override is not None:
+        return override()
+    return get_tenant_id(request, credentials)
+
+
+def _register_document_sign_route(
     app_router, get_tenant_id, verify_infrastructure_access, limiter, config
 ):
-    """Register all file routes with injected auth dependencies."""
-
-    def _resolve_raw_doc_tenant(
-        request: Request,
-        credentials: HTTPAuthorizationCredentials | None,
-    ) -> str:
-        override = request.app.dependency_overrides.get(get_tenant_id)
-        if override is not None:
-            return override()
-        return get_tenant_id(request, credentials)
-
     @app_router.post("/api/documents/sign")
     @limiter.limit(config.rate_limit_ingest)
     async def sign_document_citation(
@@ -236,6 +236,10 @@ def register_file_routes(
             "expires_in": payload.ttl_sec,
         }
 
+
+def _register_raw_document_route(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
     @app_router.api_route("/api/documents/raw", methods=["GET", "HEAD"])
     @limiter.limit(config.rate_limit_chat)
     async def view_raw_document(
@@ -297,11 +301,13 @@ def register_file_routes(
                 raise HTTPException(status_code=404, detail="Document not found")
 
             if credentials is not None:
-                header_tenant_id = _resolve_raw_doc_tenant(request, credentials)
+                header_tenant_id = _resolve_raw_doc_tenant(
+                    get_tenant_id, request, credentials
+                )
                 if header_tenant_id != token_tenant_id:
                     raise HTTPException(status_code=404, detail="Document not found")
         else:
-            tenant_id = _resolve_raw_doc_tenant(request, credentials)
+            tenant_id = _resolve_raw_doc_tenant(get_tenant_id, request, credentials)
             if resolved_path is None:
                 if _is_traversal_attempt(path):
                     raise HTTPException(
@@ -334,6 +340,10 @@ def register_file_routes(
             },
         )
 
+
+def _register_attachment_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
     @app_router.post("/api/chat/upload_attachment")
     async def upload_attachment(
         request: Request,
@@ -431,3 +441,18 @@ def register_file_routes(
         except Exception as e:
             logger.error(f"Error deleting file: {e}")
             raise HTTPException(status_code=500, detail=str(e))
+
+
+def register_file_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
+    """Register all file routes with injected auth dependencies."""
+    _register_document_sign_route(
+        app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+    )
+    _register_raw_document_route(
+        app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+    )
+    _register_attachment_routes(
+        app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+    )
