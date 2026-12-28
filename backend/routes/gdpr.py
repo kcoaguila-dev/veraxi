@@ -161,10 +161,10 @@ def register_gdpr_routes(
             )
             # 4. Delete GitHub App installation/repo bindings from Supabase
             try:
-                from backend.api_gateway import _get_supabase
+                from backend.storage.supabase_client import get_supabase_client
                 from backend.services.github_app_store import delete_tenant_github_app_data
 
-                sb = _get_supabase()
+                sb = get_supabase_client()
                 if sb:
                     await asyncio.to_thread(delete_tenant_github_app_data, sb, tenant_id)
             except Exception as e:

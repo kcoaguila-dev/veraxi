@@ -721,10 +721,14 @@ def _handle_fact_check(args: dict, tenant_id: str) -> list[TextContent]:
     from contextlib import redirect_stderr, redirect_stdout
     import io
 
-    # Support legacy test mocks patching backend.cli.check.run_check
+    # Support legacy test mocks patching backend.cli.check.run_check without
+    # creating a static mcp_server -> cli layer dependency.
     try:
+        import sys
         from unittest.mock import Mock
-        from backend.cli.check import run_check  # type: ignore
+
+        cli_check_mod = sys.modules.get("backend.cli.check")
+        run_check = getattr(cli_check_mod, "run_check", None) if cli_check_mod else None
 
         if isinstance(run_check, Mock) or hasattr(run_check, "mock_calls"):
             buf = io.StringIO()

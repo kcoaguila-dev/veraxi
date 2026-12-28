@@ -72,7 +72,7 @@ def _build_office_artifact(tool_input: dict) -> dict:
     this function never raises, so a bad document request can never
     kill the chat loop.
     """
-    from backend.routes.artifacts import MAX_CODE_CHARS, MAX_TITLE_CHARS
+    from backend.services.artifact_limits import MAX_CODE_CHARS, MAX_TITLE_CHARS
 
     validated = _validate_office_artifact_input(
         tool_input, MAX_TITLE_CHARS, MAX_CODE_CHARS

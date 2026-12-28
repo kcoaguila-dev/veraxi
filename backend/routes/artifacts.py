@@ -37,8 +37,7 @@ logger = logging.getLogger(__name__)
 GUEST_TENANT_ID = "local_guest"
 
 ARTIFACT_KEY_PREFIX = "published_artifact:"
-MAX_CODE_CHARS = 200_000
-MAX_TITLE_CHARS = 300
+from backend.services.artifact_limits import MAX_CODE_CHARS, MAX_TITLE_CHARS
 VALID_ARTIFACT_KINDS = {"html", "svg", "mermaid", "react", "markdown", "code"}
 
 # Artifact-work sync limits: a state holds at most this many versions,
