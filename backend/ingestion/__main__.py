@@ -167,8 +167,8 @@ def _extract_entities_deep(
                 ent.setdefault("source_point_ids", []).append(first_pid)
         return entities, relations
 
-    entities: list = []
-    relations: list = []
+    entities = []
+    relations = []
 
     def _extract_chunk(chunk_item: tuple[str, str | None]):
         c_text, c_pid = chunk_item
