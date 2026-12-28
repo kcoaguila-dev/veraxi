@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS user_sync_data (
 -- Row-Level Security
 ALTER TABLE user_sync_data ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "users_own_sync_data" ON user_sync_data;
 CREATE POLICY "users_own_sync_data" ON user_sync_data
     FOR ALL
     USING (tenant_id = auth.uid()::TEXT)

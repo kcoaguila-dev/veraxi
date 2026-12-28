@@ -1,3 +1,8 @@
+-- Note: Because ADD CONSTRAINT ... NOT VALID and VALIDATE CONSTRAINT run
+-- inside the same DO $$ transaction block below, PostgreSQL still holds the
+-- ACCESS EXCLUSIVE lock until the block commits. Future migrations must split
+-- NOT VALID and VALIDATE into separate migrations (see migrations/README.md).
+--
 -- Migration: 010_rls_hardening.sql
 -- Hardens Supabase PostgREST access controls across backend-managed tables:
 --   1. Revokes direct anon/authenticated privileges on tables exclusively

@@ -42,6 +42,7 @@ CREATE INDEX IF NOT EXISTS tenant_sandbox_configs_tenant_idx
 -- The service-role key (used by the backend) bypasses RLS entirely.
 ALTER TABLE tenant_sandbox_configs ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "users_own_sandbox_configs" ON tenant_sandbox_configs;
 CREATE POLICY "users_own_sandbox_configs" ON tenant_sandbox_configs
     FOR ALL
     USING (tenant_id = auth.uid()::TEXT)
@@ -65,6 +66,7 @@ CREATE INDEX IF NOT EXISTS sandbox_sessions_tenant_idx
 
 ALTER TABLE sandbox_sessions ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "users_own_sandbox_sessions" ON sandbox_sessions;
 CREATE POLICY "users_own_sandbox_sessions" ON sandbox_sessions
     FOR ALL
     USING (tenant_id = auth.uid()::TEXT)

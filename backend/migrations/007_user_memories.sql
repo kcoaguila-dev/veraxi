@@ -29,6 +29,7 @@ CREATE INDEX IF NOT EXISTS user_memories_tenant_user_idx
 -- The service-role key (used by the backend) bypasses RLS entirely.
 ALTER TABLE user_memories ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "users_own_memories" ON user_memories;
 CREATE POLICY "users_own_memories" ON user_memories
     FOR ALL
     USING (user_id = auth.uid()::TEXT)
