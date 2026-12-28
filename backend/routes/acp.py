@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.acp.broker import get_acp_broker
@@ -15,8 +15,15 @@ class AcpPermissionRequest(BaseModel):
     outcome: Literal["allow_once", "allow_session", "deny"] = "deny"
 
 
-def register_acp_routes(app_router, get_tenant_id, _get_supabase=None, config=None):
+def register_acp_routes(
+    app_router, get_tenant_id, _get_supabase=None, config=None, limiter=None
+):
     """Register ACP runtime control routes with injected auth dependencies."""
+    limit_dec = (
+        limiter.limit(getattr(config, "rate_limit_chat", "60/minute"))
+        if limiter is not None
+        else (lambda fn: fn)
+    )
 
     @app_router.get("/api/acp/status")
     async def acp_status(tenant_id: str = Depends(get_tenant_id)):
@@ -24,7 +31,9 @@ def register_acp_routes(app_router, get_tenant_id, _get_supabase=None, config=No
         return get_acp_broker().get_status(tenant_id)
 
     @app_router.post("/api/acp/sessions/{session_id}/permission")
+    @limit_dec
     async def acp_resolve_permission(
+        request: Request,
         session_id: str,
         payload: AcpPermissionRequest,
         tenant_id: str = Depends(get_tenant_id),
@@ -44,7 +53,9 @@ def register_acp_routes(app_router, get_tenant_id, _get_supabase=None, config=No
         return {"resolved": True, "outcome": payload.outcome}
 
     @app_router.post("/api/acp/sessions/{session_id}/cancel")
+    @limit_dec
     async def acp_cancel_turn(
+        request: Request,
         session_id: str,
         tenant_id: str = Depends(get_tenant_id),
     ):
@@ -56,7 +67,9 @@ def register_acp_routes(app_router, get_tenant_id, _get_supabase=None, config=No
         return {"cancelled": cancelled}
 
     @app_router.delete("/api/acp/sessions/{session_id}")
+    @limit_dec
     async def acp_close_session(
+        request: Request,
         session_id: str,
         tenant_id: str = Depends(get_tenant_id),
     ):

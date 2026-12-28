@@ -204,7 +204,9 @@ def _resolve_pdf_printed_page(pdf_path: str, canvas_page: int) -> str | None:
     return None
 
 
-def _format_mcp_proof_card(query: str, hits: list) -> str:
+def _format_mcp_proof_card(
+    query: str, hits: list, *, tenant_id: str | None = None
+) -> str:
     from urllib.parse import quote as url_quote
 
     from backend.config import get_config
@@ -249,7 +251,13 @@ def _format_mcp_proof_card(query: str, hits: list) -> str:
         action_str = "N/A"
         if pdf_path and page_num is not None:
             url_path = url_quote(os.path.basename(pdf_path))
-            action_str = f"[{btn_label}]({base_api}/documents/raw?path={url_path}#page={page_num})"
+            token_qs = ""
+            if tenant_id:
+                from backend.security.scoped_tokens import mint_document_citation_token
+
+                doc_tok = mint_document_citation_token(tenant_id, pdf_path)
+                token_qs = f"&doc_token={url_quote(doc_tok)}"
+            action_str = f"[{btn_label}]({base_api}/documents/raw?path={url_path}{token_qs}#page={page_num})"
 
         chunk_text = payload.get("text", "")
         quote = (
@@ -310,7 +318,9 @@ def _handle_search_vectors(args: dict, tenant_id: str) -> list[TextContent]:
         source_scope=_source_scope_from_args(args),
     )
     dict_results = _serialize_hits_for_mcp(results)
-    proof_card = _format_mcp_proof_card(args["query_text"], results)
+    proof_card = _format_mcp_proof_card(
+        args["query_text"], results, tenant_id=tenant_id
+    )
     output_text = (
         f"{proof_card}\n<details>\n<summary><b>🔍 Raw Retrieval Data ({len(dict_results)} hits)</b></summary>\n\n"
         f"```json\n{json.dumps(dict_results, indent=2)}\n```\n</details>"
@@ -334,7 +344,9 @@ def _handle_query_graph(args: dict, tenant_id: str) -> list[TextContent]:
                 text=f"No graph relationships found for entity '{args['entity_name']}'.",
             )
         ]
-    proof_card = _format_mcp_proof_card(args["entity_name"], results)
+    proof_card = _format_mcp_proof_card(
+        args["entity_name"], results, tenant_id=tenant_id
+    )
     output_text = (
         f"{proof_card}\n<details>\n<summary><b>🔍 Raw Graph Traversal Data ({len(dict_results)} hits)</b></summary>\n\n"
         f"```json\n{json.dumps(dict_results, indent=2)}\n```\n</details>"
@@ -385,7 +397,9 @@ def _handle_merge_rank(args: dict, tenant_id: str) -> list[TextContent]:
         query_graph_fn=query_graph,
     )
     dict_results = _serialize_hits_for_mcp(results)
-    proof_card = _format_mcp_proof_card(args["query_text"], results)
+    proof_card = _format_mcp_proof_card(
+        args["query_text"], results, tenant_id=tenant_id
+    )
     output_text = (
         f"{proof_card}\n<details>\n<summary><b>🔍 Raw Retrieval Data ({len(dict_results)} hits)</b></summary>\n\n"
         f"```json\n{json.dumps(dict_results, indent=2)}\n```\n</details>"
