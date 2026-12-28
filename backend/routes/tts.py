@@ -118,7 +118,7 @@ class FishAudioRequest(BaseModel):
     model: str | None = None
 
 
-def register_tts_routes(
+def _register_tts_voice_routes(
     app_router, get_tenant_id, verify_infrastructure_access, limiter, config
 ):
     """Register all TTS routes with injected auth dependencies."""
@@ -206,6 +206,10 @@ def register_tts_routes(
 
         return await fish_audio_catalog.get_catalog(force_refresh=refresh)
 
+
+def _register_tts_fish_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
     @app_router.post("/api/chat/audio/fish")
     async def chat_audio_fish(
         request: FishAudioRequest,
@@ -318,6 +322,10 @@ def register_tts_routes(
                 status_code=500, detail=f"Failed to synthesize Fish audio: {e!s}"
             )
 
+
+def _register_tts_local_audio_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
     @app_router.get("/api/chat/audio/{message_id}")
     async def get_audio(
         message_id: str,
@@ -355,6 +363,10 @@ def register_tts_routes(
 
         raise HTTPException(status_code=404, detail="Audio not found")
 
+
+def _register_tts_chat_audio_route(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
     @app_router.post("/api/chat/audio")
     async def chat_audio(
         request: AudioRequest,
@@ -430,3 +442,21 @@ def register_tts_routes(
             )
         finally:
             await client.close()
+
+
+def register_tts_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
+    """Register all TTS and voice routes with injected auth dependencies."""
+    _register_tts_voice_routes(
+        app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+    )
+    _register_tts_fish_routes(
+        app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+    )
+    _register_tts_local_audio_routes(
+        app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+    )
+    _register_tts_chat_audio_route(
+        app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+    )
