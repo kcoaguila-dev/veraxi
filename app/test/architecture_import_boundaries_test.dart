@@ -45,4 +45,19 @@ void main() {
     }
     expect(violations, isEmpty, reason: violations.join('\n'));
   });
+
+  test('no hand-written dart file under lib/ exceeds 1000 LOC', () {
+    final libDir = Directory('lib');
+    final violations = <String>[];
+    for (final entity in libDir.listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      if (entity.path.endsWith('.g.dart')) continue;
+      final lineCount = entity.readAsLinesSync().length;
+      if (lineCount > 1000) {
+        final normalized = entity.path.replaceAll('\\', '/');
+        violations.add('$normalized: $lineCount LOC');
+      }
+    }
+    expect(violations, isEmpty, reason: violations.join('\n'));
+  });
 }
