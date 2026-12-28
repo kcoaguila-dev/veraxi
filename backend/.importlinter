@@ -66,3 +66,27 @@ source_modules=
     backend.services
 forbidden_modules=
     backend.api_gateway
+
+[importlinter:contract:9]
+name=routes must not import api_gateway
+type=forbidden
+source_modules=
+    backend.routes
+forbidden_modules=
+    backend.api_gateway
+
+[importlinter:contract:10]
+name=mcp_server must not import routes
+type=forbidden
+source_modules=
+    backend.mcp_server
+forbidden_modules=
+    backend.routes
+
+[importlinter:contract:11]
+name=mcp_server must not import cli
+type=forbidden
+source_modules=
+    backend.mcp_server
+forbidden_modules=
+    backend.cli

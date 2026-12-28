@@ -52,8 +52,8 @@ def mcp_web_search(
         query: The search string.
         language: ISO 639-1 language code (e.g. 'en-US', 'es', 'ja') to filter
             results. You MUST detect the language of the user's query and provide
-            the specific code to avoid IP-based geolocation issues (the server
-            is in Osaka — do not use 'auto' or 'all').
+            the specific code to avoid IP-based geolocation issues (do not use
+            'auto' or 'all').
     Returns:
         List of dicts with 'title', 'url', and 'content'.
     """
