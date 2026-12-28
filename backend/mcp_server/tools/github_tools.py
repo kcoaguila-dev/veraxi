@@ -168,9 +168,9 @@ def tool_schemas() -> list[dict]:
 
 def _default_supabase():
     try:
-        from backend.api_gateway import _get_supabase
+        from backend.storage.runtime_clients import get_supabase_client
 
-        return _get_supabase()
+        return get_supabase_client()
     except Exception as e:
         sentry_sdk.capture_exception(e)
         return None

@@ -289,9 +289,9 @@ def _default_neo4j_client():
 
 def _default_supabase():
     try:
-        from backend.api_gateway import _get_supabase
+        from backend.storage.runtime_clients import get_supabase_client
 
-        return _get_supabase()
+        return get_supabase_client()
     except Exception as exc:
         sentry_sdk.capture_exception(exc)
         return None
@@ -299,9 +299,9 @@ def _default_supabase():
 
 def _default_redis():
     try:
-        from backend.api_gateway import app
+        from backend.storage.runtime_clients import get_runtime_redis
 
-        return getattr(getattr(app, "state", None), "redis", None)
+        return get_runtime_redis()
     except Exception:
         return None
 

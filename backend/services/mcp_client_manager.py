@@ -103,11 +103,11 @@ def sanitize_tool_name(slug: str, tool_name: str) -> str:
 
 
 def _default_supabase():
-    """Lazy gateway Supabase accessor (module-level import would cycle)."""
+    """Lazy Supabase accessor."""
     try:
-        from backend.api_gateway import _get_supabase
+        from backend.storage.runtime_clients import get_supabase_client
 
-        return _get_supabase()
+        return get_supabase_client()
     except Exception as e:
         sentry_sdk.capture_exception(e)
         return None

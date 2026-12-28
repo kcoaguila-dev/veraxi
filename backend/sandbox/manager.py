@@ -289,23 +289,23 @@ _default_manager: SandboxManager | None = None
 
 
 def get_default_manager() -> SandboxManager:
-    """Process-wide manager, lazily bound to the gateway Supabase client."""
+    """Process-wide manager, lazily bound to the runtime Supabase client."""
     global _default_manager
     if _default_manager is None:
         supabase = None
         try:
-            from backend.api_gateway import _get_supabase
+            from backend.storage.runtime_clients import get_supabase_client
 
-            supabase = _get_supabase()
+            supabase = get_supabase_client()
         except Exception as e:
             sentry_sdk.capture_exception(e)
             logger.debug("Default sandbox manager without Supabase: %s", e)
         _default_manager = SandboxManager(supabase=supabase)
     else:
         try:
-            from backend.api_gateway import _get_supabase
+            from backend.storage.runtime_clients import get_supabase_client
 
-            _default_manager.set_supabase(_get_supabase())
+            _default_manager.set_supabase(get_supabase_client())
         except Exception as e:
             logger.debug("Sandbox manager Supabase refresh skipped: %s", e)
     return _default_manager
