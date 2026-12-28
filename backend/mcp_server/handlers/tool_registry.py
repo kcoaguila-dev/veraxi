@@ -730,7 +730,9 @@ def _handle_fact_check(args: dict, tenant_id: str) -> list[TextContent]:
         cli_check_mod = sys.modules.get("backend.cli.check")
         run_check = getattr(cli_check_mod, "run_check", None) if cli_check_mod else None
 
-        if isinstance(run_check, Mock) or hasattr(run_check, "mock_calls"):
+        if callable(run_check) and (
+            isinstance(run_check, Mock) or hasattr(run_check, "mock_calls")
+        ):
             buf = io.StringIO()
             try:
                 with redirect_stdout(buf), redirect_stderr(buf):
