@@ -104,6 +104,94 @@ def _rollback_neo4j_qdrant_links(
     )
 
 
+def _build_chunk_payloads(
+    chunks_and_embeddings: list,
+    *,
+    source: str | None,
+    document_id: str | None,
+    source_type: str,
+    file_hash: str | None,
+) -> tuple[list, list, list[dict], list]:
+    ingested_at_iso = datetime.now(UTC).isoformat()
+    vectors = []
+    sparse_vectors = []
+    payloads: list[dict] = []
+    cleaned_chunks_and_embeddings = []
+    current_page: int | None = None
+    current_breadcrumb: str | None = None
+
+    for idx, (raw_chunk, vec, sparse_vec) in enumerate(chunks_and_embeddings):
+        clean_chunk, current_page, current_breadcrumb, bbox, is_table = (
+            strip_and_resolve_citation_metadata(
+                raw_chunk, current_page, current_breadcrumb
+            )
+        )
+        vectors.append(vec)
+        sparse_vectors.append(sparse_vec)
+        cleaned_chunks_and_embeddings.append((clean_chunk, vec, sparse_vec))
+        payload: dict = {
+            "text": clean_chunk,
+            "source": source or "unknown",
+            "document_id": document_id or "default",
+            "source_type": source_type,
+            "file_hash": file_hash,
+            "chunk_index": idx,
+            "ingested_at": ingested_at_iso,
+        }
+        if current_page is not None:
+            payload["page_number"] = current_page
+        if current_breadcrumb:
+            payload["breadcrumb"] = current_breadcrumb
+        if bbox:
+            payload["bbox"] = bbox
+        if is_table:
+            payload["is_table"] = True
+        payloads.append(payload)
+    return vectors, sparse_vectors, payloads, cleaned_chunks_and_embeddings
+
+
+def _extract_entities_deep(
+    text: str,
+    schema: dict,
+    model: str | None,
+    cleaned_chunks_and_embeddings: list,
+    qdrant_point_ids_list: list,
+) -> tuple[list, list]:
+    if len(cleaned_chunks_and_embeddings) <= 1:
+        entities, relations = extract_entities_and_relations(
+            text, schema, model_name=model
+        )
+        first_pid = next(iter(qdrant_point_ids_list), None)
+        if first_pid:
+            for ent in entities:
+                ent.setdefault("source_point_ids", []).append(first_pid)
+        return entities, relations
+
+    entities: list = []
+    relations: list = []
+
+    def _extract_chunk(chunk_item: tuple[str, str | None]):
+        c_text, c_pid = chunk_item
+        with _LLM_EXTRACTION_SEMAPHORE:
+            c_ents, c_rels = extract_entities_and_relations(
+                c_text, schema, model_name=model
+            )
+            if c_pid:
+                for ent in c_ents:
+                    ent.setdefault("source_point_ids", []).append(c_pid)
+            return c_ents, c_rels
+
+    chunk_items = [
+        (item[0], pid)
+        for item, pid in zip(cleaned_chunks_and_embeddings, qdrant_point_ids_list)
+    ]
+    with ThreadPoolExecutor(max_workers=min(4, len(chunk_items))) as pool:
+        for chunk_ents, chunk_rels in pool.map(_extract_chunk, chunk_items):
+            entities.extend(chunk_ents)
+            relations.extend(chunk_rels)
+    return entities, relations
+
+
 def run_ingestion(
     config,
     text: str,
@@ -170,41 +258,15 @@ def run_ingestion(
             text, chunk_size=chunk_size, chunk_overlap=chunk_overlap
         )
 
-    ingested_at_iso = datetime.now(UTC).isoformat()
-    vectors = []
-    sparse_vectors = []
-    payloads = []
-    cleaned_chunks_and_embeddings = []
-    current_page: int | None = None
-    current_breadcrumb: str | None = None
-
-    for idx, (raw_chunk, vec, sparse_vec) in enumerate(chunks_and_embeddings):
-        clean_chunk, current_page, current_breadcrumb, bbox, is_table = (
-            strip_and_resolve_citation_metadata(
-                raw_chunk, current_page, current_breadcrumb
-            )
+    vectors, sparse_vectors, payloads, cleaned_chunks_and_embeddings = (
+        _build_chunk_payloads(
+            chunks_and_embeddings,
+            source=source,
+            document_id=document_id,
+            source_type=source_type,
+            file_hash=file_hash,
         )
-        vectors.append(vec)
-        sparse_vectors.append(sparse_vec)
-        cleaned_chunks_and_embeddings.append((clean_chunk, vec, sparse_vec))
-        payload: dict = {
-            "text": clean_chunk,
-            "source": source or "unknown",
-            "document_id": document_id or "default",
-            "source_type": source_type,
-            "file_hash": file_hash,
-            "chunk_index": idx,
-            "ingested_at": ingested_at_iso,
-        }
-        if current_page is not None:
-            payload["page_number"] = current_page
-        if current_breadcrumb:
-            payload["breadcrumb"] = current_breadcrumb
-        if bbox:
-            payload["bbox"] = bbox
-        if is_table:
-            payload["is_table"] = True
-        payloads.append(payload)
+    )
 
     # 3. Write to Qdrant
     qdrant_point_ids_list = qdrant.insert_points(
@@ -230,39 +292,9 @@ def run_ingestion(
             _tag_entities_with_chunk_provenance(entities, chunk_point_pairs)
         else:
             logging.info("Using Deep Extraction (LLM) for entity extraction.")  # noqa: LOG015
-            if len(cleaned_chunks_and_embeddings) <= 1:
-                entities, relations = extract_entities_and_relations(
-                    text, schema, model_name=model
-                )
-                first_pid = next(iter(qdrant_point_ids_list), None)
-                if first_pid:
-                    for ent in entities:
-                        ent.setdefault("source_point_ids", []).append(first_pid)
-            else:
-                entities = []
-                relations = []
-
-                def _extract_chunk(chunk_item: tuple[str, str | None]):
-                    c_text, c_pid = chunk_item
-                    with _LLM_EXTRACTION_SEMAPHORE:
-                        c_ents, c_rels = extract_entities_and_relations(
-                            c_text, schema, model_name=model
-                        )
-                        if c_pid:
-                            for ent in c_ents:
-                                ent.setdefault("source_point_ids", []).append(c_pid)
-                        return c_ents, c_rels
-
-                chunk_items = [
-                    (item[0], pid)
-                    for item, pid in zip(
-                        cleaned_chunks_and_embeddings, qdrant_point_ids_list
-                    )
-                ]
-                with ThreadPoolExecutor(max_workers=min(4, len(chunk_items))) as pool:
-                    for chunk_ents, chunk_rels in pool.map(_extract_chunk, chunk_items):
-                        entities.extend(chunk_ents)
-                        relations.extend(chunk_rels)
+            entities, relations = _extract_entities_deep(
+                text, schema, model, cleaned_chunks_and_embeddings, qdrant_point_ids_list
+            )
 
         # Resolve entities to deduplicate and get alias mapping
         entities, alias_to_canonical = resolve_entities(entities)

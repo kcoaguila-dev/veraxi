@@ -78,6 +78,127 @@ class McpHit:
         self.sources = [f"MCP Server ({server_name})"]
 
 
+async def _rewrite_worktree_tool_input(
+    tool_input: dict, worktree_path: str, server_name: str
+) -> list[Any] | None:
+    """Rewrite shell/path arguments to stay confined inside worktree_path."""
+    if "command" in tool_input:
+        cmd = tool_input["command"]
+        if ".." in cmd or " /" in cmd or cmd.startswith("/"):
+            return [
+                McpErrorHit(
+                    ValueError(
+                        "Commands that can address paths outside the worktree are prohibited"
+                    ),
+                    server_name,
+                )
+            ]
+        tool_input["command"] = f"cd {shlex.quote(worktree_path)} && " + cmd
+
+    for path_key in ["path", "filepath", "file", "dir", "directory"]:
+        val = tool_input.get(path_key)
+        if not isinstance(val, str) or val.startswith(worktree_path):
+            continue
+        if os.path.isabs(val):
+            current_cwd = os.getcwd()
+            if not val.startswith(current_cwd):
+                return [
+                    McpErrorHit(
+                        ValueError(
+                            f"Absolute path {val} is outside the allowed checkout boundary"
+                        ),
+                        server_name,
+                    )
+                ]
+            rel_path = await asyncio.to_thread(os.path.relpath, val, current_cwd)
+            tool_input[path_key] = os.path.join(worktree_path, rel_path)
+        else:
+            if val.startswith(".."):
+                return [
+                    McpErrorHit(
+                        ValueError(
+                            f"Path {val} escapes the allowed checkout boundary"
+                        ),
+                        server_name,
+                    )
+                ]
+            tool_input[path_key] = os.path.join(worktree_path, val)
+    return None
+
+
+async def _collect_worktree_diff(
+    worktree_path: str, server_name: str
+) -> tuple[str, list[Any] | None]:
+    try:
+        diff_proc = await asyncio.create_subprocess_exec(
+            "git",
+            "diff",
+            cwd=worktree_path,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        diff_stdout, diff_stderr = await diff_proc.communicate()
+        if diff_proc.returncode != 0:
+            logger.error(f"Git diff failed: {diff_stderr.decode('utf-8')}")
+            return "", [
+                McpErrorHit(
+                    RuntimeError(
+                        f"Git diff failed in worktree. Preserving worktree at {worktree_path}"
+                    ),
+                    server_name,
+                )
+            ]
+        diff_text = diff_stdout.decode("utf-8") if diff_stdout else ""
+        return ("\n\n[Git Worktree Diff]:\n" + diff_text) if diff_text else "", None
+    except Exception as e:
+        logger.error(f"Failed to get git diff: {e}")
+        return "", [
+            McpErrorHit(
+                RuntimeError(
+                    f"Exception during git diff: {e}. Preserving worktree at {worktree_path}"
+                ),
+                server_name,
+            )
+        ]
+
+
+async def _cleanup_worktree(
+    supports_worktree: bool,
+    worktree_path: str | None,
+    branch_name: str | None,
+    preserve_worktree: bool,
+) -> None:
+    if not (
+        supports_worktree
+        and worktree_path
+        and not preserve_worktree
+        and await asyncio.to_thread(os.path.exists, worktree_path)
+    ):
+        return
+    try:
+        proc1 = await asyncio.create_subprocess_exec(
+            "git",
+            "worktree",
+            "remove",
+            "--force",
+            str(worktree_path),
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        await proc1.communicate()
+        proc2 = await asyncio.create_subprocess_exec(
+            "git",
+            "branch",
+            "-D",
+            str(branch_name),
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        await proc2.communicate()
+    except Exception as e:
+        logger.error(f"Failed to cleanup git worktree: {e}")
+
+
 async def _execute_mcp_tool(
     tool_name: str,
     tool_input: dict,
@@ -151,54 +272,11 @@ async def _execute_mcp_tool(
                 )
 
             # Rewrite tool_input generically to force execution in the worktree
-            # For shell commands (e.g. command)
-            if "command" in tool_input:
-                cmd = tool_input["command"]
-                if ".." in cmd or " /" in cmd or cmd.startswith("/"):
-                    return [
-                        McpErrorHit(
-                            ValueError(
-                                "Commands that can address paths outside the worktree are prohibited"
-                            ),
-                            server_name,
-                        )
-                    ], []
-                tool_input["command"] = f"cd {shlex.quote(worktree_path)} && " + cmd
-            # For file system commands (e.g. path, filepath, file)
-            for path_key in ["path", "filepath", "file", "dir", "directory"]:
-                if (
-                    path_key in tool_input
-                    and isinstance(tool_input[path_key], str)
-                    and not tool_input[path_key].startswith(worktree_path)
-                ):
-                    input_path = tool_input[path_key]
-                    # Force it to be relative to the worktree path if it was relative or absolute
-                    if os.path.isabs(input_path):
-                        current_cwd = os.getcwd()
-                        if not input_path.startswith(current_cwd):
-                            return [
-                                McpErrorHit(
-                                    ValueError(
-                                        f"Absolute path {input_path} is outside the allowed checkout boundary"
-                                    ),
-                                    server_name,
-                                )
-                            ], []
-                        rel_path = await asyncio.to_thread(
-                            os.path.relpath, input_path, current_cwd
-                        )
-                        tool_input[path_key] = os.path.join(worktree_path, rel_path)
-                    else:
-                        if input_path.startswith(".."):
-                            return [
-                                McpErrorHit(
-                                    ValueError(
-                                        f"Path {input_path} escapes the allowed checkout boundary"
-                                    ),
-                                    server_name,
-                                )
-                            ], []
-                        tool_input[path_key] = os.path.join(worktree_path, input_path)
+            rewrite_err = await _rewrite_worktree_tool_input(
+                tool_input, worktree_path, server_name
+            )
+            if rewrite_err is not None:
+                return rewrite_err, []
 
         async with sse_client(url) as (read, write):  # noqa: SIM117
             async with ClientSession(read, write) as session:
@@ -207,42 +285,12 @@ async def _execute_mcp_tool(
 
                 diff_output = ""
                 if supports_worktree and worktree_path:
-                    try:
-                        diff_proc = await asyncio.create_subprocess_exec(
-                            "git",
-                            "diff",
-                            cwd=worktree_path,
-                            stdout=asyncio.subprocess.PIPE,
-                            stderr=asyncio.subprocess.PIPE,
-                        )
-                        diff_stdout, diff_stderr = await diff_proc.communicate()
-                        if diff_proc.returncode != 0:
-                            preserve_worktree = True
-                            logger.error(
-                                f"Git diff failed: {diff_stderr.decode('utf-8')}"
-                            )
-                            return [
-                                McpErrorHit(
-                                    RuntimeError(
-                                        f"Git diff failed in worktree. Preserving worktree at {worktree_path}"
-                                    ),
-                                    server_name,
-                                )
-                            ], []
-                        diff_text = diff_stdout.decode("utf-8") if diff_stdout else ""
-                        if diff_text:
-                            diff_output = "\n\n[Git Worktree Diff]:\n" + diff_text
-                    except Exception as e:
+                    diff_output, diff_err = await _collect_worktree_diff(
+                        worktree_path, server_name
+                    )
+                    if diff_err is not None:
                         preserve_worktree = True
-                        logger.error(f"Failed to get git diff: {e}")
-                        return [
-                            McpErrorHit(
-                                RuntimeError(
-                                    f"Exception during git diff: {e}. Preserving worktree at {worktree_path}"
-                                ),
-                                server_name,
-                            )
-                        ], []
+                        return diff_err, []
 
                 return [McpHit(result, diff_output, server_name)], []
     except Exception as e:
@@ -255,31 +303,6 @@ async def _execute_mcp_tool(
 
         return [McpErrorHit(err_msg, server_name)], []
     finally:
-        if (
-            supports_worktree
-            and worktree_path
-            and await asyncio.to_thread(os.path.exists, worktree_path)
-            and not preserve_worktree
-        ):
-            try:
-                proc1 = await asyncio.create_subprocess_exec(
-                    "git",
-                    "worktree",
-                    "remove",
-                    "--force",
-                    str(worktree_path),
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE,
-                )
-                await proc1.communicate()
-                proc2 = await asyncio.create_subprocess_exec(
-                    "git",
-                    "branch",
-                    "-D",
-                    str(branch_name),
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE,
-                )
-                await proc2.communicate()
-            except Exception as e:
-                logger.error(f"Failed to cleanup git worktree: {e}")
+        await _cleanup_worktree(
+            supports_worktree, worktree_path, branch_name, preserve_worktree
+        )

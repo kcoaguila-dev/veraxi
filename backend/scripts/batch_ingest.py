@@ -126,6 +126,46 @@ def _extract_docling_visual_summaries(
     return visual_summaries
 
 
+def _resolve_batch_tenant_id(args: argparse.Namespace, config: Any) -> str:
+    if not config.auth_enabled:
+        tenant_id = args.tenant if args.tenant else "default"
+        logger.info(f"Self-hosted mode detected. Using tenant: {tenant_id}")
+        return tenant_id
+    admin_ids = config.admin_tenant_ids
+    if not admin_ids:
+        logger.error(
+            "Auth is enabled but no ADMIN_TENANT_IDS are set in the environment."
+        )
+        sys.exit(1)
+    if not args.tenant:
+        logger.info(
+            f"No tenant ID provided. Auto-selecting Admin Tenant ID: {admin_ids[0]}"
+        )
+        return admin_ids[0]
+    if args.tenant not in admin_ids:
+        logger.error(
+            f"Security Alert: Tenant {args.tenant} is NOT in the ADMIN_TENANT_IDS allowlist."
+        )
+        logger.error(
+            "Batch ingestion is restricted to administrators only to prevent resource exhaustion."
+        )
+        sys.exit(1)
+    return args.tenant
+
+
+def _detect_is_pdf(file_path: str) -> bool:
+    if os.path.splitext(file_path)[1].lower() == ".pdf":
+        return True
+    if not os.path.exists(file_path):
+        return False
+    try:
+        with open(file_path, "rb") as f:
+            return f.read(5).startswith(b"%PDF-")
+    except OSError as err:
+        logger.debug("Could not inspect file header for %s: %s", file_path, err)
+        return False
+
+
 def extract_text(
     file_path: str,
     parser: str = "docling",
@@ -133,18 +173,8 @@ def extract_text(
     vision_captioner: VisionCaptioner | None = None,
 ) -> str:
     """Extracts text from PDF, MD, or TXT files, with optional adaptive vision."""
-    ext = os.path.splitext(file_path)[1].lower()
-
     # Detect if file is a PDF (by extension or magic bytes %PDF-)
-    is_pdf = ext == ".pdf"
-    if not is_pdf and os.path.exists(file_path):
-        try:
-            with open(file_path, "rb") as f:
-                header = f.read(5)
-                if header.startswith(b"%PDF-"):
-                    is_pdf = True
-        except OSError as err:
-            logger.debug("Could not inspect file header for %s: %s", file_path, err)
+    is_pdf = _detect_is_pdf(file_path)
 
     if is_pdf:
         # If explicitly set to pypdf parser, extract text via fast pypdf stream
@@ -349,33 +379,7 @@ def main():
     config = get_config()
 
     # Admin Security Verification
-    if config.auth_enabled:
-        admin_ids = config.admin_tenant_ids
-        if not admin_ids:
-            logger.error(
-                "Auth is enabled but no ADMIN_TENANT_IDS are set in the environment."
-            )
-            sys.exit(1)
-
-        if not args.tenant:
-            logger.info(
-                f"No tenant ID provided. Auto-selecting Admin Tenant ID: {admin_ids[0]}"
-            )
-            tenant_id = admin_ids[0]
-        else:
-            if args.tenant not in admin_ids:
-                logger.error(
-                    f"Security Alert: Tenant {args.tenant} is NOT in the ADMIN_TENANT_IDS allowlist."
-                )
-                logger.error(
-                    "Batch ingestion is restricted to administrators only to prevent resource exhaustion."
-                )
-                sys.exit(1)
-            tenant_id = args.tenant
-    else:
-        # Self-Hosted Mode
-        tenant_id = args.tenant if args.tenant else "default"
-        logger.info(f"Self-hosted mode detected. Using tenant: {tenant_id}")
+    tenant_id = _resolve_batch_tenant_id(args, config)
 
     if not os.path.isdir(args.dir):
         logger.error(f"Directory not found: {args.dir}")
