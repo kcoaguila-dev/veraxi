@@ -139,10 +139,6 @@ max-complexity = 15
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ASYNC", "C901"]
-# Non-growing C901 legacy baseline (ratchet down over time; zero new >15 functions allowed):
-"routes/chat.py" = ["C901"]
-"routes/github_app.py" = ["C901"]
-"routes/sandboxes.py" = ["C901"]
 
 
 [tool.uv.sources]

@@ -396,21 +396,10 @@ async def _handle_push_event(
     )
 
 
-def register_github_app_routes(
-    app_router,
-    get_tenant_id,
-    _get_supabase=None,
-    config=None,
-    verify_infrastructure_access=None,
-    limiter=None,
+def _register_github_app_install_routes(
+    app_router, get_tenant_id, _get_supabase, config
 ):
-    """Register GitHub App OAuth, repo picker, indexing, and webhook routes."""
-    infra_dep = verify_infrastructure_access or get_tenant_id
-    ingest_limit = (
-        limiter.limit(getattr(config, "rate_limit_ingest", "20/minute"))
-        if limiter is not None
-        else (lambda fn: fn)
-    )
+    """Register GitHub App status and install-start endpoints."""
 
     @app_router.get("/api/v1/github-app/status")
     async def github_app_status(tenant_id: str = Depends(get_tenant_id)):
@@ -442,6 +431,9 @@ def register_github_app_routes(
         except gh_client.GitHubAppError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"authorization_url": url, "provider": "github_app"}
+
+def _register_github_app_callback_route(app_router, _get_supabase, config):
+    """Register GitHub App OAuth/install callback endpoint."""
 
     @app_router.get("/api/v1/github-app/callback")
     async def github_app_callback(
@@ -541,6 +533,11 @@ def register_github_app_routes(
             return _oauth_callback_html(app_base, "github_app", "error", "oauth_failed")
 
         return _oauth_callback_html(app_base, "github_app", "connected")
+
+def _register_github_app_repo_routes(
+    app_router, get_tenant_id, infra_dep, ingest_limit, _get_supabase, config
+):
+    """Register GitHub App repo listing and indexing trigger endpoints."""
 
     @app_router.get("/api/v1/github-app/repos")
     async def list_github_app_repos(
@@ -647,78 +644,84 @@ def register_github_app_routes(
             branch=branch,
         )
 
-    async def _read_job_snapshot(
-        redis_client: Any, job_id: str, tenant_id: str
-    ) -> dict[str, Any]:
-        owner_raw = await redis_client.get(f"ghapp:job:{job_id}")
-        owner = (
-            owner_raw.decode("utf-8")
-            if isinstance(owner_raw, bytes)
-            else str(owner_raw or "")
+async def _read_job_snapshot(
+    redis_client: Any, job_id: str, tenant_id: str
+) -> dict[str, Any]:
+    owner_raw = await redis_client.get(f"ghapp:job:{job_id}")
+    owner = (
+        owner_raw.decode("utf-8")
+        if isinstance(owner_raw, bytes)
+        else str(owner_raw or "")
+    )
+    if not owner or owner != tenant_id:
+        raise HTTPException(status_code=404, detail="Job not found")
+    try:
+        from arq.jobs import Job, JobResult
+
+        job = Job(job_id, redis=redis_client)
+        status = await job.status()
+        info = await job.info()
+    except Exception as exc:
+        sentry_sdk.capture_exception(exc)
+        raise HTTPException(status_code=404, detail="Job not found") from exc
+
+    progress = None
+    try:
+        repo_raw = await redis_client.get(f"ghapp:job_repo:{job_id}")
+        repo_name = (
+            repo_raw.decode("utf-8")
+            if isinstance(repo_raw, bytes)
+            else str(repo_raw or "")
         )
-        if not owner or owner != tenant_id:
-            raise HTTPException(status_code=404, detail="Job not found")
-        try:
-            from arq.jobs import Job, JobResult
-
-            job = Job(job_id, redis=redis_client)
-            status = await job.status()
-            info = await job.info()
-        except Exception as exc:
-            sentry_sdk.capture_exception(exc)
-            raise HTTPException(status_code=404, detail="Job not found") from exc
-
-        progress = None
-        try:
-            repo_raw = await redis_client.get(f"ghapp:job_repo:{job_id}")
-            repo_name = (
-                repo_raw.decode("utf-8")
-                if isinstance(repo_raw, bytes)
-                else str(repo_raw or "")
+        if repo_name:
+            prog_raw = await redis_client.get(
+                f"ghapp:progress:{tenant_id}:{repo_name}"
             )
-            if repo_name:
-                prog_raw = await redis_client.get(
-                    f"ghapp:progress:{tenant_id}:{repo_name}"
+            if prog_raw:
+                prog_str = (
+                    prog_raw.decode("utf-8")
+                    if isinstance(prog_raw, bytes)
+                    else str(prog_raw)
                 )
-                if prog_raw:
-                    prog_str = (
-                        prog_raw.decode("utf-8")
-                        if isinstance(prog_raw, bytes)
-                        else str(prog_raw)
-                    )
-                    progress = json.loads(prog_str)
-        except Exception:
-            progress = None
+                progress = json.loads(prog_str)
+    except Exception:
+        progress = None
 
-        if status.value == "complete" and info is not None:
-            if isinstance(info, JobResult):
-                job_success = info.success
-                job_result = info.result
-            else:
-                # Fallback for info objects that are not JobResult (plain
-                # JobDef or test doubles): read attributes defensively.
-                job_success = getattr(info, "success", True)
-                job_result = getattr(info, "result", None)
-            if not job_success:
-                return {
-                    "job_id": job_id,
-                    "status": "failed",
-                    "error": str(job_result)[:300],
-                    "progress": progress,
-                }
-            result = job_result if isinstance(job_result, dict) else None
+    if status.value == "complete" and info is not None:
+        if isinstance(info, JobResult):
+            job_success = info.success
+            job_result = info.result
+        else:
+            # Fallback for info objects that are not JobResult (plain
+            # JobDef or test doubles): read attributes defensively.
+            job_success = getattr(info, "success", True)
+            job_result = getattr(info, "result", None)
+        if not job_success:
             return {
                 "job_id": job_id,
-                "status": "complete",
-                "result": result,
+                "status": "failed",
+                "error": str(job_result)[:300],
                 "progress": progress,
             }
+        result = job_result if isinstance(job_result, dict) else None
         return {
             "job_id": job_id,
-            "status": status.value,
-            "result": None,
+            "status": "complete",
+            "result": result,
             "progress": progress,
         }
+    return {
+        "job_id": job_id,
+        "status": status.value,
+        "result": None,
+        "progress": progress,
+    }
+
+
+def _register_github_app_job_and_webhook_routes(
+    app_router, get_tenant_id, _get_supabase, config
+):
+    """Register GitHub App job status and SSE progress stream endpoints."""
 
     @app_router.get("/api/v1/github-app/jobs/{job_id}")
     async def get_github_app_job(
@@ -766,6 +769,11 @@ def register_github_app_routes(
                 "X-Accel-Buffering": "no",
             },
         )
+
+def _register_github_app_webhook_routes(
+    app_router, get_tenant_id, _get_supabase, config
+):
+    """Register GitHub App repo disconnect and webhook endpoints."""
 
     @app_router.delete("/api/v1/github-app/repos/{owner}/{repo}")
     async def disconnect_github_app_repo(
@@ -823,3 +831,34 @@ def register_github_app_routes(
             result = {"status": "ignored", "event": event}
 
         return JSONResponse(status_code=202, content=result)
+
+
+def register_github_app_routes(
+    app_router,
+    get_tenant_id,
+    _get_supabase=None,
+    config=None,
+    verify_infrastructure_access=None,
+    limiter=None,
+):
+    """Register GitHub App OAuth, repo picker, indexing, and webhook routes."""
+    infra_dep = verify_infrastructure_access or get_tenant_id
+    ingest_limit = (
+        limiter.limit(getattr(config, "rate_limit_ingest", "20/minute"))
+        if limiter is not None
+        else (lambda fn: fn)
+    )
+
+    _register_github_app_install_routes(
+        app_router, get_tenant_id, _get_supabase, config
+    )
+    _register_github_app_callback_route(app_router, _get_supabase, config)
+    _register_github_app_repo_routes(
+        app_router, get_tenant_id, infra_dep, ingest_limit, _get_supabase, config
+    )
+    _register_github_app_job_and_webhook_routes(
+        app_router, get_tenant_id, _get_supabase, config
+    )
+    _register_github_app_webhook_routes(
+        app_router, get_tenant_id, _get_supabase, config
+    )
