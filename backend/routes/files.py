@@ -167,6 +167,7 @@ def register_file_routes(
     async def view_raw_document(
         path: str,
         request: Request,
+        doc_token: str | None = None,
         tenant_id: str = Depends(get_tenant_id),
     ):
         """Streams an on-disk document for inline browser/webview viewing.
@@ -208,7 +209,20 @@ def register_file_routes(
                 )
             raise HTTPException(status_code=404, detail="Document not found")
 
-        if not await _is_raw_doc_authorized_for_tenant(
+        token_authorized = False
+        if doc_token:
+            from backend.security.scoped_tokens import (
+                ScopedTokenError,
+                verify_document_citation_token,
+            )
+
+            try:
+                verify_document_citation_token(doc_token, resolved_path)
+                token_authorized = True
+            except ScopedTokenError:
+                raise HTTPException(status_code=404, detail="Document not found")
+
+        if not token_authorized and not await _is_raw_doc_authorized_for_tenant(
             resolved_path, tenant_id, request, config, allowed_dirs=allowed_candidates
         ):
             raise HTTPException(status_code=404, detail="Document not found")

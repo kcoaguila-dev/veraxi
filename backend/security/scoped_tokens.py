@@ -23,7 +23,9 @@ import time
 logger = logging.getLogger(__name__)
 
 SCOPED_TOKEN_PREFIX = "vxs_"
+DOC_TOKEN_PREFIX = "vxd_"
 _KEY_DOMAIN = b"veraxi:mcp-scoped-token:v1:"
+_DOC_KEY_DOMAIN = b"veraxi:doc-citation-token:v1:"
 _PRODUCTION_ENVS = frozenset({"production", "prod"})
 
 _lock = threading.Lock()
@@ -169,3 +171,71 @@ def verify_mcp_scoped_token(token: str) -> str:
     if not tenant_id or not isinstance(tenant_id, str):
         raise ScopedTokenError("Scoped token missing subject.")
     return tenant_id
+
+
+def _derive_doc_signing_key() -> bytes:
+    """Derive a domain-separated 32-byte HMAC key strictly for document citation tokens."""
+    base_key = _derive_signing_key()
+    return hashlib.sha256(_DOC_KEY_DOMAIN + base_key).digest()
+
+
+def _canonical_path_hash(resolved_path: str) -> str:
+    return hashlib.sha256(os.path.realpath(resolved_path).encode("utf-8")).hexdigest()
+
+
+def mint_document_citation_token(
+    tenant_id: str,
+    resolved_path: str,
+    *,
+    ttl_sec: int = 900,
+) -> str:
+    """Mint a short-lived HMAC-signed token bound to one tenant and one canonical file path."""
+    if not tenant_id or not resolved_path:
+        raise ScopedTokenError("tenant_id and resolved_path are required.")
+    now = time.time()
+    payload = {
+        "sub": tenant_id,
+        "scope": "doc_raw",
+        "path_sha256": _canonical_path_hash(resolved_path),
+        "iat": int(now),
+        "exp": now + ttl_sec,
+    }
+    payload_b64 = _b64url_encode(
+        json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    )
+    sig = hmac.new(
+        _derive_doc_signing_key(), payload_b64.encode("ascii"), hashlib.sha256
+    ).digest()
+    return f"{DOC_TOKEN_PREFIX}{payload_b64}.{_b64url_encode(sig)}"
+
+
+def verify_document_citation_token(token: str, resolved_path: str) -> str:
+    """Verify a ``vxd_`` citation token against ``resolved_path`` and return ``tenant_id``."""
+    if not token or not token.startswith(DOC_TOKEN_PREFIX):
+        raise ScopedTokenError("Invalid document citation token prefix.")
+    body = token[len(DOC_TOKEN_PREFIX) :]
+    if "." not in body:
+        raise ScopedTokenError("Malformed document citation token.")
+    payload_b64, sig_b64 = body.split(".", 1)
+    expected_sig = _b64url_encode(
+        hmac.new(
+            _derive_doc_signing_key(), payload_b64.encode("ascii"), hashlib.sha256
+        ).digest()
+    )
+    if not hmac.compare_digest(sig_b64, expected_sig):
+        raise ScopedTokenError("Invalid document citation token signature.")
+    try:
+        payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
+    except Exception as exc:
+        raise ScopedTokenError("Corrupt document citation token payload.") from exc
+    if payload.get("scope") != "doc_raw":
+        raise ScopedTokenError("Invalid document citation token scope.")
+    if float(payload.get("exp") or 0) <= time.time():
+        raise ScopedTokenError("Document citation token expired.")
+    expected_hash = _canonical_path_hash(resolved_path)
+    if not hmac.compare_digest(str(payload.get("path_sha256") or ""), expected_hash):
+        raise ScopedTokenError("Document citation token does not match requested path.")
+    sub = payload.get("sub")
+    if not isinstance(sub, str) or not sub:
+        raise ScopedTokenError("Document citation token missing subject.")
+    return sub
