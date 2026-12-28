@@ -235,6 +235,44 @@ def _dart_find_method(
     return None
 
 
+def _dart_resolve_receiver_call(
+    call: _DartPendingCall,
+    ctx: _DartFileContext,
+    contexts: dict[str, _DartFileContext],
+    resolved_uris: dict[tuple[str, str], str],
+    resolved_bases: dict[str, list[str]],
+) -> tuple[str, str] | None:
+    assert call.receiver is not None
+    for directive in ctx.directives:
+        if directive.kind == "import" and directive.alias == call.receiver:
+            target_path = resolved_uris.get((ctx.relative_path, directive.uri))
+            if target_path is None:
+                return None
+            for cand_path in [
+                target_path,
+                *_dart_reachable_files(
+                    target_path, contexts, resolved_uris, include_imports=False
+                ),
+            ]:
+                cand_ctx = contexts.get(cand_path)
+                if cand_ctx and call.name in cand_ctx.top_defs:
+                    return cand_ctx.top_defs[call.name]
+            return None
+    # Static / factory call: ClassName.method(...)
+    class_qn = ctx.classes.get(call.receiver)
+    if class_qn is None:
+        for rpath in _dart_reachable_files(ctx.relative_path, contexts, resolved_uris):
+            rctx = contexts.get(rpath)
+            if rctx and call.receiver in rctx.classes:
+                class_qn = rctx.classes[call.receiver]
+                break
+    if class_qn:
+        target = _dart_find_method(class_qn, call.name, contexts, resolved_bases)
+        if target:
+            return target, "Function"
+    return None
+
+
 def _dart_resolve_call(
     call: _DartPendingCall,
     ctx: _DartFileContext,
@@ -252,29 +290,9 @@ def _dart_resolve_call(
         return (target, "Function") if target else None
 
     if call.receiver is not None:
-        for directive in ctx.directives:
-            if directive.kind == "import" and directive.alias == call.receiver:
-                target_path = resolved_uris.get((ctx.relative_path, directive.uri))
-                if target_path is None:
-                    return None
-                for cand_path in [target_path, *_dart_reachable_files(target_path, contexts, resolved_uris, include_imports=False)]:
-                    cand_ctx = contexts.get(cand_path)
-                    if cand_ctx and call.name in cand_ctx.top_defs:
-                        return cand_ctx.top_defs[call.name]
-                return None
-        # Static / factory call: ClassName.method(...)
-        class_qn = ctx.classes.get(call.receiver)
-        if class_qn is None:
-            for rpath in _dart_reachable_files(ctx.relative_path, contexts, resolved_uris):
-                rctx = contexts.get(rpath)
-                if rctx and call.receiver in rctx.classes:
-                    class_qn = rctx.classes[call.receiver]
-                    break
-        if class_qn:
-            target = _dart_find_method(class_qn, call.name, contexts, resolved_bases)
-            if target:
-                return target, "Function"
-        return None
+        return _dart_resolve_receiver_call(
+            call, ctx, contexts, resolved_uris, resolved_bases
+        )
 
     # Bare call: enclosing class -> same file -> reachable imported/exported/part files
     if call.enclosing_class_qn:
