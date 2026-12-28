@@ -40,17 +40,50 @@ import_lint:
       from: "package:veraxi_app/core/network/**.dart"
       severity: error
       except: []
-    features_no_cross_feature_data:
+    data_no_view_models:
+      target: "package:veraxi_app/features/*/data/**.dart"
+      from: "package:veraxi_app/features/*/view_models/**.dart"
+      severity: error
+      except: []
+    no_cross_feature_auth_data:
       target: "package:veraxi_app/features/**.dart"
-      from: "package:veraxi_app/features/*/data/**.dart"
+      from: "package:veraxi_app/features/auth/data/**.dart"
       severity: error
       except:
         - "package:veraxi_app/features/auth/view_models/**.dart"
+        - "package:veraxi_app/features/auth/data/**.dart"
+    no_cross_feature_chat_data:
+      target: "package:veraxi_app/features/**.dart"
+      from: "package:veraxi_app/features/chat/data/**.dart"
+      severity: error
+      except:
         - "package:veraxi_app/features/chat/view_models/**.dart"
         - "package:veraxi_app/features/chat/data/**.dart"
+    no_cross_feature_knowledge_hub_data:
+      target: "package:veraxi_app/features/**.dart"
+      from: "package:veraxi_app/features/knowledge_hub/data/**.dart"
+      severity: error
+      except:
         - "package:veraxi_app/features/knowledge_hub/view_models/**.dart"
+        - "package:veraxi_app/features/knowledge_hub/data/**.dart"
+    no_cross_feature_project_data:
+      target: "package:veraxi_app/features/**.dart"
+      from: "package:veraxi_app/features/project/data/**.dart"
+      severity: error
+      except:
         - "package:veraxi_app/features/project/view_models/**.dart"
+        - "package:veraxi_app/features/project/data/**.dart"
+    no_cross_feature_settings_data:
+      target: "package:veraxi_app/features/**.dart"
+      from: "package:veraxi_app/features/settings/data/**.dart"
+      severity: error
+      except:
         - "package:veraxi_app/features/settings/view_models/**.dart"
-        - "package:veraxi_app/features/code/view_models/**.dart"
-        - "package:veraxi_app/features/activity/view_models/**.dart"
+        - "package:veraxi_app/features/settings/data/**.dart"
+    no_cross_feature_sandbox_data:
+      target: "package:veraxi_app/features/**.dart"
+      from: "package:veraxi_app/features/sandbox/data/**.dart"
+      severity: error
+      except:
         - "package:veraxi_app/features/sandbox/view_models/**.dart"
+        - "package:veraxi_app/features/sandbox/data/**.dart"
