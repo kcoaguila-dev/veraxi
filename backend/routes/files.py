@@ -237,6 +237,7 @@ def register_file_routes(
         }
 
     @app_router.api_route("/api/documents/raw", methods=["GET", "HEAD"])
+    @limiter.limit(config.rate_limit_chat)
     async def view_raw_document(
         path: str,
         request: Request,

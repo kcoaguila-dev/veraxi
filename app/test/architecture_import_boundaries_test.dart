@@ -46,6 +46,20 @@ void main() {
     expect(violations, isEmpty, reason: violations.join('\n'));
   });
 
+  test('no unscoped ref.watch(chatViewModelProvider) calls in lib/', () {
+    final libDir = Directory('lib');
+    final unscopedWatch = RegExp(r'ref\.watch\(\s*chatViewModelProvider\s*\)');
+    final violations = <String>[];
+    for (final entity in libDir.listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final normalized = entity.path.replaceAll('\\', '/');
+      if (unscopedWatch.hasMatch(entity.readAsStringSync())) {
+        violations.add(normalized);
+      }
+    }
+    expect(violations, isEmpty, reason: violations.join('\n'));
+  });
+
   test('no hand-written dart file under lib/ exceeds 1000 LOC', () {
     final libDir = Directory('lib');
     final violations = <String>[];

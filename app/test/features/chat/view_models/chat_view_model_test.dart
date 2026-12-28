@@ -5,7 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:veraxi_app/features/auth/view_models/auth_view_model.dart';
+import 'package:veraxi_app/core/providers/auth_session_provider.dart';
 import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
 import 'package:veraxi_app/features/chat/data/chat_repository.dart';
 import 'package:veraxi_app/core/repositories/memory_repository.dart';
@@ -158,7 +158,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          authStateProvider.overrideWith((ref) => controller.stream),
+          coreAuthStateProvider.overrideWith((ref) => controller.stream),
         ],
       );
       addTearDown(container.dispose);

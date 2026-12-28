@@ -327,8 +327,10 @@ CodeArtifact resolveOpenCodeArtifact(OpenCodeArtifact open, ChatState state) {
 final openCodeArtifactLiveProvider = Provider<CodeArtifact?>((ref) {
   final open = ref.watch(openCodeArtifactProvider);
   if (open == null) return null;
-  final state = ref.watch(chatViewModelProvider);
-  return resolveOpenCodeArtifact(open, state);
+  return ref.watch(
+    chatViewModelProvider
+        .select((state) => resolveOpenCodeArtifact(open, state)),
+  );
 });
 
 /// All artifacts from the same message as [open] that carry a file
@@ -356,8 +358,10 @@ List<CodeArtifact> collectSiblingArtifacts(
 final openArtifactSiblingFilesProvider = Provider<Map<String, String>>((ref) {
   final open = ref.watch(openCodeArtifactProvider);
   if (open == null) return const {};
-  final state = ref.watch(chatViewModelProvider);
-  final siblings = collectSiblingArtifacts(state, open);
+  final siblings = ref.watch(
+    chatViewModelProvider
+        .select((state) => collectSiblingArtifacts(state, open)),
+  );
   return {
     for (final sibling in siblings)
       if (sibling.fileName != open.artifact.fileName)
