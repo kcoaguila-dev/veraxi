@@ -158,6 +158,55 @@ def _is_substantive_front_chunk(chunk: dict[str, Any]) -> bool:
     return (alpha / len(text)) >= 0.45
 
 
+def _find_toc_start(sorted_chunks: list[dict[str, Any]], scan_limit: int) -> int | None:
+    toc_start = next(
+        (
+            i
+            for i in range(scan_limit)
+            if _TOC_RE.search(
+                str((sorted_chunks[i].get("payload") or {}).get("breadcrumb") or "")
+            )
+        ),
+        None,
+    )
+    if toc_start is not None:
+        return toc_start
+    return next(
+        (
+            i
+            for i in range(scan_limit)
+            if _TOC_RE.match(
+                str((sorted_chunks[i].get("payload") or {}).get("text") or "").strip()
+            )
+        ),
+        None,
+    )
+
+
+def _pick_front_chunks(
+    sorted_chunks: list[dict[str, Any]],
+    front_limit: int,
+    max_front: int,
+    selected: list[int],
+    seen: set[int],
+) -> None:
+    front_picked = 0
+    for i in range(front_limit):
+        if i in seen:
+            continue
+        if _is_substantive_front_chunk(sorted_chunks[i]):
+            selected.append(i)
+            seen.add(i)
+            front_picked += 1
+            if front_picked >= max_front:
+                break
+    if front_picked == 0:
+        for i in range(min(len(sorted_chunks), max_front)):
+            if i not in seen:
+                selected.append(i)
+                seen.add(i)
+
+
 def _select_front_and_toc_chunks(
     sorted_chunks: list[dict[str, Any]],
     *,
@@ -175,27 +224,7 @@ def _select_front_and_toc_chunks(
     seen: set[int] = set()
 
     # 1. Table of Contents chunks
-    toc_start = next(
-        (
-            i
-            for i in range(scan_limit)
-            if _TOC_RE.search(
-                str((sorted_chunks[i].get("payload") or {}).get("breadcrumb") or "")
-            )
-        ),
-        None,
-    )
-    if toc_start is None:
-        toc_start = next(
-            (
-                i
-                for i in range(scan_limit)
-                if _TOC_RE.match(
-                    str((sorted_chunks[i].get("payload") or {}).get("text") or "").strip()
-                )
-            ),
-            None,
-        )
+    toc_start = _find_toc_start(sorted_chunks, scan_limit)
 
     toc_end = 0
     if toc_start is not None:
@@ -210,22 +239,7 @@ def _select_front_and_toc_chunks(
 
     # 2. Substantive title / jacket overview chunks before TOC (or at start)
     front_limit = toc_start if toc_start is not None else min(scan_limit, 25)
-    front_picked = 0
-    for i in range(front_limit):
-        if i in seen:
-            continue
-        if _is_substantive_front_chunk(sorted_chunks[i]):
-            selected.append(i)
-            seen.add(i)
-            front_picked += 1
-            if front_picked >= max_front:
-                break
-
-    if front_picked == 0:
-        for i in range(min(total, max_front)):
-            if i not in seen:
-                selected.append(i)
-                seen.add(i)
+    _pick_front_chunks(sorted_chunks, front_limit, max_front, selected, seen)
 
     # 3. Opening Preface / Introduction chunks right after TOC
     intro_picked = 0

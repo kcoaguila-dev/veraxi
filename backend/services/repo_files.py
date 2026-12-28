@@ -465,6 +465,19 @@ def _slice_file_lines(
     }
 
 
+async def _read_local_repo_file(
+    clean_path: str, meta: dict[str, Any] | None
+) -> str | None:
+    resolved = await asyncio.to_thread(
+        resolve_code_file_on_disk,
+        clean_path,
+        repo_root=(meta or {}).get("repo_root"),
+    )
+    if resolved is None:
+        return None
+    return await asyncio.to_thread(_read_local_utf8, resolved)
+
+
 async def read_repo_file(
     tenant_id: str,
     repo_key: str,
@@ -503,13 +516,7 @@ async def read_repo_file(
     ref = str((meta or {}).get("source_commit") or "")
 
     if not is_ghapp:
-        resolved = await asyncio.to_thread(
-            resolve_code_file_on_disk,
-            clean_path,
-            repo_root=(meta or {}).get("repo_root"),
-        )
-        if resolved is not None:
-            content = await asyncio.to_thread(_read_local_utf8, resolved)
+        content = await _read_local_repo_file(clean_path, meta)
 
     if content is None and gh_repo is not None:
         try:
@@ -533,13 +540,8 @@ async def read_repo_file(
         raise RepoFileError(403, "Access to sensitive file is forbidden")
 
     if content is None and gh_repo is None:
-        resolved = await asyncio.to_thread(
-            resolve_code_file_on_disk,
-            clean_path,
-            repo_root=(meta or {}).get("repo_root"),
-        )
-        if resolved is not None:
-            content = await asyncio.to_thread(_read_local_utf8, resolved)
+        content = await _read_local_repo_file(clean_path, meta)
+        if content is not None:
             source_kind = "file"
 
     if content is None:

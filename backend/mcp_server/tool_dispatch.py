@@ -97,6 +97,67 @@ from backend.mcp_server.dispatch.sandbox_tools import (  # noqa: F401
 
 
 
+async def _dispatch_single_tool(
+    tc: dict, tenant_id: str, tool_settings: dict
+) -> tuple[list[Any], list[Any], list[Any]]:
+    t_name = tc.get("name", "")
+    t_input = tc.get("args", {})
+    logger.info(f"LangGraph Agent called tool: {t_name} with args: {t_input}")
+
+    if _tool_requires_confirmation(t_name) and not _tool_call_confirmed(
+        tc, tool_settings
+    ):
+        return [], [], [ToolConfirmationHit(t_name, t_input)]
+    if t_name in SANDBOX_TOOL_NAMES:
+        s_hits = await _execute_sandbox_tool(tc, tenant_id, tool_settings)
+        return [], [], s_hits
+    if t_name in LSP_TOOL_NAMES:
+        import json as _json
+
+        lsp_res = await execute_lsp_tool(t_name, t_input, tenant_id)
+        return [], [], [McpHit(_json.dumps(lsp_res), "", "LSP")]
+    if t_name.startswith("mcp__"):
+        m_hits, _ = await _execute_mcp_tool(t_name, t_input, tool_settings, tenant_id)
+        return [], [], m_hits
+    if t_name in ("code_read_file", "code_list_files"):
+        repo_hit = await _execute_async_repo_tool(
+            t_name, t_input, tenant_id, tool_settings
+        )
+        return [], [], [repo_hit]
+    if t_name.startswith("github_"):
+        from backend.mcp_server.tools.github_tools import execute_github_tool
+
+        effective_input = dict(t_input or {})
+        if not effective_input.get("repo"):
+            active_repo = _resolve_active_repo(effective_input, tool_settings)
+            if active_repo and "/" in active_repo:
+                effective_input["repo"] = active_repo
+        result_text = await execute_github_tool(t_name, effective_input, tenant_id)
+        return [], [], [McpHit(result_text, "", "GitHub")]
+    if t_name.startswith("api__"):
+        from backend.services.openapi_importer import (
+            execute_openapi_tool,
+            openapi_requires_confirmation,
+        )
+
+        if await openapi_requires_confirmation(
+            tenant_id, t_name
+        ) and not _tool_call_confirmed(tc, tool_settings):
+            return [], [], [ToolConfirmationHit(t_name, t_input)]
+        result_text = await execute_openapi_tool(t_name, t_input, tenant_id)
+        return [], [], [McpHit(result_text, "", "OpenAPI")]
+    loop = asyncio.get_running_loop()
+    v, g = await loop.run_in_executor(
+        None,
+        _execute_single_tool,
+        t_name,
+        t_input,
+        tenant_id,
+        tool_settings,
+    )
+    return v, g, []
+
+
 async def execute_tools_internal(
     tool_calls: list[dict], tenant_id: str, tool_settings: dict
 ) -> tuple[str, list[Any]]:
@@ -110,69 +171,8 @@ async def execute_tools_internal(
     graph_hits = []
     telemetry_hits = []
 
-    async def _dispatch_single_tool(tc: dict) -> tuple[list[Any], list[Any], list[Any]]:
-        t_name = tc.get("name", "")
-        t_input = tc.get("args", {})
-        logger.info(f"LangGraph Agent called tool: {t_name} with args: {t_input}")
-
-        if _tool_requires_confirmation(t_name) and not _tool_call_confirmed(
-            tc, tool_settings
-        ):
-            return [], [], [ToolConfirmationHit(t_name, t_input)]
-        if t_name in SANDBOX_TOOL_NAMES:
-            s_hits = await _execute_sandbox_tool(tc, tenant_id, tool_settings)
-            return [], [], s_hits
-        if t_name in LSP_TOOL_NAMES:
-            import json as _json
-
-            lsp_res = await execute_lsp_tool(t_name, t_input, tenant_id)
-            return [], [], [McpHit(_json.dumps(lsp_res), "", "LSP")]
-        if t_name.startswith("mcp__"):
-            m_hits, _ = await _execute_mcp_tool(
-                t_name, t_input, tool_settings, tenant_id
-            )
-            return [], [], m_hits
-        if t_name in ("code_read_file", "code_list_files"):
-            repo_hit = await _execute_async_repo_tool(
-                t_name, t_input, tenant_id, tool_settings
-            )
-            return [], [], [repo_hit]
-        if t_name.startswith("github_"):
-            from backend.mcp_server.tools.github_tools import execute_github_tool
-
-            effective_input = dict(t_input or {})
-            if not effective_input.get("repo"):
-                active_repo = _resolve_active_repo(effective_input, tool_settings)
-                if active_repo and "/" in active_repo:
-                    effective_input["repo"] = active_repo
-            result_text = await execute_github_tool(t_name, effective_input, tenant_id)
-            return [], [], [McpHit(result_text, "", "GitHub")]
-        if t_name.startswith("api__"):
-            from backend.services.openapi_importer import (
-                execute_openapi_tool,
-                openapi_requires_confirmation,
-            )
-
-            if await openapi_requires_confirmation(
-                tenant_id, t_name
-            ) and not _tool_call_confirmed(tc, tool_settings):
-                return [], [], [ToolConfirmationHit(t_name, t_input)]
-            result_text = await execute_openapi_tool(t_name, t_input, tenant_id)
-            return [], [], [McpHit(result_text, "", "OpenAPI")]
-        else:
-            loop = asyncio.get_running_loop()
-            v, g = await loop.run_in_executor(
-                None,
-                _execute_single_tool,
-                t_name,
-                t_input,
-                tenant_id,
-                tool_settings,
-            )
-            return v, g, []
-
     tool_results = await asyncio.gather(
-        *[_dispatch_single_tool(tc) for tc in tool_calls]
+        *[_dispatch_single_tool(tc, tenant_id, tool_settings) for tc in tool_calls]
     )
     for v, g, t in tool_results:
         vector_hits.extend(v)

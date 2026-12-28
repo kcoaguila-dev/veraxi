@@ -26,6 +26,57 @@ def extract_pdf_with_pypdf(file_path: str, include_page_markers: bool = True) ->
     return "\n\n".join(pages)
 
 
+def _render_docling_items_with_markers(doc) -> str:
+    page_items: list[str] = []
+    header_stack: list[tuple[int, str]] = []
+    current_page_no = None
+
+    for item, level in doc.iterate_items():
+        item_type = type(item).__name__
+        prov = getattr(item, "prov", None)
+        pno = prov[0].page_no if prov else current_page_no
+        if pno is not None:
+            current_page_no = pno
+
+        bbox_str = None
+        if prov and hasattr(prov[0], "bbox"):
+            b = prov[0].bbox
+            bbox_str = f"{b.l:.1f},{b.t:.1f},{b.r:.1f},{b.b:.1f}"
+
+        if item_type == "SectionHeaderItem" and hasattr(item, "text"):
+            title = " ".join(item.text.split())
+            lvl = level or 1
+            while header_stack and header_stack[-1][0] >= lvl:
+                header_stack.pop()
+            if title:
+                header_stack.append((lvl, title))
+
+        breadcrumb = " > ".join(t for _, t in header_stack)
+        is_table = item_type == "TableItem"
+
+        marker_parts = [f"page:{current_page_no}"]
+        if breadcrumb:
+            marker_parts.append(f"breadcrumb:{breadcrumb}")
+        if bbox_str:
+            marker_parts.append(f"bbox:{bbox_str}")
+        if is_table:
+            marker_parts.append("table:true")
+
+        marker = "<!-- " + " | ".join(marker_parts) + " -->"
+        text = ""
+        if hasattr(item, "export_to_markdown"):
+            try:
+                text = item.export_to_markdown(doc=doc)
+            except TypeError:
+                text = item.export_to_markdown()
+        elif hasattr(item, "text"):
+            text = item.text
+        if text.strip():
+            page_items.append(f"\n\n{marker}\n{text.strip()}")
+
+    return "\n".join(page_items) if page_items else doc.export_to_markdown()
+
+
 def convert_document_to_markdown(
     source_path_or_url: str,
     parser: str = "pypdf",
@@ -82,57 +133,7 @@ def convert_document_to_markdown(
         doc = result.document
         if not include_page_markers:
             return doc.export_to_markdown()
-
-        page_items: list[str] = []
-        header_stack: list[tuple[int, str]] = []
-        current_page_no = None
-
-        for item, level in doc.iterate_items():
-            item_type = type(item).__name__
-            prov = getattr(item, "prov", None)
-            pno = prov[0].page_no if prov else current_page_no
-            if pno is not None:
-                current_page_no = pno
-
-            bbox_str = None
-            if prov and hasattr(prov[0], "bbox"):
-                b = prov[0].bbox
-                bbox_str = f"{b.l:.1f},{b.t:.1f},{b.r:.1f},{b.b:.1f}"
-
-            if item_type == "SectionHeaderItem" and hasattr(item, "text"):
-                title = " ".join(item.text.split())
-                lvl = level or 1
-                while header_stack and header_stack[-1][0] >= lvl:
-                    header_stack.pop()
-                if title:
-                    header_stack.append((lvl, title))
-
-            breadcrumb = " > ".join(t for _, t in header_stack)
-            is_table = item_type == "TableItem"
-
-            marker_parts = [f"page:{current_page_no}"]
-            if breadcrumb:
-                marker_parts.append(f"breadcrumb:{breadcrumb}")
-            if bbox_str:
-                marker_parts.append(f"bbox:{bbox_str}")
-            if is_table:
-                marker_parts.append("table:true")
-
-            marker = "<!-- " + " | ".join(marker_parts) + " -->"
-
-            text = ""
-            if hasattr(item, "export_to_markdown"):
-                try:
-                    text = item.export_to_markdown(doc=doc)
-                except TypeError:
-                    text = item.export_to_markdown()
-            elif hasattr(item, "text"):
-                text = item.text
-
-            if text.strip():
-                page_items.append(f"\n\n{marker}\n{text.strip()}")
-
-        return "\n".join(page_items) if page_items else doc.export_to_markdown()
+        return _render_docling_items_with_markers(doc)
     except Exception as err:
         logger.error(f"Document conversion failed for {source_path_or_url}: {err}")
         raise

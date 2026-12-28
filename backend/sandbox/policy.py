@@ -399,6 +399,45 @@ def _has_unquoted_redirection(command: str) -> bool:
     return False
 
 
+def _scan_redirection_target(command: str, start_idx: int) -> tuple[str | None, int]:
+    """Scan one shell word starting at start_idx after '>' or '>>'."""
+    n = len(command)
+    i = start_idx
+    while i < n and command[i].isspace():
+        i += 1
+    start = i
+    t_single = False
+    t_double = False
+    t_esc = False
+    while i < n:
+        tc = command[i]
+        if t_esc:
+            t_esc = False
+            i += 1
+            continue
+        if tc == "\\" and not t_single:
+            t_esc = True
+            i += 1
+            continue
+        if tc == "'" and not t_double:
+            t_single = not t_single
+        elif tc == '"' and not t_single:
+            t_double = not t_double
+        elif not t_single and not t_double and (tc.isspace() or tc in (";", "|", "&")):
+            break
+        i += 1
+    raw_word = command[start:i]
+    if not raw_word:
+        return None, i
+    try:
+        parsed = shlex.split(raw_word)
+    except ValueError:
+        return None, i
+    if len(parsed) != 1:
+        return None, i
+    return parsed[0], i
+
+
 def _extract_redirections(command: str) -> tuple[list[str], str, bool]:
     """Extract unquoted output-redirection targets in linear time.
 
@@ -448,40 +487,10 @@ def _extract_redirections(command: str) -> tuple[list[str], str, bool]:
             i += 1
             if i < n and command[i] == ">":
                 i += 1
-            while i < n and command[i].isspace():
-                i += 1
-            # Scan one shell word as the redirection target.
-            start = i
-            t_single = False
-            t_double = False
-            t_esc = False
-            while i < n:
-                tc = command[i]
-                if t_esc:
-                    t_esc = False
-                    i += 1
-                    continue
-                if tc == "\\" and not t_single:
-                    t_esc = True
-                    i += 1
-                    continue
-                if tc == "'" and not t_double:
-                    t_single = not t_single
-                elif tc == '"' and not t_single:
-                    t_double = not t_double
-                elif not t_single and not t_double and (tc.isspace() or tc in (";", "|", "&")):
-                    break
-                i += 1
-            raw_word = command[start:i]
-            if not raw_word:
+            target, i = _scan_redirection_target(command, i)
+            if target is None:
                 return [], command, False
-            try:
-                parsed = shlex.split(raw_word)
-            except ValueError:
-                return [], command, False
-            if len(parsed) != 1:
-                return [], command, False
-            targets.append(parsed[0])
+            targets.append(target)
             continue
         out.append(ch)
         i += 1

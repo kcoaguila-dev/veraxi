@@ -14,6 +14,49 @@ _OFFICE_ARTIFACT_FORMATS = ("pdf", "docx", "xlsx", "pptx")
 _OFFICE_ARTIFACT_CONTENT_TYPES = ("markdown", "csv")
 
 
+def _validate_office_artifact_input(
+    tool_input: dict, max_title_chars: int, max_code_chars: int
+) -> tuple[str, str, dict | None, str | None, str] | dict:
+    fmt = tool_input.get("format")
+    if fmt not in _OFFICE_ARTIFACT_FORMATS:
+        return {
+            "error": (
+                "format must be one of "
+                f"{', '.join(_OFFICE_ARTIFACT_FORMATS)}; got {fmt!r}."
+            )
+        }
+    title = tool_input.get("title")
+    if not isinstance(title, str) or not title.strip():
+        return {"error": "title is required and must be a non-empty string."}
+    title = title.strip()
+    if len(title) > max_title_chars:
+        return {"error": f"title is too long (max {max_title_chars} characters)."}
+    spec = tool_input.get("spec")
+    content = tool_input.get("content")
+    content_type = tool_input.get("content_type") or "markdown"
+    if spec is not None and not isinstance(spec, dict):
+        return {"error": "spec must be a JSON object (slides / sheets / sections)."}
+    if spec is None and not (isinstance(content, str) and content.strip()):
+        return {
+            "error": (
+                "Provide either a structured spec or Markdown/CSV content "
+                "for the document."
+            )
+        }
+    if content_type not in _OFFICE_ARTIFACT_CONTENT_TYPES:
+        return {
+            "error": (
+                "content_type must be one of "
+                f"{', '.join(_OFFICE_ARTIFACT_CONTENT_TYPES)}; got {content_type!r}."
+            )
+        }
+    if spec is not None and len(json.dumps(spec)) > max_code_chars:
+        return {"error": f"spec is too large (max {max_code_chars} characters)."}
+    if isinstance(content, str) and len(content) > max_code_chars:
+        return {"error": f"content is too large (max {max_code_chars} characters)."}
+    return fmt, title, spec, content, content_type
+
+
 def _build_office_artifact(tool_input: dict) -> dict:
     """Validate a ``create_office_artifact`` call and build its block.
 
@@ -31,52 +74,12 @@ def _build_office_artifact(tool_input: dict) -> dict:
     """
     from backend.routes.artifacts import MAX_CODE_CHARS, MAX_TITLE_CHARS
 
-    fmt = tool_input.get("format")
-    if fmt not in _OFFICE_ARTIFACT_FORMATS:
-        return {
-            "error": (
-                "format must be one of "
-                f"{', '.join(_OFFICE_ARTIFACT_FORMATS)}; got {fmt!r}."
-            )
-        }
-
-    title = tool_input.get("title")
-    if not isinstance(title, str) or not title.strip():
-        return {"error": "title is required and must be a non-empty string."}
-    title = title.strip()
-    if len(title) > MAX_TITLE_CHARS:
-        return {
-            "error": f"title is too long (max {MAX_TITLE_CHARS} characters)."
-        }
-
-    spec = tool_input.get("spec")
-    content = tool_input.get("content")
-    content_type = tool_input.get("content_type") or "markdown"
-
-    if spec is not None and not isinstance(spec, dict):
-        return {"error": "spec must be a JSON object (slides / sheets / sections)."}
-    if spec is None and not (isinstance(content, str) and content.strip()):
-        return {
-            "error": (
-                "Provide either a structured spec or Markdown/CSV content "
-                "for the document."
-            )
-        }
-    if content_type not in _OFFICE_ARTIFACT_CONTENT_TYPES:
-        return {
-            "error": (
-                "content_type must be one of "
-                f"{', '.join(_OFFICE_ARTIFACT_CONTENT_TYPES)}; got {content_type!r}."
-            )
-        }
-    if spec is not None and len(json.dumps(spec)) > MAX_CODE_CHARS:
-        return {
-            "error": f"spec is too large (max {MAX_CODE_CHARS} characters)."
-        }
-    if isinstance(content, str) and len(content) > MAX_CODE_CHARS:
-        return {
-            "error": f"content is too large (max {MAX_CODE_CHARS} characters)."
-        }
+    validated = _validate_office_artifact_input(
+        tool_input, MAX_TITLE_CHARS, MAX_CODE_CHARS
+    )
+    if isinstance(validated, dict):
+        return validated
+    fmt, title, spec, content, content_type = validated
 
     from backend.services.office_export import (
         export_docx,
