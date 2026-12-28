@@ -164,3 +164,56 @@ def test_post_documents_sign_and_proof_card_end_to_end(tmp_path, monkeypatch):
     finally:
         gw.app.dependency_overrides.clear()
         cfg.auth_enabled, gw_cfg.auth_enabled = orig
+
+
+def test_proof_card_preserves_tenant_upload_subpath_without_documents_dir(
+    tmp_path, monkeypatch
+):
+    import re
+    from types import SimpleNamespace
+    from urllib.parse import parse_qs, urlparse
+
+    import backend.api_gateway as gw
+    from backend.config import get_config
+    from backend.mcp_server.handlers.tool_registry import _format_mcp_proof_card
+
+    cfg = get_config()
+    gw_cfg = gw.config
+    orig = (cfg.auth_enabled, gw_cfg.auth_enabled)
+    cfg.auth_enabled = gw_cfg.auth_enabled = True
+
+    uploads = tmp_path / "uploads" / "tenant_a"
+    uploads.mkdir(parents=True)
+    uploaded_pdf = uploads / "uploaded_report.pdf"
+    uploaded_pdf.write_bytes(b"%PDF-1.4\n%%EOF")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DOCUMENTS_DIR", raising=False)
+
+    hits = [
+        SimpleNamespace(
+            payload={
+                "source": "tenant_a/uploaded_report.pdf",
+                "page_number": 1,
+                "text": "Uploaded quarterly report.",
+            }
+        )
+    ]
+    card = _format_mcp_proof_card("quarterly", hits, tenant_id="tenant_a")
+    match = re.search(r"\((https?://[^)\s]+/documents/raw\?[^)\s#]+)", card)
+    assert match is not None, f"Expected signed URL in proof card: {card}"
+    qs = parse_qs(urlparse(match.group(1)).query)
+    assert qs["path"][0] == "tenant_a/uploaded_report.pdf"
+    assert qs["doc_token"][0].startswith("vxd_")
+
+    try:
+        client = TestClient(gw.app)
+        resp = client.get(
+            "/api/documents/raw",
+            params={"path": qs["path"][0], "doc_token": qs["doc_token"][0]},
+        )
+        assert resp.status_code == 200
+        assert resp.headers.get("content-type") == "application/pdf"
+    finally:
+        gw.app.dependency_overrides.clear()
+        cfg.auth_enabled, gw_cfg.auth_enabled = orig
