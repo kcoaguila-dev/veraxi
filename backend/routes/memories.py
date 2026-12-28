@@ -46,6 +46,97 @@ class MemoryUpdateRequest(BaseModel):
     valid_to: str | None = None
 
 
+async def _handle_list_memories(
+    _get_supabase, include_expired: bool, tenant_id: str
+):
+    sb = _require_supabase(_get_supabase)
+    try:
+        rows = await asyncio.to_thread(
+            store.list_memories,
+            sb,
+            tenant_id,
+            tenant_id,
+            include_expired=include_expired,
+        )
+        return {"memories": [store.public_view(row) for row in rows]}
+    except Exception as e:
+        store.report_error(e)
+        raise HTTPException(status_code=500, detail="Failed to list memories") from e
+
+
+async def _handle_create_memory(
+    _get_supabase, payload: MemoryCreateRequest, tenant_id: str
+):
+    sb = _require_supabase(_get_supabase)
+    try:
+        row = await asyncio.to_thread(
+            store.create_memory,
+            sb,
+            tenant_id,
+            tenant_id,
+            payload.content,
+            payload.source,
+            payload.valid_from,
+        )
+        return store.public_view(row)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        store.report_error(e)
+        raise HTTPException(status_code=500, detail="Failed to create memory") from e
+
+
+async def _handle_update_memory(
+    _get_supabase, memory_id: str, payload: MemoryUpdateRequest, tenant_id: str
+):
+    sb = _require_supabase(_get_supabase)
+    try:
+        row = await asyncio.to_thread(
+            store.update_memory,
+            sb,
+            tenant_id,
+            tenant_id,
+            memory_id,
+            payload.model_dump(exclude_none=True),
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        store.report_error(e)
+        raise HTTPException(status_code=500, detail="Failed to update memory") from e
+    if row is None:
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return store.public_view(row)
+
+
+async def _handle_expire_memory(_get_supabase, memory_id: str, tenant_id: str):
+    sb = _require_supabase(_get_supabase)
+    try:
+        row = await asyncio.to_thread(
+            store.expire_memory, sb, tenant_id, tenant_id, memory_id
+        )
+    except Exception as e:
+        store.report_error(e)
+        raise HTTPException(status_code=500, detail="Failed to expire memory") from e
+    if row is None:
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return store.public_view(row)
+
+
+async def _handle_delete_memory(_get_supabase, memory_id: str, tenant_id: str):
+    sb = _require_supabase(_get_supabase)
+    try:
+        removed = await asyncio.to_thread(
+            store.delete_memory, sb, tenant_id, tenant_id, memory_id
+        )
+    except Exception as e:
+        store.report_error(e)
+        raise HTTPException(status_code=500, detail="Failed to delete memory") from e
+    if not removed:
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return {"status": "deleted", "id": memory_id}
+
+
 def register_memory_routes(app_router, get_tenant_id, _get_supabase, config=None):
     """Register all user-memory routes with injected auth dependencies."""
 
@@ -55,19 +146,7 @@ def register_memory_routes(app_router, get_tenant_id, _get_supabase, config=None
         tenant_id: str = Depends(get_tenant_id),
     ):
         """List the user's memories (newest first)."""
-        sb = _require_supabase(_get_supabase)
-        try:
-            rows = await asyncio.to_thread(
-                store.list_memories,
-                sb,
-                tenant_id,
-                tenant_id,
-                include_expired=include_expired,
-            )
-            return {"memories": [store.public_view(row) for row in rows]}
-        except Exception as e:
-            store.report_error(e)
-            raise HTTPException(status_code=500, detail="Failed to list memories") from e
+        return await _handle_list_memories(_get_supabase, include_expired, tenant_id)
 
     @app_router.post("/api/v1/memories", status_code=201)
     async def create_memory(
@@ -75,23 +154,7 @@ def register_memory_routes(app_router, get_tenant_id, _get_supabase, config=None
         tenant_id: str = Depends(get_tenant_id),
     ):
         """Create a memory for the user."""
-        sb = _require_supabase(_get_supabase)
-        try:
-            row = await asyncio.to_thread(
-                store.create_memory,
-                sb,
-                tenant_id,
-                tenant_id,
-                payload.content,
-                payload.source,
-                payload.valid_from,
-            )
-            return store.public_view(row)
-        except ValueError as e:
-            raise HTTPException(status_code=400, detail=str(e)) from e
-        except Exception as e:
-            store.report_error(e)
-            raise HTTPException(status_code=500, detail="Failed to create memory") from e
+        return await _handle_create_memory(_get_supabase, payload, tenant_id)
 
     @app_router.get("/api/v1/memories/{memory_id}")
     async def get_memory(memory_id: str, tenant_id: str = Depends(get_tenant_id)):
@@ -111,51 +174,14 @@ def register_memory_routes(app_router, get_tenant_id, _get_supabase, config=None
         tenant_id: str = Depends(get_tenant_id),
     ):
         """Update a memory's content/source/validity."""
-        sb = _require_supabase(_get_supabase)
-        try:
-            row = await asyncio.to_thread(
-                store.update_memory,
-                sb,
-                tenant_id,
-                tenant_id,
-                memory_id,
-                payload.model_dump(exclude_none=True),
-            )
-        except ValueError as e:
-            raise HTTPException(status_code=400, detail=str(e)) from e
-        except Exception as e:
-            store.report_error(e)
-            raise HTTPException(status_code=500, detail="Failed to update memory") from e
-        if row is None:
-            raise HTTPException(status_code=404, detail="Memory not found")
-        return store.public_view(row)
+        return await _handle_update_memory(_get_supabase, memory_id, payload, tenant_id)
 
     @app_router.post("/api/v1/memories/{memory_id}/expire")
     async def expire_memory(memory_id: str, tenant_id: str = Depends(get_tenant_id)):
         """Soft-expire a memory (sets valid_to; the row is kept)."""
-        sb = _require_supabase(_get_supabase)
-        try:
-            row = await asyncio.to_thread(
-                store.expire_memory, sb, tenant_id, tenant_id, memory_id
-            )
-        except Exception as e:
-            store.report_error(e)
-            raise HTTPException(status_code=500, detail="Failed to expire memory") from e
-        if row is None:
-            raise HTTPException(status_code=404, detail="Memory not found")
-        return store.public_view(row)
+        return await _handle_expire_memory(_get_supabase, memory_id, tenant_id)
 
     @app_router.delete("/api/v1/memories/{memory_id}")
     async def delete_memory(memory_id: str, tenant_id: str = Depends(get_tenant_id)):
         """Hard-delete one of the user's memories."""
-        sb = _require_supabase(_get_supabase)
-        try:
-            removed = await asyncio.to_thread(
-                store.delete_memory, sb, tenant_id, tenant_id, memory_id
-            )
-        except Exception as e:
-            store.report_error(e)
-            raise HTTPException(status_code=500, detail="Failed to delete memory") from e
-        if not removed:
-            raise HTTPException(status_code=404, detail="Memory not found")
-        return {"status": "deleted", "id": memory_id}
+        return await _handle_delete_memory(_get_supabase, memory_id, tenant_id)
