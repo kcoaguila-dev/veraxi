@@ -387,6 +387,26 @@ def _json_job_deserializer(raw: bytes) -> dict:
     return _json.loads(raw.decode("utf-8"))
 
 
+async def reconcile_links_nightly_task(ctx: dict) -> dict:
+    """Nightly report-only Neo4j <-> Qdrant link drift check for the default tenant."""
+    from backend.config import get_config
+    from backend.services.link_reconciler import reconcile_tenant_links
+    from backend.storage.neo4j_client import Neo4jStorageClient
+    from backend.storage.qdrant_client import QdrantStorageClient
+
+    cfg = get_config()
+    qdrant = QdrantStorageClient.from_config(cfg)
+    neo4j = Neo4jStorageClient.from_config(cfg)
+    report = await asyncio.to_thread(
+        reconcile_tenant_links,
+        tenant_id="default",
+        neo4j_client=neo4j,
+        qdrant_client=qdrant,
+        collection_name=cfg.qdrant_collection_name,
+    )
+    return report.to_dict()
+
+
 class WorkerSettings:
     config = get_config()
     redis_settings = RedisSettings.from_dsn(config.redis_url)
@@ -401,6 +421,7 @@ class WorkerSettings:
         purge_github_app_repos_task,
         sync_public_vuln_intel_task,
         sync_public_attack_intel_task,
+        reconcile_links_nightly_task,
     ]
     cron_jobs = [  # noqa: RUF012
         cron(sync_public_vuln_intel_task, hour=3, minute=0, run_at_startup=False),
@@ -411,6 +432,7 @@ class WorkerSettings:
             minute=0,
             run_at_startup=False,
         ),
+        cron(reconcile_links_nightly_task, hour=5, minute=0, run_at_startup=False),
     ]
 
     # Optional: startup and shutdown logic

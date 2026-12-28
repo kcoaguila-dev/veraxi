@@ -168,3 +168,11 @@ def test_repair_refuses_stale_report_and_respects_dry_run_and_cap() -> None:
     assert len(deleted_points) == 1
     assert len(neo4j.queries) == 1
     assert "$tenant_id" in neo4j.queries[0][0]
+
+
+def test_worker_registers_nightly_link_reconciler_cron() -> None:
+    from backend.worker import WorkerSettings, reconcile_links_nightly_task
+
+    assert reconcile_links_nightly_task in WorkerSettings.functions
+    cron_coroutines = [c.coroutine for c in WorkerSettings.cron_jobs]
+    assert reconcile_links_nightly_task in cron_coroutines
