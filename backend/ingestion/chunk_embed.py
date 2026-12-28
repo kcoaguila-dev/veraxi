@@ -294,6 +294,7 @@ class _DenseEmbeddingAdapter:
             self.client = OpenAI(
                 api_key=self.api_key or "local",
                 base_url=self.base_url or None,
+                timeout=30.0,
             )
         else:
             from fastembed import TextEmbedding
@@ -303,29 +304,47 @@ class _DenseEmbeddingAdapter:
                 threads=config.embedding_threads,
             )
 
+    def _call_remote_embeddings(
+        self, texts: list[str], max_retries: int = 3
+    ) -> list[list[float]]:
+        import time as _time
+
+        create_kwargs: dict[str, Any] = {"model": self.model_name, "input": texts}
+        if self.is_matryoshka and self.dimension:
+            create_kwargs["dimensions"] = self.dimension
+
+        last_exc: Exception | None = None
+        for attempt in range(max_retries):
+            try:
+                res = self.client.embeddings.create(**create_kwargs)
+                return [item.embedding for item in res.data]
+            except (TimeoutError, ConnectionError, OSError) as exc:
+                last_exc = exc
+                if attempt + 1 < max_retries:
+                    _time.sleep(min(0.2 * (2**attempt), 2.0))
+        assert last_exc is not None
+        raise last_exc
+
     def embed_passages(
         self, texts: list[str], batch_size: int = 64
     ) -> list[list[float]]:
         if not texts:
             return []
         if self.is_remote and self.client:
-            create_kwargs: dict[str, Any] = {"model": self.model_name, "input": texts}
-            if self.is_matryoshka and self.dimension:
-                create_kwargs["dimensions"] = self.dimension
-            res = self.client.embeddings.create(**create_kwargs)
-            return [item.embedding for item in res.data]
+            effective_batch = max(1, batch_size)
+            vectors: list[list[float]] = []
+            for start in range(0, len(texts), effective_batch):
+                batch = texts[start : start + effective_batch]
+                vectors.extend(self._call_remote_embeddings(batch))
+            return vectors
         raw = list(self.model.passage_embed(texts, batch_size=batch_size))
         return [r.tolist() if hasattr(r, "tolist") else list(r) for r in raw]
 
     def embed_query(self, text: str) -> list[float]:
-        if not text:
-            return [0.0] * self.dimension
+        if not text or not text.strip():
+            raise ValueError("Cannot embed empty text")
         if self.is_remote and self.client:
-            create_kwargs: dict[str, Any] = {"model": self.model_name, "input": [text]}
-            if self.is_matryoshka and self.dimension:
-                create_kwargs["dimensions"] = self.dimension
-            res = self.client.embeddings.create(**create_kwargs)
-            return res.data[0].embedding
+            return self._call_remote_embeddings([text])[0]
         raw = next(iter(self.model.query_embed([text])))
         return raw.tolist() if hasattr(raw, "tolist") else list(raw)
 
