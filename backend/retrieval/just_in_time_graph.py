@@ -15,7 +15,7 @@ import logging
 from typing import Any
 
 from backend.config import get_config
-from backend.ingestion.chunk_embed import embed_text, embed_text_sparse
+from backend.storage.embeddings import embed_text, embed_text_sparse
 from backend.retrieval.provenance import build_provenance
 from backend.storage.graph_operations import (
     insert_graph_nodes,

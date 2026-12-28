@@ -59,7 +59,7 @@ def code_budget_for_model(
         return _TIGHT_INSTRUCTION_MAX_CHARS, _TIGHT_READ_MAX_CHARS
     if base_url:
         try:
-            from backend.mcp_server.formatter import resolve_context_window_tokens
+            from backend.services.context_window import resolve_context_window_tokens
 
             window = resolve_context_window_tokens(model_name, base_url)
             if window is not None and window <= 16_384:
