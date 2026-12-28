@@ -25,7 +25,7 @@ the caller supplies dataset + rankings with every run.
 import logging
 
 import sentry_sdk
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.evaluation.ablation import run_ablation
@@ -43,11 +43,20 @@ class AblationRequest(BaseModel):
     k: int = 5
 
 
-def register_eval_routes(app_router, get_tenant_id, _get_supabase=None, config=None):
+def register_eval_routes(
+    app_router, get_tenant_id, _get_supabase=None, config=None, limiter=None
+):
     """Register the evidence-evals routes."""
+    limit_dec = (
+        limiter.limit(getattr(config, "rate_limit_ingest", "20/minute"))
+        if limiter is not None
+        else (lambda fn: fn)
+    )
 
     @app_router.post("/api/v1/evals/ablation")
+    @limit_dec
     async def run_eval_ablation(
+        request: Request,
         payload: AblationRequest,
         tenant_id: str = Depends(get_tenant_id),
     ):

@@ -13,6 +13,16 @@ import magic
 import sentry_sdk
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
+from urllib.parse import quote as url_quote
+
+_optional_bearer = HTTPBearer(auto_error=False)
+
+
+class SignDocumentRequest(BaseModel):
+    path: str
+    ttl_sec: int = Field(default=900, ge=60, le=900)
 
 logger = logging.getLogger(__name__)
 
@@ -167,12 +177,71 @@ def register_file_routes(
 ):
     """Register all file routes with injected auth dependencies."""
 
+    def _resolve_raw_doc_tenant(
+        request: Request,
+        credentials: HTTPAuthorizationCredentials | None,
+    ) -> str:
+        override = request.app.dependency_overrides.get(get_tenant_id)
+        if override is not None:
+            return override()
+        return get_tenant_id(request, credentials)
+
+    @app_router.post("/api/documents/sign")
+    @limiter.limit(config.rate_limit_ingest)
+    async def sign_document_citation(
+        request: Request,
+        payload: SignDocumentRequest,
+        tenant_id: str = Depends(get_tenant_id),
+    ):
+        """Mint a short-lived signed citation token (vxd_*) for an authorized document."""
+        if not payload.path:
+            raise HTTPException(status_code=400, detail="Document path required")
+
+        allowed_candidates = [
+            os.path.join(os.getcwd(), "uploads"),
+            os.path.join(os.getcwd(), "seed"),
+            "/app/data",
+        ]
+        custom_dir = os.environ.get("DOCUMENTS_DIR")
+        if custom_dir:
+            allowed_candidates.append(custom_dir)
+
+        from backend.mcp_server.handlers.tool_registry import (
+            _resolve_inside_allowed_dirs,
+        )
+
+        resolved_path = _resolve_inside_allowed_dirs(payload.path, allowed_candidates)
+        if resolved_path is None:
+            if _is_traversal_attempt(payload.path):
+                raise HTTPException(
+                    status_code=403, detail="Access to specified path is forbidden"
+                )
+            raise HTTPException(status_code=404, detail="Document not found")
+
+        if not await _is_raw_doc_authorized_for_tenant(
+            resolved_path, tenant_id, request, config, allowed_dirs=allowed_candidates
+        ):
+            raise HTTPException(status_code=404, detail="Document not found")
+
+        from backend.security.scoped_tokens import mint_document_citation_token
+
+        token = mint_document_citation_token(
+            tenant_id, resolved_path, ttl_sec=payload.ttl_sec
+        )
+        encoded_path = url_quote(payload.path)
+        return {
+            "doc_token": token,
+            "path": payload.path,
+            "url": f"/api/documents/raw?path={encoded_path}&doc_token={token}",
+            "expires_in": payload.ttl_sec,
+        }
+
     @app_router.api_route("/api/documents/raw", methods=["GET", "HEAD"])
     async def view_raw_document(
         path: str,
         request: Request,
         doc_token: str | None = None,
-        tenant_id: str = Depends(get_tenant_id),
+        credentials: HTTPAuthorizationCredentials | None = Depends(_optional_bearer),  # noqa: B008
     ):
         """Streams an on-disk document for inline browser/webview viewing.
 
@@ -206,30 +275,46 @@ def register_file_routes(
         except Exception as e:
             logger.debug(f"Document resolution failed for {path}: {e}")
 
-        if resolved_path is None:
-            if _is_traversal_attempt(path):
-                raise HTTPException(
-                    status_code=403, detail="Access to specified path is forbidden"
-                )
-            raise HTTPException(status_code=404, detail="Document not found")
-
-        token_authorized = False
         if doc_token:
+            if resolved_path is None:
+                if _is_traversal_attempt(path):
+                    raise HTTPException(
+                        status_code=403, detail="Access to specified path is forbidden"
+                    )
+                raise HTTPException(status_code=404, detail="Document not found")
+
             from backend.security.scoped_tokens import (
                 ScopedTokenError,
                 verify_document_citation_token,
             )
 
             try:
-                verify_document_citation_token(doc_token, resolved_path)
-                token_authorized = True
+                token_tenant_id = verify_document_citation_token(
+                    doc_token, resolved_path
+                )
             except ScopedTokenError:
                 raise HTTPException(status_code=404, detail="Document not found")
 
-        if not token_authorized and not await _is_raw_doc_authorized_for_tenant(
-            resolved_path, tenant_id, request, config, allowed_dirs=allowed_candidates
-        ):
-            raise HTTPException(status_code=404, detail="Document not found")
+            if credentials is not None:
+                header_tenant_id = _resolve_raw_doc_tenant(request, credentials)
+                if header_tenant_id != token_tenant_id:
+                    raise HTTPException(status_code=404, detail="Document not found")
+        else:
+            tenant_id = _resolve_raw_doc_tenant(request, credentials)
+            if resolved_path is None:
+                if _is_traversal_attempt(path):
+                    raise HTTPException(
+                        status_code=403, detail="Access to specified path is forbidden"
+                    )
+                raise HTTPException(status_code=404, detail="Document not found")
+            if not await _is_raw_doc_authorized_for_tenant(
+                resolved_path,
+                tenant_id,
+                request,
+                config,
+                allowed_dirs=allowed_candidates,
+            ):
+                raise HTTPException(status_code=404, detail="Document not found")
 
         is_pdf = _detect_pdf_content(resolved_path)
         media_type = "application/pdf" if is_pdf else "application/octet-stream"

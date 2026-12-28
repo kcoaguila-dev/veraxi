@@ -528,7 +528,7 @@ register_sandbox_routes(
 )
 register_memory_routes(app, get_tenant_id, _get_supabase, config)
 register_usage_routes(app, get_tenant_id, _get_supabase, config)
-register_acp_routes(app, get_tenant_id, _get_supabase, config)
+register_acp_routes(app, get_tenant_id, _get_supabase, config, limiter=limiter)
 register_corpus_insights_routes(
     app,
     get_tenant_id,
@@ -553,7 +553,7 @@ register_github_app_routes(
     verify_infrastructure_access=verify_infrastructure_access,
     limiter=limiter,
 )
-register_eval_routes(app, get_tenant_id, _get_supabase, config)
+register_eval_routes(app, get_tenant_id, _get_supabase, config, limiter=limiter)
 register_sync_routes(app, get_tenant_id, _get_supabase, config)
 register_gdpr_routes(app, get_tenant_id, verify_infrastructure_access, limiter, config)
 register_mcp_transport_routes(
