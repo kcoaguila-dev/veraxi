@@ -117,7 +117,8 @@ def test_handle_new_auth_user_not_executable_by_clients(
                 "SELECT has_function_privilege(%s, 'public.handle_new_auth_user()', 'EXECUTE')",
                 (role,),
             )
-            assert cur.fetchone()[0] is False
+            row = cur.fetchone()
+            assert row is not None and row[0] is False
 
 
 def test_new_table_not_readable_by_anon_or_authenticated(

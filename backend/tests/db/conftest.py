@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import psycopg
@@ -23,7 +24,7 @@ def apply_sql_file(conn: psycopg.Connection, path: Path) -> None:
 
 
 @pytest.fixture(scope="session")
-def postgres_dsn() -> str:
+def postgres_dsn() -> Iterator[str]:
     """Start an ephemeral postgres:15-alpine container via Testcontainers."""
     try:
         from testcontainers.postgres import PostgresContainer
