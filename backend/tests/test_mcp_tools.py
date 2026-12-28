@@ -170,7 +170,7 @@ def test_insert_graph_nodes_success(mock_neo4j_class, mock_get_config):
     nodes = [{"type": "Person", "name": "Alice"}]
     relations = []
 
-    result = insert_graph_nodes(nodes, relations)
+    result = insert_graph_nodes(nodes, relations, tenant_id="test-tenant")
 
     assert result["status"] == "success"
     assert result["nodes_new"] == 1
