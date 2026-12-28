@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from email.message import Message
 import io
 import urllib.error
 
@@ -36,14 +37,14 @@ def test_classify_search_exception_maps_timeout_5xx_429_and_network_errors() -> 
     assert timeout.error_code == "timeout"
 
     err_503 = urllib.error.HTTPError(
-        "https://api.example.com", 503, "Service Unavailable", {}, io.BytesIO(b"")
+        "https://api.example.com", 503, "Service Unavailable", Message(), io.BytesIO(b"")
     )
     out_503 = classify_search_exception(err_503, provider="serper")
     assert out_503.status == "failed"
     assert out_503.error_code == "http_503"
 
     err_429 = urllib.error.HTTPError(
-        "https://api.example.com", 429, "Too Many Requests", {}, io.BytesIO(b"")
+        "https://api.example.com", 429, "Too Many Requests", Message(), io.BytesIO(b"")
     )
     out_429 = classify_search_exception(err_429, provider="brave")
     assert out_429.status == "degraded"
