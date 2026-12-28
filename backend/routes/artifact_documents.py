@@ -74,6 +74,37 @@ def _resolve_sibling(specifier: str, sibling_files: dict) -> str | None:
     return None
 
 
+def _detect_circular_sibling_imports(
+    modules: dict[str, str], errors: list[str]
+) -> None:
+    graph = {
+        spec: [
+            m.group(2)
+            for m in _IMPORT_STATEMENT_PATTERN.finditer(src)
+            if m.group(2).startswith(".") and not m.group(2).endswith(".css")
+        ]
+        for spec, src in modules.items()
+    }
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def dfs(node: str) -> None:
+        if node in visited:
+            return
+        if node in visiting:
+            errors.append(f"Circular sibling import involving {node}")
+            return
+        visiting.add(node)
+        for dep in graph.get(node, []):
+            if dep in graph:
+                dfs(dep)
+        visiting.discard(node)
+        visited.add(node)
+
+    for node in graph:
+        dfs(node)
+
+
 def _react_sibling_bundle(source: str, sibling_files: dict):
     """Compute (inlined_css, sibling_blocks_html, errors) for a
     React document with siblings — mirror of the Dart builder:
@@ -118,32 +149,7 @@ def _react_sibling_bundle(source: str, sibling_files: dict):
                 worklist.append(sibling_files[resolved])
 
     # Circular detection over the resolved graph.
-    graph = {
-        spec: [
-            m.group(2)
-            for m in _IMPORT_STATEMENT_PATTERN.finditer(src)
-            if m.group(2).startswith(".") and not m.group(2).endswith(".css")
-        ]
-        for spec, src in modules.items()
-    }
-    visiting: set[str] = set()
-    visited: set[str] = set()
-
-    def dfs(node: str) -> None:
-        if node in visited:
-            return
-        if node in visiting:
-            errors.append(f"Circular sibling import involving {node}")
-            return
-        visiting.add(node)
-        for dep in graph.get(node, []):
-            if dep in graph:
-                dfs(dep)
-        visiting.discard(node)
-        visited.add(node)
-
-    for node in graph:
-        dfs(node)
+    _detect_circular_sibling_imports(modules, errors)
 
     css_html = "\n".join(
         '  <style data-veraxi-sibling-css>\n'

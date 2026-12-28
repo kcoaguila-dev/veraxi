@@ -399,6 +399,26 @@ def get_cached_local_probe(base_url: str | None) -> LocalRuntimeProbe | None:
     return None
 
 
+def _parse_models_dev_reasoning_options(
+    reasoning_options: list[dict],
+) -> tuple[bool, list[str], bool]:
+    has_toggle = False
+    effort_values: list[str] = []
+    has_budget = False
+    for opt in reasoning_options:
+        opt_type = str(opt.get("type") or "").lower()
+        if opt_type == "toggle":
+            has_toggle = True
+        elif opt_type == "effort" and isinstance(opt.get("values"), list):
+            for val in opt["values"]:
+                norm = "off" if str(val).lower() == "none" else str(val).lower()
+                if norm in CANONICAL_LEVELS and norm not in effort_values:
+                    effort_values.append(norm)
+        elif opt_type == "budget_tokens":
+            has_budget = True
+    return has_toggle, effort_values, has_budget
+
+
 def _capability_from_models_dev(bare: str) -> ThinkingCapability | None:
     """Build a ThinkingCapability from models.dev ``reasoning_options``."""
     try:
@@ -414,20 +434,9 @@ def _capability_from_models_dev(bare: str) -> ThinkingCapability | None:
     if not entry.reasoning_options:
         return None
 
-    has_toggle = False
-    effort_values: list[str] = []
-    has_budget = False
-    for opt in entry.reasoning_options:
-        opt_type = str(opt.get("type") or "").lower()
-        if opt_type == "toggle":
-            has_toggle = True
-        elif opt_type == "effort" and isinstance(opt.get("values"), list):
-            for val in opt["values"]:
-                norm = "off" if str(val).lower() == "none" else str(val).lower()
-                if norm in CANONICAL_LEVELS and norm not in effort_values:
-                    effort_values.append(norm)
-        elif opt_type == "budget_tokens":
-            has_budget = True
+    has_toggle, effort_values, has_budget = _parse_models_dev_reasoning_options(
+        entry.reasoning_options
+    )
 
     if effort_values:
         if has_toggle and "off" not in effort_values:
@@ -459,6 +468,28 @@ def _capability_from_models_dev(bare: str) -> ThinkingCapability | None:
         return _GEMINI_25_FLASH_CAP if has_toggle else _GEMINI_25_PRO_CAP
 
     if has_toggle:
+        return _DEEPSEEK_TOGGLE_CAP
+    return None
+
+
+def _resolve_cloud_provider_capability(
+    prefix: str | None, bare: str
+) -> ThinkingCapability | None:
+    if prefix == "groq" or "gpt-oss" in bare or bare.startswith("qwen/"):
+        if "gpt-oss" in bare:
+            return _GROQ_GPT_OSS_CAP
+        if "qwen3" in bare or bare.startswith("qwen/qwen3"):
+            return _DEEPSEEK_TOGGLE_CAP
+        return _NO_THINKING
+    if bare.startswith(("gpt-", "o1", "o3", "o4", "davinci", "babbage")):
+        return _resolve_openai_capability(bare)
+    if bare.startswith("claude"):
+        return _resolve_anthropic_capability(bare)
+    if bare.startswith("gemini"):
+        return _resolve_gemini_capability(bare)
+    if bare.startswith("deepseek"):
+        if "reasoner" in bare or "r1" in bare:
+            return _DEEPSEEK_ALWAYS_ON_CAP
         return _DEEPSEEK_TOGGLE_CAP
     return None
 
@@ -495,23 +526,9 @@ def resolve_thinking_capability(
         if catalog_cap is not None:
             return catalog_cap
 
-    if prefix == "groq" or "gpt-oss" in bare or bare.startswith("qwen/"):
-        if "gpt-oss" in bare:
-            return _GROQ_GPT_OSS_CAP
-        if "qwen3" in bare or bare.startswith("qwen/qwen3"):
-            return _DEEPSEEK_TOGGLE_CAP
-        return _NO_THINKING
-
-    if bare.startswith(("gpt-", "o1", "o3", "o4", "davinci", "babbage")):
-        return _resolve_openai_capability(bare)
-    if bare.startswith("claude"):
-        return _resolve_anthropic_capability(bare)
-    if bare.startswith("gemini"):
-        return _resolve_gemini_capability(bare)
-    if bare.startswith("deepseek"):
-        if "reasoner" in bare or "r1" in bare:
-            return _DEEPSEEK_ALWAYS_ON_CAP
-        return _DEEPSEEK_TOGGLE_CAP
+    cloud_cap = _resolve_cloud_provider_capability(prefix, bare)
+    if cloud_cap is not None:
+        return cloud_cap
     if bare.startswith("magistral") or bare == "mistral-large-latest":
         return ThinkingCapability(
             mode="toggle",

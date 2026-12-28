@@ -139,6 +139,43 @@ def _resolve_sandbox_manager(tool_settings: dict):
     return get_default_manager()
 
 
+async def _run_sandbox_provider_action(
+    provider, session_id: str, t_name: str, command: str | None, t_input: dict
+) -> tuple[str, list[dict], int | None]:
+    events: list[dict] = []
+    if t_name == "sandbox_exec":
+        stdout_parts, stderr_parts = [], []
+        exit_code = None
+        async for event in provider.exec_command(
+            session_id,
+            command or "",
+            cwd=t_input.get("cwd"),
+            timeout_sec=int(t_input.get("timeout_sec") or 120),
+        ):
+            events.append(event.to_dict())
+            if event.kind == "stdout":
+                stdout_parts.append(event.data)
+            elif event.kind == "stderr":
+                stderr_parts.append(event.data)
+            elif event.kind == "exit":
+                exit_code = event.exit_code
+        content = "".join(stdout_parts)
+        if stderr_parts:
+            content += "\n[stderr]:\n" + "".join(stderr_parts)
+        content += f"\n[exit_code]: {exit_code}"
+        return content, events, exit_code
+    if t_name == "sandbox_read_file":
+        return await provider.read_file(session_id, str(t_input.get("path") or "")), events, None
+    if t_name == "sandbox_write_file":
+        await provider.write_file(
+            session_id, str(t_input.get("path") or ""), str(t_input.get("content") or "")
+        )
+        return f"Wrote {t_input.get('path')}", events, None
+    if t_name == "sandbox_diff":
+        return await provider.get_diff(session_id), events, None
+    return "", events, None
+
+
 async def _execute_sandbox_tool(tc: dict, tenant_id: str, tool_settings: dict) -> list:
     """Execute one sandbox_* tool call through the SandboxManager."""
     from backend.sandbox.policy import (
@@ -194,36 +231,9 @@ async def _execute_sandbox_tool(tc: dict, tenant_id: str, tool_settings: dict) -
     try:
         info = await manager.get_or_create_session(tenant_id, chat_id=chat_id)
         provider = manager.provider_for(info.session_id)
-        events: list[dict] = []
-        exit_code = None
-        if t_name == "sandbox_exec":
-            stdout_parts, stderr_parts = [], []
-            async for event in provider.exec_command(
-                info.session_id, command or "", cwd=t_input.get("cwd"),
-                timeout_sec=int(t_input.get("timeout_sec") or 120),
-            ):
-                events.append(event.to_dict())
-                if event.kind == "stdout":
-                    stdout_parts.append(event.data)
-                elif event.kind == "stderr":
-                    stderr_parts.append(event.data)
-                elif event.kind == "exit":
-                    exit_code = event.exit_code
-            content = "".join(stdout_parts)
-            if stderr_parts:
-                content += "\n[stderr]:\n" + "".join(stderr_parts)
-            content += f"\n[exit_code]: {exit_code}"
-        elif t_name == "sandbox_read_file":
-            content = await provider.read_file(info.session_id, str(t_input.get("path") or ""))
-        elif t_name == "sandbox_write_file":
-            await provider.write_file(
-                info.session_id, str(t_input.get("path") or ""), str(t_input.get("content") or "")
-            )
-            content = f"Wrote {t_input.get('path')}"
-        elif t_name == "sandbox_diff":
-            content = await provider.get_diff(info.session_id)
-        else:  # pragma: no cover - guarded by SANDBOX_TOOL_NAMES
-            content = ""
+        content, events, exit_code = await _run_sandbox_provider_action(
+            provider, info.session_id, t_name, command, t_input
+        )
         return [SandboxHit({
             "content": content,
             "sandbox_events": events,

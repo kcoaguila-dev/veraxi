@@ -158,36 +158,17 @@ class QdrantStorageClient:
             except Exception as err:
                 logger.debug("Failed closing Qdrant client: %s", err)
 
-    def create_collection(
-        self,
-        collection_name: str,
-        vector_size: int | None = None,
-        distance_metric: str = "Cosine",
-        force_recreate: bool = False,
-    ):
-        """Create a collection if it doesn't already exist."""
-        if vector_size is None:
-            from backend.config import get_config
+    @staticmethod
+    def _resolve_distance_enum(distance_metric: str) -> Distance:
+        return {
+            "EUCLID": Distance.EUCLID,
+            "DOT": Distance.DOT,
+            "MANHATTAN": Distance.MANHATTAN,
+        }.get(distance_metric.upper(), Distance.COSINE)
 
-            vector_size = get_config().embedding_dimension
-
-        init_key = (self._url, collection_name, vector_size)
-        if (
-            getattr(self, "_is_pooled", False)
-            and init_key in _INITIALIZED_COLLECTIONS
-            and self.client.collection_exists(collection_name)
-        ):
-            return
-
-        # Safely map the string to the official Qdrant Enum
-        d_enum = Distance.COSINE
-        if distance_metric.upper() == "EUCLID":
-            d_enum = Distance.EUCLID
-        elif distance_metric.upper() == "DOT":
-            d_enum = Distance.DOT
-        elif distance_metric.upper() == "MANHATTAN":
-            d_enum = Distance.MANHATTAN
-
+    def _maybe_recreate_collection(
+        self, collection_name: str, vector_size: int, force_recreate: bool
+    ) -> None:
         try:
             collection_info = self.client.get_collection(collection_name)
             existing_size = None
@@ -226,6 +207,31 @@ class QdrantStorageClient:
             import sentry_sdk
 
             sentry_sdk.capture_exception(e)
+
+    def create_collection(
+        self,
+        collection_name: str,
+        vector_size: int | None = None,
+        distance_metric: str = "Cosine",
+        force_recreate: bool = False,
+    ):
+        """Create a collection if it doesn't already exist."""
+        if vector_size is None:
+            from backend.config import get_config
+
+            vector_size = get_config().embedding_dimension
+
+        init_key = (self._url, collection_name, vector_size)
+        if (
+            getattr(self, "_is_pooled", False)
+            and init_key in _INITIALIZED_COLLECTIONS
+            and self.client.collection_exists(collection_name)
+        ):
+            return
+
+        # Safely map the string to the official Qdrant Enum
+        d_enum = self._resolve_distance_enum(distance_metric)
+        self._maybe_recreate_collection(collection_name, vector_size, force_recreate)
 
         from backend.config import get_config
 
