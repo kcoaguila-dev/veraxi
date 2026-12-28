@@ -13,16 +13,9 @@ from backend.services.pr_review import ReviewRequest, run_structured_review
 logger = logging.getLogger(__name__)
 
 
-def register_vuln_intel_routes(app_router, infra_dep, ingest_limit, _get_supabase=None):
-    """Register Vuln Intel, SAST/SARIF, Recon, ATT&CK, Alerts, and PR Review endpoints."""
+def _register_vuln_sync_and_report_routes(app_router, infra_dep, ingest_limit, _get_supabase=None):
     import backend.routes.code_intel as ci
     from backend.routes.code_intel import (
-        AlertIngestRequest,
-        AttackSyncRequest,
-        AuditDiffRequest,
-        ReconIngestRequest,
-        SarifIngestRequest,
-        VulnIgnoreRequest,
         VulnReportRequest,
     )
 
@@ -119,6 +112,14 @@ def register_vuln_intel_routes(app_router, infra_dep, ingest_limit, _get_supabas
         report["feed_synced_at"] = ci._last_vuln_sync_at.get(tenant_id)
         return report
 
+
+def _register_vuln_ignore_and_audit_routes(app_router, infra_dep, ingest_limit, _get_supabase=None):
+    import backend.routes.code_intel as ci
+    from backend.routes.code_intel import (
+        AuditDiffRequest,
+        VulnIgnoreRequest,
+    )
+
     @app_router.post("/api/v1/vuln/ignore")
     async def ignore_vuln(
         payload: VulnIgnoreRequest,
@@ -164,6 +165,13 @@ def register_vuln_intel_routes(app_router, infra_dep, ingest_limit, _get_supabas
             raise HTTPException(
                 status_code=500, detail="Failed to audit diff"
             ) from e
+
+
+def _register_vuln_review_and_sarif_routes(app_router, infra_dep, ingest_limit, _get_supabase=None):
+    import backend.routes.code_intel as ci
+    from backend.routes.code_intel import (
+        SarifIngestRequest,
+    )
 
     @app_router.post("/api/v1/code/review")
     @ingest_limit
@@ -250,6 +258,10 @@ def register_vuln_intel_routes(app_router, infra_dep, ingest_limit, _get_supabas
             ) from e
         return {"status": "ok", "tenant_id": tenant_id, **counts}
 
+def _register_vuln_recon_route(app_router, infra_dep, ingest_limit, _get_supabase=None):
+    import backend.routes.code_intel as ci
+    from backend.routes.code_intel import ReconIngestRequest
+
     @app_router.post("/api/v1/vuln/recon")
     @ingest_limit
     async def ingest_recon(
@@ -285,6 +297,14 @@ def register_vuln_intel_routes(app_router, infra_dep, ingest_limit, _get_supabas
                 status_code=500, detail="Failed to ingest recon findings"
             ) from e
         return {"status": "ok", "tenant_id": tenant_id, **counts}
+
+
+def _register_vuln_attack_and_alert_routes(app_router, infra_dep, ingest_limit, _get_supabase=None):
+    import backend.routes.code_intel as ci
+    from backend.routes.code_intel import (
+        AlertIngestRequest,
+        AttackSyncRequest,
+    )
 
     @app_router.post("/api/v1/vuln/attack/sync")
     @ingest_limit
@@ -366,3 +386,16 @@ def register_vuln_intel_routes(app_router, infra_dep, ingest_limit, _get_supabas
                 status_code=500, detail="Failed to ingest security alerts"
             ) from e
         return {"status": "ok", "tenant_id": tenant_id, **counts}
+
+
+def register_vuln_intel_routes(app_router, infra_dep, ingest_limit, _get_supabase=None):
+    """Register routes via cohesive sub-registrars."""
+    _register_vuln_sync_and_report_routes(app_router, infra_dep, ingest_limit, _get_supabase)
+    _register_vuln_ignore_and_audit_routes(app_router, infra_dep, ingest_limit, _get_supabase)
+    _register_vuln_review_and_sarif_routes(
+        app_router, infra_dep, ingest_limit, _get_supabase
+    )
+    _register_vuln_recon_route(
+        app_router, infra_dep, ingest_limit, _get_supabase
+    )
+    _register_vuln_attack_and_alert_routes(app_router, infra_dep, ingest_limit, _get_supabase)
