@@ -13,12 +13,28 @@ Strictly read-only; repair is intentionally separated into a guarded workflow.
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
 import sentry_sdk
 
 logger = logging.getLogger(__name__)
+
+
+class StaleReconciliationReportError(ValueError):
+    """Raised when repair is attempted using an expired reconciliation report."""
+
+
+@dataclass(frozen=True)
+class LinkRepairResult:
+    """Result of a guarded Neo4j <-> Qdrant link repair run."""
+
+    tenant_id: str
+    dry_run: bool
+    deleted_point_ids: list[str] = field(default_factory=list)
+    deleted_node_ids: list[str] = field(default_factory=list)
+    capped: bool = False
 
 
 @dataclass(frozen=True)
@@ -34,6 +50,7 @@ class LinkReconciliationReport:
     orphan_points_sample: list[str] = field(default_factory=list)
     orphan_nodes_sample: list[str] = field(default_factory=list)
     dangling_refs_sample: list[dict[str, str]] = field(default_factory=list)
+    generated_at: float = field(default_factory=time.time)
 
     @property
     def is_clean(self) -> bool:
@@ -176,3 +193,77 @@ def reconcile_tenant_links(
             report.dangling_ref_count,
         )
     return report
+
+
+def repair_tenant_links(
+    report: LinkReconciliationReport,
+    *,
+    neo4j_client: Any,
+    qdrant_client: Any,
+    collection_name: str,
+    dry_run: bool = True,
+    max_deletions: int = 100,
+    max_report_age_seconds: int = 900,
+) -> LinkRepairResult:
+    """Guarded repair for orphaned Qdrant points and Neo4j nodes.
+
+    Requires a fresh ``LinkReconciliationReport`` (within
+    ``max_report_age_seconds``), enforces a per-run ``max_deletions`` cap,
+    defaults to ``dry_run=True``, and logs an audit line per deletion.
+    """
+    age = time.time() - report.generated_at
+    if age > max_report_age_seconds:
+        raise StaleReconciliationReportError(
+            f"Reconciliation report for tenant={report.tenant_id} is {int(age)}s old "
+            f"(max allowed: {max_report_age_seconds}s). Re-run report before repair."
+        )
+
+    cap = max(0, max_deletions)
+    points_to_delete = list(report.orphan_points_sample[:cap])
+    remaining = max(0, cap - len(points_to_delete))
+    nodes_to_delete = list(report.orphan_nodes_sample[:remaining])
+    total_orphans = report.orphan_point_count + report.orphan_node_count
+    capped = total_orphans > (len(points_to_delete) + len(nodes_to_delete))
+
+    if dry_run:
+        return LinkRepairResult(
+            tenant_id=report.tenant_id,
+            dry_run=True,
+            deleted_point_ids=points_to_delete,
+            deleted_node_ids=nodes_to_delete,
+            capped=capped,
+        )
+
+    if points_to_delete:
+        raw_client = getattr(qdrant_client, "client", qdrant_client)
+        raw_client.delete(
+            collection_name=collection_name,
+            points_selector=points_to_delete,
+        )
+        for pid in points_to_delete:
+            logger.info(
+                "AUDIT link_reconciler deleted orphan qdrant_point_id=%s tenant=%s",
+                pid,
+                report.tenant_id,
+            )
+
+    if nodes_to_delete:
+        neo4j_client.execute_query(
+            "MATCH (n) WHERE n.tenant_id = $tenant_id AND elementId(n) IN $node_ids "
+            "DETACH DELETE n",
+            {"tenant_id": report.tenant_id, "node_ids": nodes_to_delete},
+        )
+        for nid in nodes_to_delete:
+            logger.info(
+                "AUDIT link_reconciler deleted orphan neo4j_node_id=%s tenant=%s",
+                nid,
+                report.tenant_id,
+            )
+
+    return LinkRepairResult(
+        tenant_id=report.tenant_id,
+        dry_run=False,
+        deleted_point_ids=points_to_delete,
+        deleted_node_ids=nodes_to_delete,
+        capped=capped,
+    )
