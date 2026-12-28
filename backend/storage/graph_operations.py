@@ -74,7 +74,8 @@ def _find_existing_node_id(
 def _backpropagate_links_to_qdrant(
     config,
     qdrant_links: dict[str, tuple[list[str], list[str]]],
-    tenant_id: str | None = None,
+    *,
+    tenant_id: str | None,
 ) -> None:
     """Batch updates Qdrant points with new neo4j_node_ids and entity_names."""
     if not qdrant_links:
@@ -237,7 +238,8 @@ def _upsert_single_graph_relation(
 def insert_graph_nodes(
     nodes: list[dict[str, Any]],
     relations: list[dict[str, Any]],
-    tenant_id: str = "default",
+    *,
+    tenant_id: str,
 ) -> dict[str, Any]:
     """
     Insert or merge graph nodes and relations into Neo4j without using an LLM API key.
@@ -296,7 +298,8 @@ def insert_graph_nodes(
 
 
 def purge_cooccurrence_relationships(
-    tenant_id: str = "default",
+    *,
+    tenant_id: str,
     relationship_types: list[str] | None = None,
 ) -> dict[str, Any]:
     """
