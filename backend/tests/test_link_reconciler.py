@@ -87,3 +87,84 @@ def test_reconciler_detects_orphan_points_orphan_nodes_and_dangling_refs() -> No
     assert report.dangling_refs_sample == [
         {"node_id": "n_dangling", "point_id": "p_missing"}
     ]
+
+
+def test_repair_refuses_stale_report_and_respects_dry_run_and_cap() -> None:
+    import time
+    import pytest
+    from backend.services.link_reconciler import (
+        LinkReconciliationReport,
+        StaleReconciliationReportError,
+        repair_tenant_links,
+    )
+
+    deleted_points: list = []
+
+    class _RawQdrant:
+        def delete(self, **kwargs):
+            deleted_points.append(kwargs)
+
+    neo4j = _FakeNeo4jClient([])
+    qdrant = SimpleNamespace(client=_RawQdrant())
+
+    stale_report = LinkReconciliationReport(
+        tenant_id="tenant-c",
+        qdrant_point_count=2,
+        neo4j_node_count=1,
+        orphan_point_count=1,
+        orphan_node_count=1,
+        dangling_ref_count=0,
+        orphan_points_sample=["p_old"],
+        orphan_nodes_sample=["n_old"],
+        generated_at=time.time() - 3600,
+    )
+    with pytest.raises(StaleReconciliationReportError):
+        repair_tenant_links(
+            stale_report,
+            neo4j_client=neo4j,
+            qdrant_client=qdrant,
+            collection_name="veraxi_docs",
+            dry_run=False,
+        )
+
+    fresh_report = LinkReconciliationReport(
+        tenant_id="tenant-c",
+        qdrant_point_count=3,
+        neo4j_node_count=2,
+        orphan_point_count=2,
+        orphan_node_count=1,
+        dangling_ref_count=0,
+        orphan_points_sample=["p1", "p2"],
+        orphan_nodes_sample=["n1"],
+        generated_at=time.time(),
+    )
+    dry = repair_tenant_links(
+        fresh_report,
+        neo4j_client=neo4j,
+        qdrant_client=qdrant,
+        collection_name="veraxi_docs",
+        dry_run=True,
+        max_deletions=2,
+    )
+    assert dry.dry_run is True
+    assert dry.capped is True
+    assert dry.deleted_point_ids == ["p1", "p2"]
+    assert dry.deleted_node_ids == []
+    assert deleted_points == []
+    assert neo4j.queries == []
+
+    live = repair_tenant_links(
+        fresh_report,
+        neo4j_client=neo4j,
+        qdrant_client=qdrant,
+        collection_name="veraxi_docs",
+        dry_run=False,
+        max_deletions=10,
+    )
+    assert live.dry_run is False
+    assert live.capped is False
+    assert live.deleted_point_ids == ["p1", "p2"]
+    assert live.deleted_node_ids == ["n1"]
+    assert len(deleted_points) == 1
+    assert len(neo4j.queries) == 1
+    assert "$tenant_id" in neo4j.queries[0][0]
