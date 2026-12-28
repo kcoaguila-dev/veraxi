@@ -137,6 +137,387 @@ def _ts_extract_call_target(
     return None
 
 
+class _TreeSitterFileWalker:
+    """Stateful AST walker that extracts symbols and edges from one tree-sitter file."""
+
+    def __init__(
+        self,
+        builder: _GraphBuilder,
+        module_node: CodeNode,
+        source: bytes,
+        relative_path: str,
+        language: str,
+    ) -> None:
+        self.builder = builder
+        self.module_node = module_node
+        self.source = source
+        self.relative_path = relative_path
+        self.language = language
+        self.defined_funcs: dict[str, str] = {}
+        self.imported_aliases: dict[str, str] = {}
+        self.pending_calls: list[tuple[CodeNode, Any]] = []
+        self.dart_ctx = (
+            _DartFileContext(relative_path=relative_path, module_node=module_node)
+            if language == "dart"
+            else None
+        )
+        self.ts_ctx = (
+            _TsJsFileContext(relative_path=relative_path, module_node=module_node)
+            if language in ("typescript", "javascript")
+            else None
+        )
+        self.go_ctx = (
+            _GoFileContext(
+                relative_path=relative_path,
+                package_dir=str(Path(relative_path).parent).replace("\\", "/") or ".",
+                module_node=module_node,
+            )
+            if language == "go"
+            else None
+        )
+        self.var_types_stack: list[dict[str, str]] = [{}]
+
+    def _current_vars(self) -> dict[str, str]:
+        return self.var_types_stack[-1]
+
+    def _make_node(self, label: str, name: str, qn: str, node: Any) -> CodeNode:
+        return self.builder.add_node(
+            CodeNode(
+                label=label,
+                name=name,
+                qualified_name=qn,
+                path=self.relative_path,
+                line=node.start_point[0] + 1,
+                language=self.language,
+                end_line=node.end_point[0] + 1,
+            )
+        )
+
+    def _ts_record_new_var(self, decl_node: Any) -> None:
+        for child in decl_node.children:
+            if child.type != "variable_declarator":
+                continue
+            name_n = child.child_by_field_name("name")
+            val_n = child.child_by_field_name("value")
+            if name_n is None or val_n is None or val_n.type != "new_expression":
+                continue
+            vname = _ts_node_text(name_n, self.source).strip()
+            ctor_n = val_n.child_by_field_name("constructor") or (
+                val_n.children[1] if len(val_n.children) > 1 else None
+            )
+            if ctor_n is not None and vname:
+                self._current_vars()[vname] = _ts_node_text(ctor_n, self.source).strip()
+
+    def _go_record_short_var(self, node: Any) -> None:
+        left_n = node.child_by_field_name("left")
+        right_n = node.child_by_field_name("right")
+        if left_n is None or right_n is None:
+            return
+        vname = _ts_node_text(left_n, self.source).strip().split(",")[0].strip()
+        raw_rhs = _ts_node_text(right_n, self.source).strip()
+        m = re.match(
+            r"^&?\s*([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)\s*\{",
+            raw_rhs,
+        )
+        if m and vname:
+            self._current_vars()[vname] = m.group(1)
+
+    def _walk_children(
+        self, children: list[Any], container: CodeNode, enclosing_class_qn: str | None
+    ) -> None:
+        last_func_node: CodeNode | None = None
+        for child in children:
+            if (
+                self.dart_ctx is not None
+                and child.type == "function_body"
+                and last_func_node is not None
+            ):
+                self.walk(child, last_func_node, enclosing_class_qn)
+                last_func_node = None
+                continue
+            last_func_node = self.walk(child, container, enclosing_class_qn)
+
+    def _handle_go_node(
+        self, node: Any, container: CodeNode
+    ) -> tuple[bool, CodeNode | None]:
+        go_ctx = self.go_ctx
+        assert go_ctx is not None
+        ntype = node.type
+        if ntype == "package_clause":
+            for child in node.children:
+                if child.type == "package_identifier":
+                    go_ctx.package_name = _ts_node_text(child, self.source).strip()
+            return True, None
+        if ntype == "import_spec":
+            self._handle_go_import_spec(node, go_ctx)
+            return True, None
+        if ntype == "type_spec":
+            return True, self._handle_go_type_spec(node, container, go_ctx)
+        if ntype == "method_declaration":
+            res = self._handle_go_method_decl(node, go_ctx)
+            return (res is not None), res
+        if ntype == "short_var_declaration":
+            self._go_record_short_var(node)
+        return False, None
+
+    def _handle_go_import_spec(self, node: Any, go_ctx: _GoFileContext) -> None:
+        alias: str | None = None
+        imp_path = ""
+        for child in node.children:
+            if child.type == "package_identifier":
+                alias = _ts_node_text(child, self.source).strip()
+            elif child.type == "interpreted_string_literal":
+                imp_path = _ts_node_text(child, self.source).strip().strip('"')
+        if imp_path:
+            pkg_alias = alias or imp_path.rsplit("/", 1)[-1]
+            go_ctx.imports[pkg_alias] = imp_path
+            self.builder.add_edge("IMPORTS", self.module_node, imp_path, "CodeModule")
+
+    def _handle_go_type_spec(
+        self, node: Any, container: CodeNode, go_ctx: _GoFileContext
+    ) -> CodeNode | None:
+        name_n = node.child_by_field_name("name")
+        type_n = node.child_by_field_name("type")
+        if name_n is None or type_n is None or type_n.type != "struct_type":
+            return None
+        sname = _ts_node_text(name_n, self.source).strip()
+        if not sname:
+            return None
+        sqn = f"{container.qualified_name}.{sname}"
+        snode = self._make_node("Class", sname, sqn, node)
+        self.builder.add_edge("DEFINES", container, sqn, "Class")
+        go_ctx.structs[sname] = sqn
+        go_ctx.top_defs[sname] = (sqn, "Class")
+        go_ctx.struct_methods.setdefault(sqn, {})
+        return snode
+
+    def _handle_go_method_decl(
+        self, node: Any, go_ctx: _GoFileContext
+    ) -> CodeNode | None:
+        recv_n = node.child_by_field_name("receiver")
+        name_n = node.child_by_field_name("name")
+        if recv_n is None or name_n is None:
+            return None
+        mname = _ts_node_text(name_n, self.source).strip()
+        recv_text = _ts_node_text(recv_n, self.source).strip()
+        m = re.search(r"\*?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$", recv_text)
+        struct_name = m.group(1) if m else ""
+        recv_var_m = re.match(r"^\(\s*([A-Za-z_][A-Za-z0-9_]*)\s+", recv_text)
+        recv_var = recv_var_m.group(1) if recv_var_m else ""
+        if not (struct_name and mname):
+            return None
+        struct_qn = (
+            go_ctx.structs.get(struct_name)
+            or f"{self.module_node.qualified_name}.{struct_name}"
+        )
+        func_qn = f"{struct_qn}.{mname}"
+        func_node = self._make_node("Function", mname, func_qn, node)
+        self.builder.add_edge("DEFINES", self.module_node, func_qn, "Function")
+        go_ctx.struct_methods.setdefault(struct_qn, {})[mname] = func_qn
+        go_ctx.struct_methods_by_name.setdefault(struct_name, {})[mname] = func_qn
+        self.var_types_stack.append({recv_var: struct_name} if recv_var else {})
+        self._walk_children(node.children, func_node, struct_qn)
+        self.var_types_stack.pop()
+        return func_node
+
+    def _handle_ts_decl(
+        self, node: Any, container: CodeNode, enclosing_class_qn: str | None
+    ) -> tuple[bool, CodeNode | None]:
+        ts_ctx = self.ts_ctx
+        assert ts_ctx is not None
+        if node.type == "export_statement":
+            reexp = _ts_extract_export_stmt(node, self.source)
+            if reexp is not None:
+                ts_ctx.reexports.append(reexp)
+                self.builder.add_edge(
+                    "IMPORTS", self.module_node, reexp.specifier, "CodeModule"
+                )
+                return True, None
+            return False, None
+        if node.type not in ("lexical_declaration", "variable_declaration"):
+            return False, None
+        if container.label == "Function":
+            self._ts_record_new_var(node)
+        last_func: CodeNode | None = None
+        for child in node.children:
+            if child.type != "variable_declarator":
+                continue
+            name_n = child.child_by_field_name("name")
+            val_n = child.child_by_field_name("value")
+            if (
+                name_n is None
+                or val_n is None
+                or val_n.type not in ("arrow_function", "function_expression")
+            ):
+                continue
+            fname = _ts_node_text(name_n, self.source).strip()
+            if not fname or fname in _NON_FUNCTION_NAMES:
+                continue
+            func_qn = f"{container.qualified_name}.{fname}"
+            func_node = self._make_node("Function", fname, func_qn, node)
+            self.builder.add_edge("DEFINES", container, func_qn, "Function")
+            self.defined_funcs[fname] = func_qn
+            if container is self.module_node:
+                ts_ctx.top_defs[fname] = (func_qn, "Function")
+            self.var_types_stack.append({})
+            self._walk_children(val_n.children, func_node, enclosing_class_qn)
+            self.var_types_stack.pop()
+            last_func = func_node
+        return (last_func is not None), last_func
+
+    def _handle_import(
+        self, node: Any, container: CodeNode, enclosing_class_qn: str | None
+    ) -> None:
+        if self.dart_ctx is not None:
+            directive = _dart_extract_directive(node, self.source)
+            if directive is not None:
+                self.dart_ctx.directives.append(directive)
+                if directive.kind in ("import", "export"):
+                    self.builder.add_edge(
+                        "IMPORTS", self.module_node, directive.uri, "CodeModule"
+                    )
+            return
+        if self.ts_ctx is not None:
+            imp = _ts_extract_import_stmt(node, self.source)
+            if imp is not None:
+                self.ts_ctx.imports.append(imp)
+                self.builder.add_edge(
+                    "IMPORTS", self.module_node, imp.specifier, "CodeModule"
+                )
+            return
+        if self.go_ctx is not None:
+            self._walk_children(node.children, container, enclosing_class_qn)
+            return
+        for target in _ts_extract_import_targets(node, self.source):
+            self.builder.add_edge("IMPORTS", self.module_node, target, "CodeModule")
+            alias = target.rsplit("/", 1)[-1].rsplit(".", 1)[-1]
+            if alias:
+                self.imported_aliases[alias] = target
+
+    def _handle_class(self, node: Any, container: CodeNode) -> bool:
+        name = _ts_child_name(node, self.source)
+        if not name:
+            return False
+        class_qn = f"{container.qualified_name}.{name}"
+        class_node = self._make_node("Class", name, class_qn, node)
+        self.builder.add_edge("DEFINES", container, class_qn, "Class")
+        if self.dart_ctx is not None:
+            self.dart_ctx.classes[name] = class_qn
+            self.dart_ctx.class_methods.setdefault(class_qn, {})
+        if self.ts_ctx is not None:
+            self.ts_ctx.classes[name] = class_qn
+            self.ts_ctx.top_defs[name] = (class_qn, "Class")
+            self.ts_ctx.class_methods.setdefault(class_qn, {})
+        for base in _ts_extract_superclasses(node, self.source):
+            if self.ts_ctx is not None:
+                self.ts_ctx.pending_inherits.append((class_node, base))
+            else:
+                self.builder.add_edge("INHERITS", class_node, base, "Class")
+                if self.dart_ctx is not None:
+                    self.dart_ctx.pending_inherits.append((class_node, base))
+        self._walk_children(node.children, class_node, class_qn)
+        return True
+
+    def _handle_function(
+        self, node: Any, container: CodeNode, enclosing_class_qn: str | None
+    ) -> CodeNode | None:
+        name = _ts_child_name(node, self.source)
+        if not name or name in _NON_FUNCTION_NAMES:
+            return None
+        func_qn = f"{container.qualified_name}.{name}"
+        func_node = self._make_node("Function", name, func_qn, node)
+        self.builder.add_edge("DEFINES", container, func_qn, "Function")
+        self.defined_funcs[name] = func_qn
+        if self.dart_ctx is not None:
+            if container.label == "Class":
+                self.dart_ctx.class_methods.setdefault(container.qualified_name, {})[
+                    name
+                ] = func_qn
+            else:
+                self.dart_ctx.top_defs[name] = (func_qn, "Function")
+            return func_node
+        if self.ts_ctx is not None:
+            if container.label == "Class":
+                self.ts_ctx.class_methods.setdefault(container.qualified_name, {})[
+                    name
+                ] = func_qn
+            else:
+                self.ts_ctx.top_defs[name] = (func_qn, "Function")
+        if self.go_ctx is not None:
+            self.go_ctx.top_defs[name] = (func_qn, "Function")
+        self.var_types_stack.append({})
+        self._walk_children(node.children, func_node, enclosing_class_qn)
+        self.var_types_stack.pop()
+        return func_node
+
+    def _record_call(
+        self, node: Any, container: CodeNode, enclosing_class_qn: str | None
+    ) -> None:
+        if self.dart_ctx is not None:
+            _dart_collect_calls_in_children(
+                node.children,
+                self.source,
+                container,
+                enclosing_class_qn,
+                self.dart_ctx.pending_calls,
+            )
+            return
+        if node.type not in _TS_CALL_TYPES:
+            return
+        if self.ts_ctx is not None or self.go_ctx is not None:
+            fn_node = node.child_by_field_name("function") or (
+                node.children[0] if node.children else None
+            )
+            if fn_node is None:
+                return
+            raw_fn = _ts_node_text(fn_node, self.source).strip()
+            if not raw_fn:
+                return
+            recv, cname = (
+                tuple(p.strip() for p in raw_fn.rsplit(".", 1))
+                if "." in raw_fn
+                else (None, raw_fn)
+            )
+            if self.ts_ctx is not None:
+                self.ts_ctx.pending_calls.append(
+                    _TsJsPendingCall(
+                        container, enclosing_class_qn, recv, cname, dict(self._current_vars())
+                    )
+                )
+            elif self.go_ctx is not None:
+                self.go_ctx.pending_calls.append(
+                    _GoPendingCall(container, recv, cname, dict(self._current_vars()))
+                )
+            return
+        self.pending_calls.append((container, node))
+
+    def walk(
+        self, node: Any, container: CodeNode, enclosing_class_qn: str | None = None
+    ) -> CodeNode | None:
+        if self.go_ctx is not None:
+            handled, res = self._handle_go_node(node, container)
+            if handled:
+                return res
+        if self.ts_ctx is not None:
+            handled, res = self._handle_ts_decl(node, container, enclosing_class_qn)
+            if handled:
+                return res
+        ntype = node.type
+        if ntype in _TS_IMPORT_TYPES:
+            self._handle_import(node, container, enclosing_class_qn)
+            return None
+        if ntype in _TS_CLASS_TYPES and self._handle_class(node, container):
+            return None
+        if ntype in _TS_FUNC_TYPES:
+            res = self._handle_function(node, container, enclosing_class_qn)
+            if res is not None:
+                return res
+        if container.label == "Function":
+            self._record_call(node, container, enclosing_class_qn)
+        self._walk_children(node.children, container, enclosing_class_qn)
+        return None
+
+
 def _parse_treesitter_file(
     builder: _GraphBuilder,
     module_node: CodeNode,
@@ -155,342 +536,17 @@ def _parse_treesitter_file(
         return False
 
     tree = parser.parse(source)
-    defined_funcs: dict[str, str] = {}
-    imported_aliases: dict[str, str] = {}
-    pending_calls: list[tuple[CodeNode, Any]] = []
-    dart_ctx = (
-        _DartFileContext(relative_path=relative_path, module_node=module_node)
-        if language == "dart"
-        else None
-    )
-    ts_ctx = (
-        _TsJsFileContext(relative_path=relative_path, module_node=module_node)
-        if language in ("typescript", "javascript")
-        else None
-    )
-    go_ctx = (
-        _GoFileContext(
-            relative_path=relative_path,
-            package_dir=str(Path(relative_path).parent).replace("\\", "/") or ".",
-            module_node=module_node,
-        )
-        if language == "go"
-        else None
-    )
-    var_types_stack: list[dict[str, str]] = [{}]
-
-    def _current_vars() -> dict[str, str]:
-        return var_types_stack[-1]
-
-    def _ts_record_new_var(decl_node: Any) -> None:
-        for child in decl_node.children:
-            if child.type != "variable_declarator":
-                continue
-            name_n = child.child_by_field_name("name")
-            val_n = child.child_by_field_name("value")
-            if name_n is None or val_n is None:
-                continue
-            vname = _ts_node_text(name_n, source).strip()
-            if val_n.type == "new_expression":
-                ctor_n = val_n.child_by_field_name("constructor") or (
-                    val_n.children[1] if len(val_n.children) > 1 else None
-                )
-                if ctor_n is not None and vname:
-                    _current_vars()[vname] = _ts_node_text(ctor_n, source).strip()
-
-    def _go_record_short_var(node: Any) -> None:
-        left_n = node.child_by_field_name("left")
-        right_n = node.child_by_field_name("right")
-        if left_n is None or right_n is None:
-            return
-        vname = _ts_node_text(left_n, source).strip().split(",")[0].strip()
-        raw_rhs = _ts_node_text(right_n, source).strip()
-        m = re.match(r"^&?\s*([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)\s*\{", raw_rhs)
-        if m and vname:
-            _current_vars()[vname] = m.group(1)
-
-    def _walk_children(
-        children: list[Any], container: CodeNode, enclosing_class_qn: str | None
-    ) -> None:
-        last_func_node: CodeNode | None = None
-        for child in children:
-            if (
-                dart_ctx is not None
-                and child.type == "function_body"
-                and last_func_node is not None
-            ):
-                walk(child, last_func_node, enclosing_class_qn)
-                last_func_node = None
-                continue
-            last_func_node = walk(child, container, enclosing_class_qn)
-
-    def walk(
-        node: Any, container: CodeNode, enclosing_class_qn: str | None = None
-    ) -> CodeNode | None:
-        ntype = node.type
-        if go_ctx is not None and ntype == "package_clause":
-            for child in node.children:
-                if child.type == "package_identifier":
-                    go_ctx.package_name = _ts_node_text(child, source).strip()
-            return None
-
-        if go_ctx is not None and ntype == "import_spec":
-            alias: str | None = None
-            imp_path = ""
-            for child in node.children:
-                if child.type == "package_identifier":
-                    alias = _ts_node_text(child, source).strip()
-                elif child.type == "interpreted_string_literal":
-                    imp_path = _ts_node_text(child, source).strip().strip('"')
-            if imp_path:
-                pkg_alias = alias or imp_path.rsplit("/", 1)[-1]
-                go_ctx.imports[pkg_alias] = imp_path
-                builder.add_edge("IMPORTS", module_node, imp_path, "CodeModule")
-            return None
-
-        if go_ctx is not None and ntype == "type_spec":
-            name_n = node.child_by_field_name("name")
-            type_n = node.child_by_field_name("type")
-            if name_n is not None and type_n is not None and type_n.type == "struct_type":
-                sname = _ts_node_text(name_n, source).strip()
-                if sname:
-                    sqn = f"{container.qualified_name}.{sname}"
-                    snode = builder.add_node(
-                        CodeNode(
-                            label="Class",
-                            name=sname,
-                            qualified_name=sqn,
-                            path=relative_path,
-                            line=node.start_point[0] + 1,
-                            language=language,
-                            end_line=node.end_point[0] + 1,
-                        )
-                    )
-                    builder.add_edge("DEFINES", container, sqn, "Class")
-                    go_ctx.structs[sname] = sqn
-                    go_ctx.top_defs[sname] = (sqn, "Class")
-                    go_ctx.struct_methods.setdefault(sqn, {})
-                    return snode
-            return None
-
-        if go_ctx is not None and ntype == "method_declaration":
-            recv_n = node.child_by_field_name("receiver")
-            name_n = node.child_by_field_name("name")
-            if recv_n is not None and name_n is not None:
-                mname = _ts_node_text(name_n, source).strip()
-                recv_text = _ts_node_text(recv_n, source)
-                m = re.search(r"\*?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$", recv_text.strip())
-                struct_name = m.group(1) if m else ""
-                recv_var_m = re.match(r"^\(\s*([A-Za-z_][A-Za-z0-9_]*)\s+", recv_text.strip())
-                recv_var = recv_var_m.group(1) if recv_var_m else ""
-                if struct_name and mname:
-                    struct_qn = go_ctx.structs.get(struct_name) or f"{module_node.qualified_name}.{struct_name}"
-                    func_qn = f"{struct_qn}.{mname}"
-                    func_node = builder.add_node(
-                        CodeNode(
-                            label="Function",
-                            name=mname,
-                            qualified_name=func_qn,
-                            path=relative_path,
-                            line=node.start_point[0] + 1,
-                            language=language,
-                            end_line=node.end_point[0] + 1,
-                        )
-                    )
-                    builder.add_edge("DEFINES", module_node, func_qn, "Function")
-                    go_ctx.struct_methods.setdefault(struct_qn, {})[mname] = func_qn
-                    go_ctx.struct_methods_by_name.setdefault(struct_name, {})[mname] = func_qn
-                    var_types_stack.append({recv_var: struct_name} if recv_var else {})
-                    _walk_children(node.children, func_node, struct_qn)
-                    var_types_stack.pop()
-                    return func_node
-
-        if go_ctx is not None and ntype == "short_var_declaration":
-            _go_record_short_var(node)
-
-        if ts_ctx is not None and ntype == "export_statement":
-            reexp = _ts_extract_export_stmt(node, source)
-            if reexp is not None:
-                ts_ctx.reexports.append(reexp)
-                builder.add_edge("IMPORTS", module_node, reexp.specifier, "CodeModule")
-                return None
-
-        if ts_ctx is not None and ntype in ("lexical_declaration", "variable_declaration"):
-            if container.label == "Function":
-                _ts_record_new_var(node)
-            last_func: CodeNode | None = None
-            for child in node.children:
-                if child.type != "variable_declarator":
-                    continue
-                name_n = child.child_by_field_name("name")
-                val_n = child.child_by_field_name("value")
-                if name_n is not None and val_n is not None and val_n.type in ("arrow_function", "function_expression"):
-                    fname = _ts_node_text(name_n, source).strip()
-                    if fname and fname not in _NON_FUNCTION_NAMES:
-                        func_qn = f"{container.qualified_name}.{fname}"
-                        func_node = builder.add_node(
-                            CodeNode(
-                                label="Function",
-                                name=fname,
-                                qualified_name=func_qn,
-                                path=relative_path,
-                                line=node.start_point[0] + 1,
-                                language=language,
-                                end_line=node.end_point[0] + 1,
-                            )
-                        )
-                        builder.add_edge("DEFINES", container, func_qn, "Function")
-                        defined_funcs[fname] = func_qn
-                        if container is module_node:
-                            ts_ctx.top_defs[fname] = (func_qn, "Function")
-                        var_types_stack.append({})
-                        _walk_children(val_n.children, func_node, enclosing_class_qn)
-                        var_types_stack.pop()
-                        last_func = func_node
-            if last_func is not None:
-                return last_func
-
-        if ntype in _TS_IMPORT_TYPES:
-            if dart_ctx is not None:
-                directive = _dart_extract_directive(node, source)
-                if directive is not None:
-                    dart_ctx.directives.append(directive)
-                    if directive.kind in ("import", "export"):
-                        builder.add_edge("IMPORTS", module_node, directive.uri, "CodeModule")
-                return None
-            if ts_ctx is not None:
-                imp = _ts_extract_import_stmt(node, source)
-                if imp is not None:
-                    ts_ctx.imports.append(imp)
-                    builder.add_edge("IMPORTS", module_node, imp.specifier, "CodeModule")
-                return None
-            if go_ctx is not None:
-                _walk_children(node.children, container, enclosing_class_qn)
-                return None
-            for target in _ts_extract_import_targets(node, source):
-                builder.add_edge("IMPORTS", module_node, target, "CodeModule")
-                alias = target.rsplit("/", 1)[-1].rsplit(".", 1)[-1]
-                if alias:
-                    imported_aliases[alias] = target
-            return None
-
-        if ntype in _TS_CLASS_TYPES:
-            name = _ts_child_name(node, source)
-            if name:
-                class_qn = f"{container.qualified_name}.{name}"
-                class_node = builder.add_node(
-                    CodeNode(
-                        label="Class",
-                        name=name,
-                        qualified_name=class_qn,
-                        path=relative_path,
-                        line=node.start_point[0] + 1,
-                        language=language,
-                        end_line=node.end_point[0] + 1,
-                    )
-                )
-                builder.add_edge("DEFINES", container, class_qn, "Class")
-                if dart_ctx is not None:
-                    dart_ctx.classes[name] = class_qn
-                    dart_ctx.class_methods.setdefault(class_qn, {})
-                if ts_ctx is not None:
-                    ts_ctx.classes[name] = class_qn
-                    ts_ctx.top_defs[name] = (class_qn, "Class")
-                    ts_ctx.class_methods.setdefault(class_qn, {})
-                for base in _ts_extract_superclasses(node, source):
-                    if ts_ctx is not None:
-                        ts_ctx.pending_inherits.append((class_node, base))
-                    else:
-                        builder.add_edge("INHERITS", class_node, base, "Class")
-                        if dart_ctx is not None:
-                            dart_ctx.pending_inherits.append((class_node, base))
-                _walk_children(node.children, class_node, class_qn)
-                return None
-
-        if ntype in _TS_FUNC_TYPES:
-            name = _ts_child_name(node, source)
-            if name and name not in _NON_FUNCTION_NAMES:
-                func_qn = f"{container.qualified_name}.{name}"
-                func_node = builder.add_node(
-                    CodeNode(
-                        label="Function",
-                        name=name,
-                        qualified_name=func_qn,
-                        path=relative_path,
-                        line=node.start_point[0] + 1,
-                        language=language,
-                        end_line=node.end_point[0] + 1,
-                    )
-                )
-                builder.add_edge("DEFINES", container, func_qn, "Function")
-                defined_funcs[name] = func_qn
-                if dart_ctx is not None:
-                    if container.label == "Class":
-                        dart_ctx.class_methods.setdefault(container.qualified_name, {})[name] = func_qn
-                    else:
-                        dart_ctx.top_defs[name] = (func_qn, "Function")
-                    # Dart's function_body is a sibling of method_signature /
-                    # function_signature, not a child; recursing here would
-                    # visit function_signature inside method_signature twice.
-                    return func_node
-                if ts_ctx is not None:
-                    if container.label == "Class":
-                        ts_ctx.class_methods.setdefault(container.qualified_name, {})[name] = func_qn
-                    else:
-                        ts_ctx.top_defs[name] = (func_qn, "Function")
-                if go_ctx is not None:
-                    go_ctx.top_defs[name] = (func_qn, "Function")
-                var_types_stack.append({})
-                _walk_children(node.children, func_node, enclosing_class_qn)
-                var_types_stack.pop()
-                return func_node
-
-        if dart_ctx is not None and container.label == "Function":
-            _dart_collect_calls_in_children(
-                node.children, source, container, enclosing_class_qn, dart_ctx.pending_calls
-            )
-        elif ts_ctx is not None and ntype in _TS_CALL_TYPES and container.label == "Function":
-            fn_node = node.child_by_field_name("function") or (node.children[0] if node.children else None)
-            if fn_node is not None:
-                raw_fn = _ts_node_text(fn_node, source).strip()
-                if "." in raw_fn:
-                    recv, cname = raw_fn.rsplit(".", 1)
-                    ts_ctx.pending_calls.append(
-                        _TsJsPendingCall(container, enclosing_class_qn, recv.strip(), cname.strip(), dict(_current_vars()))
-                    )
-                elif raw_fn:
-                    ts_ctx.pending_calls.append(
-                        _TsJsPendingCall(container, enclosing_class_qn, None, raw_fn, dict(_current_vars()))
-                    )
-        elif go_ctx is not None and ntype in _TS_CALL_TYPES and container.label == "Function":
-            fn_node = node.child_by_field_name("function") or (node.children[0] if node.children else None)
-            if fn_node is not None:
-                raw_fn = _ts_node_text(fn_node, source).strip()
-                if "." in raw_fn:
-                    recv, cname = raw_fn.rsplit(".", 1)
-                    go_ctx.pending_calls.append(
-                        _GoPendingCall(container, recv.strip(), cname.strip(), dict(_current_vars()))
-                    )
-                elif raw_fn:
-                    go_ctx.pending_calls.append(
-                        _GoPendingCall(container, None, raw_fn, dict(_current_vars()))
-                    )
-        elif ntype in _TS_CALL_TYPES and container.label == "Function":
-            pending_calls.append((container, node))
-
-        _walk_children(node.children, container, enclosing_class_qn)
-        return None
-
-    walk(tree.root_node, module_node, None)
-    if dart_ctx is not None:
-        builder.dart_contexts[relative_path] = dart_ctx
-    if ts_ctx is not None:
-        builder.ts_contexts[relative_path] = ts_ctx
-    if go_ctx is not None:
-        builder.go_contexts[relative_path] = go_ctx
-    for caller_node, call_node in pending_calls:
+    walker = _TreeSitterFileWalker(builder, module_node, source, relative_path, language)
+    walker.walk(tree.root_node, module_node, None)
+    if walker.dart_ctx is not None:
+        builder.dart_contexts[relative_path] = walker.dart_ctx
+    if walker.ts_ctx is not None:
+        builder.ts_contexts[relative_path] = walker.ts_ctx
+    if walker.go_ctx is not None:
+        builder.go_contexts[relative_path] = walker.go_ctx
+    for caller_node, call_node in walker.pending_calls:
         resolved = _ts_extract_call_target(
-            call_node, source, defined_funcs, imported_aliases
+            call_node, source, walker.defined_funcs, walker.imported_aliases
         )
         if resolved is not None:
             target_qn, target_label = resolved
