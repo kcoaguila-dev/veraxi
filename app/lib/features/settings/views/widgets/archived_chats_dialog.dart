@@ -31,7 +31,9 @@ class _ArchivedChatsDialogState extends ConsumerState<ArchivedChatsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(chatViewModelProvider);
+    final state = ref.watch(
+      chatViewModelProvider.select((s) => (pastThreads: s.pastThreads)),
+    );
     final viewModel = ref.read(chatViewModelProvider.notifier);
 
     final archivedChats =

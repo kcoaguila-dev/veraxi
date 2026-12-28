@@ -9,7 +9,15 @@ class ProjectDashboardView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(chatViewModelProvider);
+    final state = ref.watch(
+      chatViewModelProvider.select(
+        (s) => (
+          activeProjectId: s.activeProjectId,
+          activeProjectName: s.activeProjectName,
+          pastThreads: s.pastThreads,
+        ),
+      ),
+    );
     final viewModel = ref.read(chatViewModelProvider.notifier);
     final projectId = state.activeProjectId;
     final projectName = state.activeProjectName ?? 'Project';

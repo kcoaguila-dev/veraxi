@@ -20,7 +20,9 @@ class _AllProjectsDashboardViewState
 
   @override
   Widget build(BuildContext context) {
-    final chatState = ref.watch(chatViewModelProvider);
+    final chatState = ref.watch(
+      chatViewModelProvider.select((s) => (pastThreads: s.pastThreads)),
+    );
     final projectState = ref.watch(projectViewModelProvider);
     final projectViewModel = ref.read(projectViewModelProvider.notifier);
 

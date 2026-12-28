@@ -70,11 +70,14 @@ final quickActionReplyProvider = Provider<List<CodeArtifact>?>((ref) {
   if (open != pending.open) return null;
   final messageIndex = pending.open.messageIndex;
   if (messageIndex == null) return null;
-  final state = ref.watch(chatViewModelProvider);
-  return quickActionReplyArtifacts(
-    state,
-    threadId: pending.open.threadId,
-    afterMessageIndex: messageIndex,
+  return ref.watch(
+    chatViewModelProvider.select(
+      (state) => quickActionReplyArtifacts(
+        state,
+        threadId: pending.open.threadId,
+        afterMessageIndex: messageIndex,
+      ),
+    ),
   );
 });
 
@@ -105,11 +108,14 @@ final quickActionReplyContentProvider = Provider<String?>((ref) {
   if (open != pending.open) return null;
   final messageIndex = pending.open.messageIndex;
   if (messageIndex == null) return null;
-  final state = ref.watch(chatViewModelProvider);
-  return quickActionReplyContent(
-    state,
-    threadId: pending.open.threadId,
-    afterMessageIndex: messageIndex,
+  return ref.watch(
+    chatViewModelProvider.select(
+      (state) => quickActionReplyContent(
+        state,
+        threadId: pending.open.threadId,
+        afterMessageIndex: messageIndex,
+      ),
+    ),
   );
 });
 
