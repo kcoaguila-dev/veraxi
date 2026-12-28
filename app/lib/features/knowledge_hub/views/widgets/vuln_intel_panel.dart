@@ -1,6 +1,3 @@
-import 'dart:convert';
-
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/theme/obsidian_tokens.dart';
@@ -215,21 +212,7 @@ class VulnIntelToolbarActions extends ConsumerWidget {
 
         final uploadButton = ElevatedButton.icon(
           style: workbenchMode ? workbenchSecondaryButtonStyle() : null,
-          onPressed: state.scanningVuln
-              ? null
-              : () async {
-                  final picked = await FilePicker.pickFiles(
-                    type: FileType.custom,
-                    allowedExtensions: ['json'],
-                  );
-                  if (picked.isEmpty) return;
-                  final file = picked.first;
-                  final bytes = await file.readAsBytes();
-                  viewModel.setSbomFromText(
-                    utf8.decode(bytes, allowMalformed: true),
-                    fileName: file.name,
-                  );
-                },
+          onPressed: state.scanningVuln ? null : viewModel.pickSbomFile,
           icon: const Icon(Icons.upload_file_outlined, size: 15),
           label: Text(
             compact ? 'Upload SBOM' : 'Upload SBOM (CycloneDX/SPDX)',

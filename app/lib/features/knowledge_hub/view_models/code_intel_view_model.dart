@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:veraxi_app/features/knowledge_hub/data/code_intel_repository.dart';
 
 // Re-export the models so views can import them from the ViewModel
@@ -346,13 +347,19 @@ class CodeIntelState {
 final codeIntelViewModelProvider =
     StateNotifierProvider<CodeIntelViewModel, CodeIntelState>((ref) {
   final repository = ref.watch(codeIntelRepositoryProvider);
-  return CodeIntelViewModel(repository);
+  final filePicker = ref.watch(filePickerServiceProvider);
+  return CodeIntelViewModel(repository, filePicker: filePicker);
 });
 
 class CodeIntelViewModel extends StateNotifier<CodeIntelState> {
   final CodeIntelRepository _repository;
+  final FilePickerService _filePicker;
 
-  CodeIntelViewModel(this._repository) : super(const CodeIntelState());
+  CodeIntelViewModel(
+    this._repository, {
+    FilePickerService filePicker = const PlatformFilePickerService(),
+  })  : _filePicker = filePicker,
+        super(const CodeIntelState());
 
   Future<void> indexRepo(String repoPath) async {
     final path = repoPath.trim();
@@ -556,6 +563,15 @@ class CodeIntelViewModel extends StateNotifier<CodeIntelState> {
       state = state.copyWith(diffAuditBusy: false);
       return null;
     }
+  }
+
+  /// Open a platform file picker for a CycloneDX/SPDX JSON SBOM and load it.
+  Future<void> pickSbomFile() async {
+    final picked = await _filePicker.pickTextFile(
+      allowedExtensions: const ['json'],
+    );
+    if (picked == null) return;
+    setSbomFromText(picked.text, fileName: picked.name);
   }
 
   /// Store an uploaded SBOM parsed from [text] (CycloneDX or SPDX JSON).
