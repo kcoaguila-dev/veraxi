@@ -234,6 +234,250 @@ def _resolve_tenant_id_by_customer(customer_id: str | None, config: Any) -> str 
     return None
 
 
+async def _handle_create_checkout_session(
+    request: CheckoutSessionRequest, tenant_id: str
+) -> dict[str, Any]:
+    active_config = get_config()
+    if (
+        not getattr(active_config, "is_enterprise", False)
+        or not active_config.stripe_api_key
+    ):
+        raise HTTPException(
+            status_code=501,
+            detail="Billing is disabled in self-hosted / non-enterprise mode.",
+        )
+    stripe = _get_stripe()
+    stripe.api_key = active_config.stripe_api_key
+    checkout_base = _checkout_redirect_base(active_config)
+    try:
+        plan_spec = _resolve_plan_spec(request.plan)
+        unit_amount = plan_spec["unit_amount"]
+        plan_name = plan_spec["name"]
+        interval = plan_spec["interval"]
+        tier = plan_spec["tier"]
+
+        def _create_session():
+            return stripe.checkout.Session.create(
+                line_items=[
+                    {
+                        "price_data": {
+                            "currency": "usd",
+                            "product_data": {"name": plan_name},
+                            "unit_amount": unit_amount,
+                            "recurring": {"interval": interval},
+                        },
+                        "quantity": 1,
+                    }
+                ],
+                mode="subscription",
+                metadata={"tenant_id": tenant_id, "tier": tier, "plan": request.plan},
+                subscription_data={
+                    "metadata": {
+                        "tenant_id": tenant_id,
+                        "tier": tier,
+                        "plan": request.plan,
+                    }
+                },
+                success_url=f"{checkout_base}?success=true",
+                cancel_url=f"{checkout_base}?canceled=true",
+                client_reference_id=tenant_id,
+            )
+
+        session = await asyncio.to_thread(_create_session)
+        return {"checkout_url": session.url}
+    except Exception as e:
+        sentry_sdk.capture_exception(e)
+        logger.error("Stripe checkout session creation failed: %s", e)
+        raise HTTPException(
+            status_code=500, detail="Failed to create checkout session."
+        ) from e
+
+
+async def _handle_billing_portal_session(tenant_id: str) -> dict[str, Any]:
+    active_config = get_config()
+    if (
+        not getattr(active_config, "is_enterprise", False)
+        or not active_config.stripe_api_key
+    ):
+        raise HTTPException(
+            status_code=501,
+            detail="Billing is disabled in self-hosted / non-enterprise mode.",
+        )
+    stripe = _get_stripe()
+    stripe.api_key = active_config.stripe_api_key
+    checkout_base = _checkout_redirect_base(active_config)
+
+    def _fetch_customer_id() -> str | None:
+        sb = _create_supabase_client(active_config)
+        res = (
+            sb.table("users")
+            .select("stripe_customer_id")
+            .eq("id", tenant_id)
+            .execute()
+        )
+        if res.data:
+            return res.data[0].get("stripe_customer_id")
+        return None
+
+    customer_id = await asyncio.to_thread(_fetch_customer_id)
+    if not customer_id:
+        raise HTTPException(
+            status_code=404, detail="No active billing customer found."
+        )
+    try:
+        portal = await asyncio.to_thread(
+            stripe.billing_portal.Session.create,
+            customer=customer_id,
+            return_url=checkout_base,
+        )
+        return {"portal_url": portal.url}
+    except Exception as e:
+        sentry_sdk.capture_exception(e)
+        logger.error("Stripe billing portal creation failed: %s", e)
+        raise HTTPException(
+            status_code=500, detail="Failed to open billing portal."
+        ) from e
+
+
+async def _handle_get_billing_status(tenant_id: str) -> dict[str, Any]:
+    active_config = get_config()
+    if not getattr(active_config, "is_enterprise", False):
+        return {
+            "is_subscribed": False,
+            "tier": "community",
+            "subscription_status": "self_hosted",
+            "current_period_end": None,
+            "has_customer": False,
+        }
+
+    def _fetch_status() -> dict[str, Any]:
+        sb = _create_supabase_client(active_config)
+        res = (
+            sb.table("users")
+            .select(
+                "is_subscribed, subscription_tier, subscription_status, "
+                "current_period_end, stripe_customer_id"
+            )
+            .eq("id", tenant_id)
+            .execute()
+        )
+        return res.data[0] if res.data else {}
+
+    row = await asyncio.to_thread(_fetch_status)
+    return {
+        "is_subscribed": bool(row.get("is_subscribed", False)),
+        "tier": str(row.get("subscription_tier") or "community"),
+        "subscription_status": str(row.get("subscription_status") or "inactive"),
+        "current_period_end": row.get("current_period_end"),
+        "has_customer": bool(row.get("stripe_customer_id")),
+    }
+
+
+async def _handle_stripe_webhook(request: Request) -> dict[str, str]:
+    active_config = get_config()
+    if (
+        not getattr(active_config, "is_enterprise", False)
+        or not active_config.stripe_api_key
+    ):
+        raise HTTPException(
+            status_code=501,
+            detail="Billing webhook is disabled in self-hosted mode.",
+        )
+    stripe = _get_stripe()
+    stripe.api_key = active_config.stripe_api_key
+    payload = await request.body()
+    sig_header = request.headers.get("stripe-signature")
+    event = _verify_stripe_signature(
+        payload, sig_header, active_config.stripe_webhook_secret
+    )
+    event_type = event["type"]
+    obj = event["data"]["object"]
+    tenant_id = _extract_event_tenant_id(obj)
+    tier = _extract_event_tier(obj)
+    status_str = _normalize_subscription_status(event_type, obj)
+    period_end = _extract_current_period_end(obj)
+    redis = getattr(request.app.state, "redis", None)
+
+    try:
+        if not tenant_id and obj.get("customer"):
+            tenant_id = await asyncio.to_thread(
+                _resolve_tenant_id_by_customer, obj.get("customer"), active_config
+            )
+
+        if event_type == "checkout.session.completed":
+            payment_status = obj.get("payment_status")
+            if payment_status is not None and payment_status != "paid":
+                logger.info(
+                    "Deferring activation for unpaid checkout session (tenant=%s, payment_status=%s)",
+                    tenant_id,
+                    payment_status,
+                )
+            else:
+                logger.info("Stripe checkout completed for tenant: %s", tenant_id)
+                await _set_tenant_subscription(
+                    tenant_id,
+                    True,
+                    active_config,
+                    redis,
+                    stripe_customer_id=obj.get("customer"),
+                    subscription_tier=tier,
+                    subscription_status=status_str,
+                    current_period_end=period_end,
+                )
+        elif event_type == "checkout.session.async_payment_succeeded":
+            logger.info("Stripe async payment succeeded for tenant: %s", tenant_id)
+            await _set_tenant_subscription(
+                tenant_id,
+                True,
+                active_config,
+                redis,
+                stripe_customer_id=obj.get("customer"),
+                subscription_tier=tier,
+                subscription_status=status_str,
+                current_period_end=period_end,
+            )
+        elif event_type == "customer.subscription.updated":
+            is_active = obj.get("status") in ("active", "trialing")
+            await _set_tenant_subscription(
+                tenant_id,
+                is_active,
+                active_config,
+                redis,
+                subscription_tier=tier,
+                subscription_status=status_str,
+                current_period_end=period_end,
+            )
+        elif event_type in (
+            "customer.subscription.deleted",
+            "invoice.payment_failed",
+        ):
+            logger.info(
+                "Revoking subscription for tenant %s on %s", tenant_id, event_type
+            )
+            revoked_tier = (
+                "community" if event_type == "customer.subscription.deleted" else None
+            )
+            await _set_tenant_subscription(
+                tenant_id,
+                False,
+                active_config,
+                redis,
+                subscription_tier=revoked_tier,
+                subscription_status=status_str,
+                current_period_end=period_end,
+            )
+        else:
+            logger.info("Unhandled Stripe event type: %s", event_type)
+    except Exception as e:
+        sentry_sdk.capture_exception(e)
+        logger.error("Failed processing Stripe webhook %s: %s", event_type, e)
+        raise HTTPException(
+            status_code=500, detail="Failed to process billing event."
+        ) from e
+
+    return {"status": "success"}
+
+
 def register_payment_routes(
     app_router: Any,
     get_tenant_id: Any,
@@ -248,60 +492,7 @@ def register_payment_routes(
     async def create_checkout_session(
         request: CheckoutSessionRequest, tenant_id: str = Depends(get_tenant_id)
     ) -> dict[str, Any]:
-        active_config = get_config()
-        if (
-            not getattr(active_config, "is_enterprise", False)
-            or not active_config.stripe_api_key
-        ):
-            raise HTTPException(
-                status_code=501,
-                detail="Billing is disabled in self-hosted / non-enterprise mode.",
-            )
-        stripe = _get_stripe()
-        stripe.api_key = active_config.stripe_api_key
-        checkout_base = _checkout_redirect_base(active_config)
-        try:
-            plan_spec = _resolve_plan_spec(request.plan)
-            unit_amount = plan_spec["unit_amount"]
-            plan_name = plan_spec["name"]
-            interval = plan_spec["interval"]
-            tier = plan_spec["tier"]
-
-            def _create_session():
-                return stripe.checkout.Session.create(
-                    line_items=[
-                        {
-                            "price_data": {
-                                "currency": "usd",
-                                "product_data": {"name": plan_name},
-                                "unit_amount": unit_amount,
-                                "recurring": {"interval": interval},
-                            },
-                            "quantity": 1,
-                        }
-                    ],
-                    mode="subscription",
-                    metadata={"tenant_id": tenant_id, "tier": tier, "plan": request.plan},
-                    subscription_data={
-                        "metadata": {
-                            "tenant_id": tenant_id,
-                            "tier": tier,
-                            "plan": request.plan,
-                        }
-                    },
-                    success_url=f"{checkout_base}?success=true",
-                    cancel_url=f"{checkout_base}?canceled=true",
-                    client_reference_id=tenant_id,
-                )
-
-            session = await asyncio.to_thread(_create_session)
-            return {"checkout_url": session.url}
-        except Exception as e:
-            sentry_sdk.capture_exception(e)
-            logger.error("Stripe checkout session creation failed: %s", e)
-            raise HTTPException(
-                status_code=500, detail="Failed to create checkout session."
-            ) from e
+        return await _handle_create_checkout_session(request, tenant_id)
 
     @app_router.post("/api/v1/payments/portal")
     @app_router.post("/v1/payments/portal", include_in_schema=False)
@@ -309,49 +500,7 @@ def register_payment_routes(
         tenant_id: str = Depends(get_tenant_id),
     ) -> dict[str, Any]:
         """Create a Stripe Customer Portal session so users can manage or cancel."""
-        active_config = get_config()
-        if (
-            not getattr(active_config, "is_enterprise", False)
-            or not active_config.stripe_api_key
-        ):
-            raise HTTPException(
-                status_code=501,
-                detail="Billing is disabled in self-hosted / non-enterprise mode.",
-            )
-        stripe = _get_stripe()
-        stripe.api_key = active_config.stripe_api_key
-        checkout_base = _checkout_redirect_base(active_config)
-
-        def _fetch_customer_id() -> str | None:
-            sb = _create_supabase_client(active_config)
-            res = (
-                sb.table("users")
-                .select("stripe_customer_id")
-                .eq("id", tenant_id)
-                .execute()
-            )
-            if res.data:
-                return res.data[0].get("stripe_customer_id")
-            return None
-
-        customer_id = await asyncio.to_thread(_fetch_customer_id)
-        if not customer_id:
-            raise HTTPException(
-                status_code=404, detail="No active billing customer found."
-            )
-        try:
-            portal = await asyncio.to_thread(
-                stripe.billing_portal.Session.create,
-                customer=customer_id,
-                return_url=checkout_base,
-            )
-            return {"portal_url": portal.url}
-        except Exception as e:
-            sentry_sdk.capture_exception(e)
-            logger.error("Stripe billing portal creation failed: %s", e)
-            raise HTTPException(
-                status_code=500, detail="Failed to open billing portal."
-            ) from e
+        return await _handle_billing_portal_session(tenant_id)
 
     @app_router.get("/api/v1/payments/status")
     @app_router.get("/v1/payments/status", include_in_schema=False)
@@ -359,144 +508,13 @@ def register_payment_routes(
         tenant_id: str = Depends(get_tenant_id),
     ) -> dict[str, Any]:
         """Return the authenticated tenant's subscription tier and billing status."""
-        active_config = get_config()
-        if not getattr(active_config, "is_enterprise", False):
-            return {
-                "is_subscribed": False,
-                "tier": "community",
-                "subscription_status": "self_hosted",
-                "current_period_end": None,
-                "has_customer": False,
-            }
-
-        def _fetch_status() -> dict[str, Any]:
-            sb = _create_supabase_client(active_config)
-            res = (
-                sb.table("users")
-                .select(
-                    "is_subscribed, subscription_tier, subscription_status, "
-                    "current_period_end, stripe_customer_id"
-                )
-                .eq("id", tenant_id)
-                .execute()
-            )
-            return res.data[0] if res.data else {}
-
-        row = await asyncio.to_thread(_fetch_status)
-        return {
-            "is_subscribed": bool(row.get("is_subscribed", False)),
-            "tier": str(row.get("subscription_tier") or "community"),
-            "subscription_status": str(row.get("subscription_status") or "inactive"),
-            "current_period_end": row.get("current_period_end"),
-            "has_customer": bool(row.get("stripe_customer_id")),
-        }
+        return await _handle_get_billing_status(tenant_id)
 
     @app_router.post("/api/admin/stripe-webhook")
     @app_router.post("/admin/stripe-webhook", include_in_schema=False)
     async def stripe_webhook(request: Request) -> dict[str, str]:
         """Receives subscription lifecycle events from Stripe."""
-        active_config = get_config()
-        if (
-            not getattr(active_config, "is_enterprise", False)
-            or not active_config.stripe_api_key
-        ):
-            raise HTTPException(
-                status_code=501,
-                detail="Billing webhook is disabled in self-hosted mode.",
-            )
-        stripe = _get_stripe()
-        stripe.api_key = active_config.stripe_api_key
-        payload = await request.body()
-        sig_header = request.headers.get("stripe-signature")
-        event = _verify_stripe_signature(
-            payload, sig_header, active_config.stripe_webhook_secret
-        )
-        event_type = event["type"]
-        obj = event["data"]["object"]
-        tenant_id = _extract_event_tenant_id(obj)
-        tier = _extract_event_tier(obj)
-        status_str = _normalize_subscription_status(event_type, obj)
-        period_end = _extract_current_period_end(obj)
-        redis = getattr(request.app.state, "redis", None)
-
-        try:
-            if not tenant_id and obj.get("customer"):
-                tenant_id = await asyncio.to_thread(
-                    _resolve_tenant_id_by_customer, obj.get("customer"), active_config
-                )
-
-            if event_type == "checkout.session.completed":
-                payment_status = obj.get("payment_status")
-                if payment_status is not None and payment_status != "paid":
-                    logger.info(
-                        "Deferring activation for unpaid checkout session (tenant=%s, payment_status=%s)",
-                        tenant_id,
-                        payment_status,
-                    )
-                else:
-                    logger.info("Stripe checkout completed for tenant: %s", tenant_id)
-                    await _set_tenant_subscription(
-                        tenant_id,
-                        True,
-                        active_config,
-                        redis,
-                        stripe_customer_id=obj.get("customer"),
-                        subscription_tier=tier,
-                        subscription_status=status_str,
-                        current_period_end=period_end,
-                    )
-            elif event_type == "checkout.session.async_payment_succeeded":
-                logger.info("Stripe async payment succeeded for tenant: %s", tenant_id)
-                await _set_tenant_subscription(
-                    tenant_id,
-                    True,
-                    active_config,
-                    redis,
-                    stripe_customer_id=obj.get("customer"),
-                    subscription_tier=tier,
-                    subscription_status=status_str,
-                    current_period_end=period_end,
-                )
-            elif event_type == "customer.subscription.updated":
-                is_active = obj.get("status") in ("active", "trialing")
-                await _set_tenant_subscription(
-                    tenant_id,
-                    is_active,
-                    active_config,
-                    redis,
-                    subscription_tier=tier,
-                    subscription_status=status_str,
-                    current_period_end=period_end,
-                )
-            elif event_type in (
-                "customer.subscription.deleted",
-                "invoice.payment_failed",
-            ):
-                logger.info(
-                    "Revoking subscription for tenant %s on %s", tenant_id, event_type
-                )
-                revoked_tier = (
-                    "community" if event_type == "customer.subscription.deleted" else None
-                )
-                await _set_tenant_subscription(
-                    tenant_id,
-                    False,
-                    active_config,
-                    redis,
-                    subscription_tier=revoked_tier,
-                    subscription_status=status_str,
-                    current_period_end=period_end,
-                )
-            else:
-                logger.info("Unhandled Stripe event type: %s", event_type)
-        except Exception as e:
-            sentry_sdk.capture_exception(e)
-            logger.error("Failed processing Stripe webhook %s: %s", event_type, e)
-            raise HTTPException(
-                status_code=500, detail="Failed to process billing event."
-            ) from e
-
-        return {"status": "success"}
+        return await _handle_stripe_webhook(request)
 
     @app_router.get("/api/v1/payments/license")
     @app_router.get("/v1/payments/license", include_in_schema=False)

@@ -87,6 +87,173 @@ def _require_supabase(_get_supabase):
     return sb
 
 
+async def _handle_create_mcp_integration(
+    _get_supabase, payload: McpIntegrationCreateRequest, tenant_id: str
+):
+    sb = _require_supabase(_get_supabase)
+    if payload.transport not in ("auto", "streamable_http", "sse"):
+        raise HTTPException(
+            status_code=400,
+            detail="transport must be auto, streamable_http, or sse",
+        )
+    try:
+        validate_external_url(payload.url)
+    except SsrfBlockedError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    display_name = (payload.display_name or "").strip()
+    if not display_name:
+        display_name = urlparse(payload.url).hostname or "MCP Server"
+    headers = payload.headers or {}
+    try:
+        tool_names = await _probe_mcp_server(payload.url, headers, payload.transport)
+    except Exception as e:
+        sentry_sdk.capture_exception(e)
+        raise HTTPException(
+            status_code=502,
+            detail="Could not connect to the MCP server or complete the handshake",
+        ) from e
+    try:
+        slug = await asyncio.to_thread(store.unique_slug, sb, tenant_id, display_name)
+        row = await asyncio.to_thread(
+            store.create_integration,
+            sb,
+            tenant_id,
+            kind="mcp",
+            provider="custom_mcp",
+            slug=slug,
+            display_name=display_name,
+            config={
+                "url": payload.url,
+                "transport": payload.transport,
+                "tool_names": tool_names,
+            },
+            secrets={"headers": headers} if headers else None,
+        )
+        return store.public_view(row)
+    except HTTPException:
+        raise
+    except Exception as e:
+        store.report_error(e)
+        raise HTTPException(
+            status_code=500, detail="Failed to create integration"
+        ) from e
+
+
+async def _handle_patch_integration(
+    _get_supabase,
+    integration_id: str,
+    payload: IntegrationPatchRequest,
+    tenant_id: str,
+):
+    sb = _require_supabase(_get_supabase)
+    try:
+        existing = await asyncio.to_thread(
+            store.get_integration, sb, tenant_id, integration_id
+        )
+        if not existing:
+            raise HTTPException(status_code=404, detail="Integration not found")
+        merged_config = None
+        if payload.config is not None:
+            merged_config = {**(existing.get("config") or {}), **payload.config}
+            if "url" in payload.config:
+                try:
+                    validate_external_url(str(payload.config["url"]))
+                except SsrfBlockedError as e:
+                    raise HTTPException(status_code=400, detail=str(e)) from e
+        merged_secrets = None
+        if payload.secrets is not None:
+            current = store.decrypt_row_secrets(existing)
+            merged_secrets = {**current, **payload.secrets}
+        row = await asyncio.to_thread(
+            store.update_integration,
+            sb,
+            tenant_id,
+            integration_id,
+            display_name=payload.display_name,
+            config=merged_config,
+            secrets=merged_secrets,
+            is_enabled=payload.is_enabled,
+        )
+        if not row:
+            raise HTTPException(status_code=404, detail="Integration not found")
+        _invalidate_mcp_cache(row)
+        return store.public_view(row)
+    except HTTPException:
+        raise
+    except Exception as e:
+        store.report_error(e)
+        raise HTTPException(
+            status_code=500, detail="Failed to update integration"
+        ) from e
+
+
+async def _handle_test_integration(
+    _get_supabase, integration_id: str, tenant_id: str
+):
+    sb = _require_supabase(_get_supabase)
+    try:
+        row = await asyncio.to_thread(
+            store.get_integration, sb, tenant_id, integration_id
+        )
+        if not row:
+            raise HTTPException(status_code=404, detail="Integration not found")
+        if row.get("kind") != "mcp":
+            raise HTTPException(
+                status_code=400,
+                detail="Connection test is only supported for MCP integrations",
+            )
+        cfg = row.get("config") or {}
+        url = cfg.get("url", "")
+        try:
+            validate_external_url(url)
+        except SsrfBlockedError as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+        secrets = store.decrypt_row_secrets(row)
+        headers = secrets.get("headers") or {}
+        started = time.monotonic()
+        try:
+            tool_names = await _probe_mcp_server(
+                url, headers, cfg.get("transport", "auto")
+            )
+        except Exception as e:
+            sentry_sdk.capture_exception(e)
+            await asyncio.to_thread(
+                store.update_integration,
+                sb,
+                tenant_id,
+                integration_id,
+                status="error",
+            )
+            raise HTTPException(
+                status_code=502,
+                detail="Could not connect to the MCP server or complete the handshake",
+            ) from e
+        latency_ms = int((time.monotonic() - started) * 1000)
+        new_config = {**cfg, "tool_names": tool_names}
+        await asyncio.to_thread(
+            store.update_integration,
+            sb,
+            tenant_id,
+            integration_id,
+            config=new_config,
+            status="connected",
+        )
+        _invalidate_mcp_cache(row)
+        return {
+            "status": "connected",
+            "tools": tool_names,
+            "tool_count": len(tool_names),
+            "latency_ms": latency_ms,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        store.report_error(e)
+        raise HTTPException(
+            status_code=500, detail="Failed to test integration"
+        ) from e
+
+
 def register_integration_routes(app_router, get_tenant_id, _get_supabase, config=None):
     """Register all integration routes with injected auth dependencies."""
 
@@ -113,55 +280,7 @@ def register_integration_routes(app_router, get_tenant_id, _get_supabase, config
         tenant_id: str = Depends(get_tenant_id),
     ):
         """Validate, handshake-test, and persist a custom MCP server."""
-        sb = _require_supabase(_get_supabase)
-        if payload.transport not in ("auto", "streamable_http", "sse"):
-            raise HTTPException(
-                status_code=400,
-                detail="transport must be auto, streamable_http, or sse",
-            )
-        try:
-            validate_external_url(payload.url)
-        except SsrfBlockedError as e:
-            raise HTTPException(status_code=400, detail=str(e)) from e
-        display_name = (payload.display_name or "").strip()
-        if not display_name:
-            display_name = urlparse(payload.url).hostname or "MCP Server"
-        headers = payload.headers or {}
-        try:
-            tool_names = await _probe_mcp_server(payload.url, headers, payload.transport)
-        except Exception as e:
-            sentry_sdk.capture_exception(e)
-            raise HTTPException(
-                status_code=502,
-                detail="Could not connect to the MCP server or complete the handshake",
-            ) from e
-        try:
-            slug = await asyncio.to_thread(
-                store.unique_slug, sb, tenant_id, display_name
-            )
-            row = await asyncio.to_thread(
-                store.create_integration,
-                sb,
-                tenant_id,
-                kind="mcp",
-                provider="custom_mcp",
-                slug=slug,
-                display_name=display_name,
-                config={
-                    "url": payload.url,
-                    "transport": payload.transport,
-                    "tool_names": tool_names,
-                },
-                secrets={"headers": headers} if headers else None,
-            )
-            return store.public_view(row)
-        except HTTPException:
-            raise
-        except Exception as e:
-            store.report_error(e)
-            raise HTTPException(
-                status_code=500, detail="Failed to create integration"
-            ) from e
+        return await _handle_create_mcp_integration(_get_supabase, payload, tenant_id)
 
     @app_router.patch("/api/integrations/{integration_id}")
     async def patch_integration(
@@ -170,46 +289,9 @@ def register_integration_routes(app_router, get_tenant_id, _get_supabase, config
         tenant_id: str = Depends(get_tenant_id),
     ):
         """Update name/config/secrets or toggle an integration."""
-        sb = _require_supabase(_get_supabase)
-        try:
-            existing = await asyncio.to_thread(
-                store.get_integration, sb, tenant_id, integration_id
-            )
-            if not existing:
-                raise HTTPException(status_code=404, detail="Integration not found")
-            merged_config = None
-            if payload.config is not None:
-                merged_config = {**(existing.get("config") or {}), **payload.config}
-                if "url" in payload.config:
-                    try:
-                        validate_external_url(str(payload.config["url"]))
-                    except SsrfBlockedError as e:
-                        raise HTTPException(status_code=400, detail=str(e)) from e
-            merged_secrets = None
-            if payload.secrets is not None:
-                current = store.decrypt_row_secrets(existing)
-                merged_secrets = {**current, **payload.secrets}
-            row = await asyncio.to_thread(
-                store.update_integration,
-                sb,
-                tenant_id,
-                integration_id,
-                display_name=payload.display_name,
-                config=merged_config,
-                secrets=merged_secrets,
-                is_enabled=payload.is_enabled,
-            )
-            if not row:
-                raise HTTPException(status_code=404, detail="Integration not found")
-            _invalidate_mcp_cache(row)
-            return store.public_view(row)
-        except HTTPException:
-            raise
-        except Exception as e:
-            store.report_error(e)
-            raise HTTPException(
-                status_code=500, detail="Failed to update integration"
-            ) from e
+        return await _handle_patch_integration(
+            _get_supabase, integration_id, payload, tenant_id
+        )
 
     @app_router.delete("/api/integrations/{integration_id}")
     async def delete_integration(
@@ -243,68 +325,7 @@ def register_integration_routes(app_router, get_tenant_id, _get_supabase, config
         tenant_id: str = Depends(get_tenant_id),
     ):
         """Run a live connectivity/tool-discovery check for an MCP integration."""
-        sb = _require_supabase(_get_supabase)
-        try:
-            row = await asyncio.to_thread(
-                store.get_integration, sb, tenant_id, integration_id
-            )
-            if not row:
-                raise HTTPException(status_code=404, detail="Integration not found")
-            if row.get("kind") != "mcp":
-                raise HTTPException(
-                    status_code=400,
-                    detail="Connection test is only supported for MCP integrations",
-                )
-            cfg = row.get("config") or {}
-            url = cfg.get("url", "")
-            try:
-                validate_external_url(url)
-            except SsrfBlockedError as e:
-                raise HTTPException(status_code=400, detail=str(e)) from e
-            secrets = store.decrypt_row_secrets(row)
-            headers = secrets.get("headers") or {}
-            started = time.monotonic()
-            try:
-                tool_names = await _probe_mcp_server(
-                    url, headers, cfg.get("transport", "auto")
-                )
-            except Exception as e:
-                sentry_sdk.capture_exception(e)
-                await asyncio.to_thread(
-                    store.update_integration,
-                    sb,
-                    tenant_id,
-                    integration_id,
-                    status="error",
-                )
-                raise HTTPException(
-                    status_code=502,
-                    detail="Could not connect to the MCP server or complete the handshake",
-                ) from e
-            latency_ms = int((time.monotonic() - started) * 1000)
-            new_config = {**cfg, "tool_names": tool_names}
-            await asyncio.to_thread(
-                store.update_integration,
-                sb,
-                tenant_id,
-                integration_id,
-                config=new_config,
-                status="connected",
-            )
-            _invalidate_mcp_cache(row)
-            return {
-                "status": "connected",
-                "tools": tool_names,
-                "tool_count": len(tool_names),
-                "latency_ms": latency_ms,
-            }
-        except HTTPException:
-            raise
-        except Exception as e:
-            store.report_error(e)
-            raise HTTPException(
-                status_code=500, detail="Failed to test integration"
-            ) from e
+        return await _handle_test_integration(_get_supabase, integration_id, tenant_id)
 
     # Placeholder anchor: OAuth, sync, and OpenAPI route registrations
     # are added by register_integration_extension_routes below.
