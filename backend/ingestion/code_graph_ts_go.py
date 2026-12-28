@@ -194,6 +194,18 @@ def _resolve_ts_specifier(
     return None
 
 
+def _ts_extract_named_imports(sub: Any, source: bytes, named: dict[str, str]) -> None:
+    for spec in sub.children:
+        if spec.type != "import_specifier":
+            continue
+        name_n = spec.child_by_field_name("name")
+        alias_n = spec.child_by_field_name("alias")
+        if name_n is not None:
+            remote = _ts_node_text(name_n, source).strip()
+            local = _ts_node_text(alias_n, source).strip() if alias_n is not None else remote
+            named[local] = remote
+
+
 def _ts_extract_import_stmt(node: Any, source: bytes) -> _TsJsImport | None:
     specifier = ""
     for child in node.children:
@@ -215,15 +227,7 @@ def _ts_extract_import_stmt(node: Any, source: bytes) -> _TsJsImport | None:
                 if ids:
                     namespace = ids[-1]
             elif sub.type == "named_imports":
-                for spec in sub.children:
-                    if spec.type != "import_specifier":
-                        continue
-                    name_n = spec.child_by_field_name("name")
-                    alias_n = spec.child_by_field_name("alias")
-                    if name_n is not None:
-                        remote = _ts_node_text(name_n, source).strip()
-                        local = _ts_node_text(alias_n, source).strip() if alias_n is not None else remote
-                        named[local] = remote
+                _ts_extract_named_imports(sub, source, named)
     return _TsJsImport(specifier=specifier, named=named, namespace=namespace, default_alias=default_alias)
 
 
@@ -329,6 +333,40 @@ def _ts_resolve_symbol_in_ctx(
     return None
 
 
+def _resolve_ts_call_target(
+    ctx: Any,
+    call: Any,
+    contexts: dict[str, Any],
+    known: set[str],
+    tsconfig: Any,
+    resolved_bases: dict[str, list[str]],
+) -> tuple[str, str] | None:
+    if call.receiver in ("this", "super") and call.enclosing_class_qn:
+        m_qn = _ts_find_method(call.enclosing_class_qn, call.name, contexts, resolved_bases)
+        return (m_qn, "Function") if m_qn else None
+    if call.receiver and call.receiver in call.var_types:
+        cls_name = call.var_types[call.receiver]
+        cls_resolved = _ts_resolve_symbol_in_ctx(ctx, cls_name, contexts, tsconfig)
+        if cls_resolved and cls_resolved[1] == "Class":
+            m_qn = _ts_find_method(cls_resolved[0], call.name, contexts, resolved_bases)
+            return (m_qn, "Function") if m_qn else None
+        return None
+    if call.receiver:
+        for imp in ctx.imports:
+            if imp.namespace == call.receiver:
+                target_path = _resolve_ts_specifier(imp.specifier, ctx.relative_path, known, tsconfig)
+                if target_path:
+                    return _ts_lookup_exported(target_path, call.name, contexts, tsconfig, set())
+                return None
+        return None
+    target = _ts_resolve_symbol_in_ctx(ctx, call.name, contexts, tsconfig)
+    if target is None and call.enclosing_class_qn:
+        m_qn = _ts_find_method(call.enclosing_class_qn, call.name, contexts, resolved_bases)
+        if m_qn:
+            return (m_qn, "Function")
+    return target
+
+
 def _resolve_ts_builder(builder: _GraphBuilder) -> None:
     contexts = builder.ts_contexts
     tsconfig = builder.tsconfig_paths
@@ -353,33 +391,71 @@ def _resolve_ts_builder(builder: _GraphBuilder) -> None:
 
     for ctx in contexts.values():
         for call in ctx.pending_calls:
-            target: tuple[str, str] | None = None
-            if call.receiver in ("this", "super") and call.enclosing_class_qn:
-                m_qn = _ts_find_method(call.enclosing_class_qn, call.name, contexts, resolved_bases)
-                if m_qn:
-                    target = (m_qn, "Function")
-            elif call.receiver and call.receiver in call.var_types:
-                cls_name = call.var_types[call.receiver]
-                cls_resolved = _ts_resolve_symbol_in_ctx(ctx, cls_name, contexts, tsconfig)
-                if cls_resolved and cls_resolved[1] == "Class":
-                    m_qn = _ts_find_method(cls_resolved[0], call.name, contexts, resolved_bases)
-                    if m_qn:
-                        target = (m_qn, "Function")
-            elif call.receiver:
-                for imp in ctx.imports:
-                    if imp.namespace == call.receiver:
-                        target_path = _resolve_ts_specifier(imp.specifier, ctx.relative_path, known, tsconfig)
-                        if target_path:
-                            target = _ts_lookup_exported(target_path, call.name, contexts, tsconfig, set())
-                        break
-            else:
-                target = _ts_resolve_symbol_in_ctx(ctx, call.name, contexts, tsconfig)
-                if target is None and call.enclosing_class_qn:
-                    m_qn = _ts_find_method(call.enclosing_class_qn, call.name, contexts, resolved_bases)
-                    if m_qn:
-                        target = (m_qn, "Function")
+            target = _resolve_ts_call_target(ctx, call, contexts, known, tsconfig, resolved_bases)
             if target is not None:
                 builder.add_edge("CALLS", call.caller, target[0], target[1])
+
+
+def _go_find_struct_method(
+    by_pkg_dir: dict[str, list[_GoFileContext]],
+    pkg_dir: str,
+    struct_name: str,
+    method_name: str,
+) -> str | None:
+    for fctx in by_pkg_dir.get(pkg_dir, ()):
+        struct_qn = fctx.structs.get(struct_name)
+        if not struct_qn:
+            continue
+        for mctx in by_pkg_dir.get(pkg_dir, ()):
+            methods = mctx.struct_methods.get(struct_qn)
+            if methods and method_name in methods:
+                return methods[method_name]
+    for mctx in by_pkg_dir.get(pkg_dir, ()):
+        by_name = mctx.struct_methods_by_name.get(struct_name)
+        if by_name and method_name in by_name:
+            return by_name[method_name]
+    return None
+
+
+def _go_pkg_dir_for_import(mod_prefix: str | None, import_path: str) -> str | None:
+    if mod_prefix and import_path == mod_prefix:
+        return "."
+    if mod_prefix and import_path.startswith(mod_prefix + "/"):
+        return import_path[len(mod_prefix) + 1 :]
+    return None
+
+
+def _go_find_in_pkg(
+    by_pkg_dir: dict[str, list[_GoFileContext]], pkg_dir: str, sym: str
+) -> tuple[str, str] | None:
+    for fctx in by_pkg_dir.get(pkg_dir, ()):
+        if sym in fctx.top_defs:
+            return fctx.top_defs[sym]
+    return None
+
+
+def _resolve_go_call_target(
+    ctx: _GoFileContext,
+    call: Any,
+    by_pkg_dir: dict[str, list[_GoFileContext]],
+    mod_prefix: str | None,
+) -> tuple[str, str] | None:
+    if call.receiver is None:
+        return _go_find_in_pkg(by_pkg_dir, ctx.package_dir, call.name)
+    if call.receiver in call.var_types:
+        type_ref = call.var_types[call.receiver]
+        if "." in type_ref:
+            pkg_alias, struct_name = type_ref.split(".", 1)
+            resolved_imp = ctx.imports.get(pkg_alias)
+            pkg_dir = _go_pkg_dir_for_import(mod_prefix, resolved_imp) if resolved_imp else None
+            target_qn = _go_find_struct_method(by_pkg_dir, pkg_dir, struct_name, call.name) if pkg_dir else None
+        else:
+            target_qn = _go_find_struct_method(by_pkg_dir, ctx.package_dir, type_ref, call.name)
+        return (target_qn, "Function") if target_qn else None
+    if call.receiver in ctx.imports:
+        pkg_dir = _go_pkg_dir_for_import(mod_prefix, ctx.imports[call.receiver])
+        return _go_find_in_pkg(by_pkg_dir, pkg_dir, call.name) if pkg_dir else None
+    return None
 
 
 def _resolve_go_builder(builder: _GraphBuilder) -> None:
@@ -389,37 +465,10 @@ def _resolve_go_builder(builder: _GraphBuilder) -> None:
         by_pkg_dir.setdefault(ctx.package_dir, []).append(ctx)
     mod_prefix = builder.go_module_prefix
 
-    def _pkg_dir_for_import(import_path: str) -> str | None:
-        if mod_prefix and import_path == mod_prefix:
-            return "."
-        if mod_prefix and import_path.startswith(mod_prefix + "/"):
-            return import_path[len(mod_prefix) + 1 :]
-        return None
-
-    def _find_in_pkg(pkg_dir: str, sym: str) -> tuple[str, str] | None:
-        for fctx in by_pkg_dir.get(pkg_dir, ()):
-            if sym in fctx.top_defs:
-                return fctx.top_defs[sym]
-        return None
-
-    def _find_struct_method(pkg_dir: str, struct_name: str, method_name: str) -> str | None:
-        for fctx in by_pkg_dir.get(pkg_dir, ()):
-            struct_qn = fctx.structs.get(struct_name)
-            if struct_qn:
-                for mctx in by_pkg_dir.get(pkg_dir, ()):
-                    methods = mctx.struct_methods.get(struct_qn)
-                    if methods and method_name in methods:
-                        return methods[method_name]
-        for mctx in by_pkg_dir.get(pkg_dir, ()):
-            by_name = mctx.struct_methods_by_name.get(struct_name)
-            if by_name and method_name in by_name:
-                return by_name[method_name]
-        return None
-
     for ctx in contexts.values():
         resolved_raw_imports: set[tuple[str, str]] = set()
         for imp_path in ctx.imports.values():
-            pkg_dir = _pkg_dir_for_import(imp_path)
+            pkg_dir = _go_pkg_dir_for_import(mod_prefix, imp_path)
             if pkg_dir and pkg_dir in by_pkg_dir:
                 resolved_raw_imports.add((ctx.module_node.qualified_name, imp_path))
                 for target_ctx in by_pkg_dir[pkg_dir]:
@@ -427,29 +476,8 @@ def _resolve_go_builder(builder: _GraphBuilder) -> None:
         for src_qn, imp_path in resolved_raw_imports:
             builder.edges.pop(("IMPORTS", src_qn, imp_path), None)
         for call in ctx.pending_calls:
-            target_qn: str | None = None
-            target_label = "Function"
-            if call.receiver is None:
-                hit = _find_in_pkg(ctx.package_dir, call.name)
-                if hit:
-                    target_qn, target_label = hit
-            elif call.receiver in call.var_types:
-                type_ref = call.var_types[call.receiver]
-                if "." in type_ref:
-                    pkg_alias, struct_name = type_ref.split(".", 1)
-                    resolved_imp = ctx.imports.get(pkg_alias)
-                    pkg_dir = _pkg_dir_for_import(resolved_imp) if resolved_imp else None
-                    if pkg_dir:
-                        target_qn = _find_struct_method(pkg_dir, struct_name, call.name)
-                else:
-                    target_qn = _find_struct_method(ctx.package_dir, type_ref, call.name)
-            elif call.receiver in ctx.imports:
-                pkg_dir = _pkg_dir_for_import(ctx.imports[call.receiver])
-                if pkg_dir:
-                    hit = _find_in_pkg(pkg_dir, call.name)
-                    if hit:
-                        target_qn, target_label = hit
-            if target_qn:
-                builder.add_edge("CALLS", call.caller, target_qn, target_label)
+            resolved = _resolve_go_call_target(ctx, call, by_pkg_dir, mod_prefix)
+            if resolved:
+                builder.add_edge("CALLS", call.caller, resolved[0], resolved[1])
 
 

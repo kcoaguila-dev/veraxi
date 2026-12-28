@@ -511,29 +511,34 @@ class Config:
 
     def get_llm_client_args(self, model_name: str | None = None) -> dict:
         """Returns kwargs for initializing OpenAI-compatible clients."""
-        args = {}
+        args: dict[str, str] = {}
         if self.llm_api_key:
             args["api_key"] = self.llm_api_key
         if self.llm_base_url:
             args["base_url"] = self.llm_base_url
-        else:
-            effective_model = model_name or self.llm_model_name
-            if effective_model.startswith("gemini"):
-                args["base_url"] = (
-                    "https://generativelanguage.googleapis.com/v1beta/openai/"
-                )
-            elif effective_model.startswith(("gpt", "o1", "o3")):
-                pass  # Default to api.openai.com
-            elif effective_model.startswith("deepseek"):
-                args["base_url"] = "https://api.deepseek.com"
-            elif effective_model.startswith("moonshot"):
-                args["base_url"] = "https://api.moonshot.cn/v1"
-            elif effective_model.startswith("mistral"):
-                args["base_url"] = "https://api.mistral.ai/v1"
-            elif not effective_model.startswith("claude"):
-                # Fallback to groq for llama, mixtral, qwen, etc.
-                args["base_url"] = "https://api.groq.com/openai/v1"
+            return args
+        base_url = _default_base_url_for_model(model_name or self.llm_model_name)
+        if base_url:
+            args["base_url"] = base_url
         return args
+
+
+_MODEL_BASE_URL_PREFIXES: tuple[tuple[str, str], ...] = (
+    ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/"),
+    ("deepseek", "https://api.deepseek.com"),
+    ("moonshot", "https://api.moonshot.cn/v1"),
+    ("mistral", "https://api.mistral.ai/v1"),
+)
+
+
+def _default_base_url_for_model(effective_model: str) -> str | None:
+    if effective_model.startswith(("gpt", "o1", "o3", "claude")):
+        return None
+    for prefix, url in _MODEL_BASE_URL_PREFIXES:
+        if effective_model.startswith(prefix):
+            return url
+    # Fallback to groq for llama, mixtral, qwen, etc.
+    return "https://api.groq.com/openai/v1"
 
 
 def _require(key: str) -> str:

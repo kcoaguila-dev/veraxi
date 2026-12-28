@@ -243,7 +243,7 @@ def register_tts_routes(
             cached_file_path = safe_join(
                 cache_dir, f"{request.message_id}_{cache_hash}.wav"
             )
-            if os.path.exists(cached_file_path):
+            if await asyncio.to_thread(os.path.exists, cached_file_path):
                 return FileResponse(
                     cached_file_path, media_type="audio/wav", filename="audio.wav"
                 )
@@ -331,13 +331,13 @@ def register_tts_routes(
         cache_dir = os.path.join(
             os.path.dirname(os.path.dirname(__file__)), "tts", "cache"
         )
-        if not os.path.exists(cache_dir):
+        if not await asyncio.to_thread(os.path.exists, cache_dir):
             raise HTTPException(status_code=404, detail="Audio not found")
 
         # 1. Exact match message_id.wav
         try:
             exact_file = safe_join(cache_dir, f"{message_id}.wav")
-            if os.path.exists(exact_file):
+            if await asyncio.to_thread(os.path.exists, exact_file):
                 return FileResponse(
                     exact_file, media_type="audio/wav", filename="audio.wav"
                 )
@@ -375,7 +375,7 @@ def register_tts_routes(
             cached_file_path = safe_join(
                 cache_dir, f"{request.message_id}_{cache_hash}.wav"
             )
-            if os.path.exists(cached_file_path):
+            if await asyncio.to_thread(os.path.exists, cached_file_path):
                 logger.info(f"Returning cached audio for message {request.message_id}")
                 return FileResponse(
                     cached_file_path, media_type="audio/wav", filename="audio.wav"

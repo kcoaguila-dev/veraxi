@@ -184,7 +184,9 @@ async def _execute_mcp_tool(
                                     server_name,
                                 )
                             ], []
-                        rel_path = os.path.relpath(input_path, current_cwd)
+                        rel_path = await asyncio.to_thread(
+                            os.path.relpath, input_path, current_cwd
+                        )
                         tool_input[path_key] = os.path.join(worktree_path, rel_path)
                     else:
                         if input_path.startswith(".."):
@@ -256,7 +258,7 @@ async def _execute_mcp_tool(
         if (
             supports_worktree
             and worktree_path
-            and os.path.exists(worktree_path)
+            and await asyncio.to_thread(os.path.exists, worktree_path)
             and not preserve_worktree
         ):
             try:

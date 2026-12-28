@@ -94,7 +94,7 @@ class WsRunnerProvider(SandboxProvider):
         if queue is not None:
             await queue.put(message)
 
-    async def _request(self, tenant_id: str, method: str, params: dict, timeout: float | None = None) -> dict:
+    async def _request(self, tenant_id: str, method: str, params: dict, timeout: float | None = None) -> dict:  # noqa: ASYNC109
         request_id = uuid.uuid4().hex
         queue: asyncio.Queue = asyncio.Queue()
         self._pending[request_id] = queue

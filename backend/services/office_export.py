@@ -658,28 +658,35 @@ def _pptx_add_slide(
         slide.notes_slide.notes_text_frame.text = str(notes)
 
 
+def _apply_markdown_block_to_slide(
+    block: dict, current: dict, slides: list[dict]
+) -> dict:
+    kind = block["kind"]
+    if kind == "divider":
+        if current["title"] or current["bullets"] or current["table"]:
+            slides.append(current)
+        return {"title": "", "bullets": [], "table": None}
+    if kind == "heading":
+        if not current["title"]:
+            current["title"] = block["text"]
+        else:
+            current["bullets"].append(block["text"])
+    elif kind == "bullets":
+        current["bullets"].extend(block["items"])
+    elif kind in ("paragraph", "code"):
+        current["bullets"].append(block["text"])
+    elif kind == "table":
+        current["table"] = {"headers": block["headers"], "rows": block["rows"]}
+    return current
+
+
 def _pptx_slides_from_markdown(content: str) -> list[dict]:
     """Split Markdown on ``---`` dividers: each chunk's first heading
     is the slide title, its bullets the body."""
     slides: list[dict] = []
     current: dict = {"title": "", "bullets": [], "table": None}
     for block in parse_markdown_blocks(content):
-        if block["kind"] == "divider":
-            if current["title"] or current["bullets"] or current["table"]:
-                slides.append(current)
-            current = {"title": "", "bullets": [], "table": None}
-        elif block["kind"] == "heading" and not current["title"]:
-            current["title"] = block["text"]
-        elif block["kind"] == "heading":
-            current["bullets"].append(block["text"])
-        elif block["kind"] == "bullets":
-            current["bullets"].extend(block["items"])
-        elif block["kind"] == "paragraph":
-            current["bullets"].append(block["text"])
-        elif block["kind"] == "table":
-            current["table"] = {"headers": block["headers"], "rows": block["rows"]}
-        elif block["kind"] == "code":
-            current["bullets"].append(block["text"])
+        current = _apply_markdown_block_to_slide(block, current, slides)
     if current["title"] or current["bullets"] or current["table"]:
         slides.append(current)
     return slides

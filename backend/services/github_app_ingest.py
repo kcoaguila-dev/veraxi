@@ -352,7 +352,7 @@ async def index_github_app_repo(
             loop, redis_client, tenant_id, repo_full_name
         )
 
-        root_path = Path(os.path.realpath(tmp_dir))
+        root_path = Path(await asyncio.to_thread(os.path.realpath, tmp_dir))
         parseable_files = await asyncio.to_thread(collect_parseable_files, root_path)
         merkle_root, file_hashes = await asyncio.to_thread(
             compute_repo_merkle, root_path, parseable_files

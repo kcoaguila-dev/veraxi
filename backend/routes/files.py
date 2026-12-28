@@ -138,7 +138,7 @@ async def _is_raw_doc_authorized_for_tenant(
     if redis is not None:
         try:
             files_map = await redis.hgetall(f"tenant:{tenant_id}:files")
-            real_resolved = os.path.realpath(resolved_path)
+            real_resolved = await asyncio.to_thread(os.path.realpath, resolved_path)
             for raw_meta in (files_map or {}).values():
                 decoded = (
                     raw_meta.decode("utf-8")
@@ -147,7 +147,11 @@ async def _is_raw_doc_authorized_for_tenant(
                 )
                 meta = json.loads(decoded)
                 meta_path = meta.get("path")
-                if meta_path and os.path.realpath(meta_path) == real_resolved:
+                if (
+                    meta_path
+                    and await asyncio.to_thread(os.path.realpath, meta_path)
+                    == real_resolved
+                ):
                     return True
         except Exception as exc:
             logger.debug("Redis ownership check failed for %s: %s", tenant_id, exc)
@@ -316,11 +320,11 @@ def register_file_routes(
                 file_meta = json.loads(file_meta_raw.decode("utf-8"))
                 target_path = file_meta.get("path")
                 if target_path:
-                    abs_target = os.path.abspath(target_path)
-                    uploads_dir = os.path.abspath("uploads")
-                    if abs_target.startswith(uploads_dir + os.sep) and os.path.exists(
-                        abs_target
-                    ):
+                    abs_target = await asyncio.to_thread(os.path.abspath, target_path)
+                    uploads_dir = await asyncio.to_thread(os.path.abspath, "uploads")
+                    if abs_target.startswith(
+                        uploads_dir + os.sep
+                    ) and await asyncio.to_thread(os.path.exists, abs_target):
                         await asyncio.to_thread(os.remove, abs_target)
                 await request.app.state.redis.hdel(f"tenant:{tenant_id}:files", file_id)
             return {"success": True}

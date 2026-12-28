@@ -3,6 +3,7 @@ import hashlib
 import logging
 import os
 import sys
+from typing import Any
 
 # Add backend directory to Python path if run from scripts folder
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -38,6 +39,91 @@ def _extract_pdf_pypdf(file_path: str) -> str:
     except Exception as e:
         logger.warning(f"pypdf extraction failed for {file_path}: {e}")
         return ""
+
+
+def _export_docling_item_text(item: Any, doc: Any) -> str:
+    if hasattr(item, "export_to_markdown"):
+        try:
+            return item.export_to_markdown(doc=doc)
+        except TypeError:
+            return item.export_to_markdown()
+    if hasattr(item, "text"):
+        return item.text
+    return ""
+
+
+def _render_docling_markdown(doc: Any) -> str:
+    # Preserve exact page markers, section breadcrumbs, table flags, and bboxes
+    page_items: list[str] = []
+    header_stack: list[tuple[int, str]] = []
+    current_page_no = None
+
+    for item, level in doc.iterate_items():
+        item_type = type(item).__name__
+        prov = getattr(item, "prov", None)
+        pno = prov[0].page_no if prov else current_page_no
+        if pno is not None:
+            current_page_no = pno
+
+        bbox_str = None
+        if prov and hasattr(prov[0], "bbox"):
+            b = prov[0].bbox
+            bbox_str = f"{b.l:.1f},{b.t:.1f},{b.r:.1f},{b.b:.1f}"
+
+        if item_type == "SectionHeaderItem" and hasattr(item, "text"):
+            title = " ".join(item.text.split())
+            lvl = level or 1
+            while header_stack and header_stack[-1][0] >= lvl:
+                header_stack.pop()
+            if title:
+                header_stack.append((lvl, title))
+
+        breadcrumb = " > ".join(t for _, t in header_stack)
+        is_table = item_type == "TableItem"
+
+        marker_parts = [f"page:{current_page_no}"]
+        if breadcrumb:
+            marker_parts.append(f"breadcrumb:{breadcrumb}")
+        if bbox_str:
+            marker_parts.append(f"bbox:{bbox_str}")
+        if is_table:
+            marker_parts.append("table:true")
+
+        marker = "<!-- " + " | ".join(marker_parts) + " -->"
+        text = _export_docling_item_text(item, doc)
+        if text.strip():
+            page_items.append(f"\n\n{marker}\n{text.strip()}")
+
+    return "\n".join(page_items) if page_items else doc.export_to_markdown()
+
+
+def _extract_docling_visual_summaries(
+    doc: Any, vision_captioner: VisionCaptioner, should_escalate_to_vlm: Any
+) -> list[str]:
+    from io import BytesIO
+
+    visual_summaries: list[str] = []
+    pictures = getattr(doc, "pictures", [])
+    logger.info(
+        f"Found {len(pictures)} visual elements. Running adaptive vision escalation..."
+    )
+    for idx, pic in enumerate(pictures):
+        try:
+            img = pic.get_image(doc)
+            if not img:
+                continue
+            w, h = img.size
+            caption = pic.caption_text(doc) or ""
+            if not should_escalate_to_vlm(width=w, height=h, existing_caption=caption):
+                continue
+            buf = BytesIO()
+            img.save(buf, format="JPEG")
+            vlm_caption = vision_captioner.caption_image(buf.getvalue())
+            if vlm_caption:
+                visual_summaries.append(f"### Visual Figure {idx + 1}\n{vlm_caption}")
+        except Exception as err:
+            logger.debug("Vision extraction skipped for picture %d: %s", idx, err)
+    return visual_summaries
 
 
 def extract_text(
@@ -87,8 +173,6 @@ def extract_text(
             target_path = temp_symlink
 
         try:
-            from io import BytesIO
-
             from docling.datamodel.pipeline_options import PdfPipelineOptions
             from docling.document_converter import DocumentConverter, PdfFormatOption
 
@@ -105,89 +189,12 @@ def extract_text(
             )
             result = converter.convert(target_path)
             doc = result.document
+            markdown = _render_docling_markdown(doc)
 
-            # Preserve exact page markers, section breadcrumbs, table flags, and bboxes
-            page_items: list[str] = []
-            header_stack: list[tuple[int, str]] = []
-            current_page_no = None
-
-            for item, level in doc.iterate_items():
-                item_type = type(item).__name__
-                prov = getattr(item, "prov", None)
-                pno = prov[0].page_no if prov else current_page_no
-                if pno is not None:
-                    current_page_no = pno
-
-                bbox_str = None
-                if prov and hasattr(prov[0], "bbox"):
-                    b = prov[0].bbox
-                    bbox_str = f"{b.l:.1f},{b.t:.1f},{b.r:.1f},{b.b:.1f}"
-
-                if item_type == "SectionHeaderItem" and hasattr(item, "text"):
-                    title = " ".join(item.text.split())
-                    lvl = level or 1
-                    while header_stack and header_stack[-1][0] >= lvl:
-                        header_stack.pop()
-                    if title:
-                        header_stack.append((lvl, title))
-
-                breadcrumb = " > ".join(t for _, t in header_stack)
-                is_table = item_type == "TableItem"
-
-                marker_parts = [f"page:{current_page_no}"]
-                if breadcrumb:
-                    marker_parts.append(f"breadcrumb:{breadcrumb}")
-                if bbox_str:
-                    marker_parts.append(f"bbox:{bbox_str}")
-                if is_table:
-                    marker_parts.append("table:true")
-
-                marker = "<!-- " + " | ".join(marker_parts) + " -->"
-
-                text = ""
-                if hasattr(item, "export_to_markdown"):
-                    try:
-                        text = item.export_to_markdown(doc=doc)
-                    except TypeError:
-                        text = item.export_to_markdown()
-                elif hasattr(item, "text"):
-                    text = item.text
-
-                if text.strip():
-                    page_items.append(f"\n\n{marker}\n{text.strip()}")
-
-            markdown = "\n".join(page_items) if page_items else doc.export_to_markdown()
-
-            if has_active_vision:
-                visual_summaries = []
-                pictures = getattr(doc, "pictures", [])
-                logger.info(
-                    f"Found {len(pictures)} visual elements. Running adaptive vision escalation..."
+            if has_active_vision and vision_captioner is not None:
+                visual_summaries = _extract_docling_visual_summaries(
+                    doc, vision_captioner, should_escalate_to_vlm
                 )
-                for idx, pic in enumerate(pictures):
-                    try:
-                        img = pic.get_image(doc)
-                        if not img:
-                            continue
-                        w, h = img.size
-                        caption = pic.caption_text(doc) or ""
-                        if should_escalate_to_vlm(
-                            width=w, height=h, existing_caption=caption
-                        ):
-                            buf = BytesIO()
-                            img.save(buf, format="JPEG")
-                            img_bytes = buf.getvalue()
-                            assert vision_captioner is not None
-                            vlm_caption = vision_captioner.caption_image(img_bytes)
-                            if vlm_caption:
-                                visual_summaries.append(
-                                    f"### Visual Figure {idx + 1}\n{vlm_caption}"
-                                )
-                    except Exception as err:
-                        logger.debug(
-                            "Vision extraction skipped for picture %d: %s", idx, err
-                        )
-
                 if visual_summaries:
                     logger.info(
                         f"Enriched document with {len(visual_summaries)} visual descriptions via Vision AI."
