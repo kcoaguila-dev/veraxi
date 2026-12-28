@@ -481,11 +481,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final state = ref.watch(
       chatViewModelProvider.select(
         (s) => (
-          messages: s.messages,
+          hasMessages: s.messages.isNotEmpty,
           threadId: s.threadId,
           showProjectDashboard: s.showProjectDashboard,
           showAllProjectsDashboard: s.showAllProjectsDashboard,
-          isLoading: s.isLoading,
           isTemporary: s.isTemporary,
           isLoadingHistory: s.isLoadingHistory,
           error: s.error,
@@ -499,7 +498,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final sandboxEnabled = ref.watch(sandboxToggleViewModelProvider).enabled;
     final panelExpanded = ref.watch(artifactPanelExpandedProvider);
     final viewModel = ref.read(chatViewModelProvider.notifier);
-    final usageSummary = summarizeTokenUsage(state.messages);
     final theme = Theme.of(context);
     final ext = theme.extension<AppThemeExtension>()!;
 
@@ -613,7 +611,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     if (_pendingHistoryScrollRestore &&
         !state.isLoadingHistory &&
-        state.messages.isNotEmpty) {
+        state.hasMessages) {
       _scheduleHistoryScrollRestore(state.threadId);
     }
 
@@ -768,8 +766,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                                 ),
                                                               ),
                                                             )
-                                                          : state.messages
-                                                                  .isEmpty
+                                                          : !state.hasMessages
                                                               ? _buildEmptyState(
                                                                   theme,
                                                                   ext,
@@ -800,42 +797,36 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                                           100.0,
                                                                       builder: (context,
                                                                               controller) =>
-                                                                          ListView
+                                                                          Consumer(
+                                                                        builder: (context,
+                                                                            ref,
+                                                                            _) {
+                                                                          final messages =
+                                                                              ref.watch(chatViewModelProvider.select((s) => s.messages));
+                                                                          return ListView
                                                                               .builder(
-                                                                        controller:
-                                                                            controller,
-                                                                        scrollCacheExtent: const ScrollCacheExtent
-                                                                            .pixels(
-                                                                            3000),
-                                                                        padding: const EdgeInsets
-                                                                            .only(
-                                                                            left:
-                                                                                16,
-                                                                            right:
-                                                                                16,
-                                                                            top:
-                                                                                80,
-                                                                            bottom:
-                                                                                140),
-                                                                        itemCount: state
-                                                                            .messages
-                                                                            .length,
-                                                                        itemBuilder:
-                                                                            (context,
-                                                                                index) {
-                                                                          final msg =
-                                                                              state.messages[index];
-                                                                          return ChatMessageListItem(
-                                                                            msg:
-                                                                                msg,
-                                                                            theme:
-                                                                                theme,
-                                                                            ext:
-                                                                                ext,
-                                                                            showTelemetry:
-                                                                                state.showTelemetry,
-                                                                            onFollowUpTap: (q) =>
-                                                                                _sendChatMessage(viewModel, q),
+                                                                            controller:
+                                                                                controller,
+                                                                            scrollCacheExtent:
+                                                                                const ScrollCacheExtent.pixels(3000),
+                                                                            padding: const EdgeInsets.only(
+                                                                                left: 16,
+                                                                                right: 16,
+                                                                                top: 80,
+                                                                                bottom: 140),
+                                                                            itemCount:
+                                                                                messages.length,
+                                                                            itemBuilder:
+                                                                                (context, index) {
+                                                                              final msg = messages[index];
+                                                                              return ChatMessageListItem(
+                                                                                msg: msg,
+                                                                                theme: theme,
+                                                                                ext: ext,
+                                                                                showTelemetry: state.showTelemetry,
+                                                                                onFollowUpTap: (q) => _sendChatMessage(viewModel, q),
+                                                                              );
+                                                                            },
                                                                           );
                                                                         },
                                                                       ),
@@ -884,19 +875,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 Tooltip(
-                                                  message: state
-                                                          .messages.isNotEmpty
+                                                  message: state.hasMessages
                                                       ? 'New chat'
                                                       : state.isTemporary
                                                           ? 'Temporary Chat (Enabled)'
                                                           : 'Temporary Chat',
                                                   child: IconButton(
                                                     icon: Icon(
-                                                      state.messages.isNotEmpty
+                                                      state.hasMessages
                                                           ? Icons.edit_square
                                                           : Icons.data_usage,
-                                                      color: state.messages
-                                                              .isNotEmpty
+                                                      color: state.hasMessages
                                                           ? const Color(
                                                               0xFF878787)
                                                           : state.isTemporary
@@ -906,8 +895,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                                   0xFF878787),
                                                       size: 20,
                                                     ),
-                                                    onPressed: state
-                                                            .messages.isNotEmpty
+                                                    onPressed: state.hasMessages
                                                         ? viewModel.startNewChat
                                                         : viewModel
                                                             .toggleTemporaryChat,
@@ -960,7 +948,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                           ),
 
                                         // Gradient background at bottom behind input
-                                        if (state.messages.isNotEmpty)
+                                        if (state.hasMessages)
                                           Positioned(
                                             bottom: 0,
                                             left: 0,
@@ -985,8 +973,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                           ),
 
                                         // Floating scroll to bottom button
-                                        if (_isScrolledUp &&
-                                            state.messages.isNotEmpty)
+                                        if (_isScrolledUp && state.hasMessages)
                                           Positioned(
                                             bottom: 180,
                                             left: 0,
@@ -1027,112 +1014,141 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                           ),
 
                                         // Floating Input Area at Bottom (only if messages exist)
-                                        if (state.messages.isNotEmpty)
+                                        if (state.hasMessages)
                                           Positioned(
                                             bottom: isMobile ? 12 : 40,
                                             left: 0,
                                             right: 0,
                                             child: ConversationColumn(
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.stretch,
-                                                children: [
-                                                  if (sandboxEnabled) ...[
-                                                    const SandboxDrawer(),
-                                                    const SizedBox(height: 8),
-                                                  ],
-                                                  if (viewModel
-                                                              .tokenUsageStyle ==
-                                                          TokenUsageIndicatorStyle
-                                                              .bar &&
-                                                      usageSummary != null) ...[
-                                                    TokenUsageBar(
-                                                      usage: usageSummary,
-                                                      indicatorStyle: viewModel
-                                                          .tokenUsageStyle,
-                                                      onIndicatorStyleChanged:
-                                                          viewModel
-                                                              .setTokenUsageStyle,
-                                                      autoCompactMode: viewModel
-                                                          .autoCompactMode,
-                                                      onAutoCompactModeChanged:
-                                                          viewModel
-                                                              .setAutoCompactMode,
-                                                      onCompactPressed: () =>
-                                                          _openCompaction(
-                                                              context,
-                                                              viewModel),
+                                              child: Consumer(
+                                                builder: (context, ref, _) {
+                                                  final usageSummary =
+                                                      ref.watch(
+                                                    chatViewModelProvider
+                                                        .select(
+                                                      (s) =>
+                                                          summarizeTokenUsage(
+                                                              s.messages),
                                                     ),
-                                                    const SizedBox(height: 8),
-                                                  ],
-                                                  const AcpPermissionBanner(),
-                                                  LayoutBuilder(
-                                                    builder:
-                                                        (context, constraints) {
-                                                      final isCompact =
-                                                          constraints.maxWidth <
-                                                              430;
-                                                      return ChatInput(
-                                                        usageSummary: viewModel
-                                                                    .tokenUsageStyle ==
-                                                                TokenUsageIndicatorStyle
-                                                                    .ring
-                                                            ? usageSummary
-                                                            : null,
-                                                        tokenUsageStyle:
-                                                            viewModel
-                                                                .tokenUsageStyle,
-                                                        onTokenUsageStyleChanged:
-                                                            viewModel
-                                                                .setTokenUsageStyle,
-                                                        autoCompactMode:
-                                                            viewModel
-                                                                .autoCompactMode,
-                                                        onAutoCompactModeChanged:
-                                                            viewModel
-                                                                .setAutoCompactMode,
-                                                        onCompactPressed: () =>
-                                                            _openCompaction(
-                                                                context,
-                                                                viewModel),
-                                                        model: _selectedModel ==
-                                                                'Select a model'
-                                                            ? null
-                                                            : _selectedModel,
-                                                        projectName: state
-                                                            .activeProjectName,
-                                                        isLoading: state
-                                                                .isLoading ||
-                                                            _autoCompactBusy,
-                                                        onStop: viewModel
-                                                            .stopGeneration,
-                                                        showToolsMenu: false,
-                                                        leadingFooterSlot:
-                                                            _buildComposerFooterControls(
-                                                          context,
-                                                          compact: isCompact,
+                                                  );
+                                                  final isLoading = ref.watch(
+                                                    chatViewModelProvider
+                                                        .select(
+                                                      (s) => s.isLoading,
+                                                    ),
+                                                  );
+                                                  return Column(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .stretch,
+                                                    children: [
+                                                      if (sandboxEnabled) ...[
+                                                        const SandboxDrawer(),
+                                                        const SizedBox(
+                                                            height: 8),
+                                                      ],
+                                                      if (viewModel
+                                                                  .tokenUsageStyle ==
+                                                              TokenUsageIndicatorStyle
+                                                                  .bar &&
+                                                          usageSummary !=
+                                                              null) ...[
+                                                        TokenUsageBar(
+                                                          usage: usageSummary,
+                                                          indicatorStyle: viewModel
+                                                              .tokenUsageStyle,
+                                                          onIndicatorStyleChanged:
+                                                              viewModel
+                                                                  .setTokenUsageStyle,
+                                                          autoCompactMode:
+                                                              viewModel
+                                                                  .autoCompactMode,
+                                                          onAutoCompactModeChanged:
+                                                              viewModel
+                                                                  .setAutoCompactMode,
+                                                          onCompactPressed: () =>
+                                                              _openCompaction(
+                                                                  context,
+                                                                  viewModel),
                                                         ),
-                                                        trailingSlot:
-                                                            CodeSourcesPill(
-                                                          compact: isCompact,
-                                                        ),
-                                                        onSend: (text,
-                                                                {attachments}) =>
-                                                            _sendChatMessage(
-                                                          viewModel,
-                                                          text,
-                                                          attachments:
-                                                              attachments,
-                                                        ),
-                                                        errorText: state.error,
-                                                        onDismissError: () =>
-                                                            viewModel
-                                                                .clearError(),
-                                                      );
-                                                    },
-                                                  ),
-                                                ],
+                                                        const SizedBox(
+                                                            height: 8),
+                                                      ],
+                                                      const AcpPermissionBanner(),
+                                                      LayoutBuilder(
+                                                        builder: (context,
+                                                            constraints) {
+                                                          final isCompact =
+                                                              constraints
+                                                                      .maxWidth <
+                                                                  430;
+                                                          return ChatInput(
+                                                            usageSummary: viewModel
+                                                                        .tokenUsageStyle ==
+                                                                    TokenUsageIndicatorStyle
+                                                                        .ring
+                                                                ? usageSummary
+                                                                : null,
+                                                            tokenUsageStyle:
+                                                                viewModel
+                                                                    .tokenUsageStyle,
+                                                            onTokenUsageStyleChanged:
+                                                                viewModel
+                                                                    .setTokenUsageStyle,
+                                                            autoCompactMode:
+                                                                viewModel
+                                                                    .autoCompactMode,
+                                                            onAutoCompactModeChanged:
+                                                                viewModel
+                                                                    .setAutoCompactMode,
+                                                            onCompactPressed: () =>
+                                                                _openCompaction(
+                                                                    context,
+                                                                    viewModel),
+                                                            model: _selectedModel ==
+                                                                    'Select a model'
+                                                                ? null
+                                                                : _selectedModel,
+                                                            projectName: state
+                                                                .activeProjectName,
+                                                            isLoading: isLoading ||
+                                                                _autoCompactBusy,
+                                                            onStop: viewModel
+                                                                .stopGeneration,
+                                                            showToolsMenu:
+                                                                false,
+                                                            leadingFooterSlot:
+                                                                _buildComposerFooterControls(
+                                                              context,
+                                                              compact:
+                                                                  isCompact,
+                                                            ),
+                                                            trailingSlot:
+                                                                CodeSourcesPill(
+                                                              compact:
+                                                                  isCompact,
+                                                            ),
+                                                            onSend: (text,
+                                                                    {attachments}) =>
+                                                                _sendChatMessage(
+                                                              viewModel,
+                                                              text,
+                                                              attachments:
+                                                                  attachments,
+                                                            ),
+                                                            errorText:
+                                                                state.error,
+                                                            onDismissError:
+                                                                () => viewModel
+                                                                    .clearError(),
+                                                          );
+                                                        },
+                                                      ),
+                                                    ],
+                                                  );
+                                                },
                                               ),
                                             ),
                                           ),
