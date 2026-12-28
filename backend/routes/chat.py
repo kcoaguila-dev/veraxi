@@ -314,10 +314,171 @@ async def _delete_postgres_checkpoints(thread_ids: list[str]) -> None:
         )
 
 
-def register_chat_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+async def _validate_and_prepare_chat_request(
+    request: Request,
+    chat_request: ChatRequest,
+    tenant_id: str,
+    verify_infrastructure_access,
+) -> tuple[bool, str | None]:
+    """Validate chat request parameters, thinking policy, and content moderation."""
+    is_acp_runtime = chat_request.agent_runtime == "antigravity_acp"
+    if is_acp_runtime:
+        _validate_acp_chat_request(chat_request)
+        if not chat_request.model:
+            chat_request.model = "antigravity-acp"
+
+    if not chat_request.model:
+        raise HTTPException(status_code=400, detail="No AI model selected")
+
+    if chat_request.calculate_grounding:
+        await verify_infrastructure_access(request, tenant_id)
+
+    # Override the base_url if a local model is chosen and a local url is provided
+    from backend.routes.admin import _models_cache
+
+    local_url_header = request.headers.get("x-byod-local-url")
+    if local_url_header and chat_request.model in _models_cache.get("Local", []):
+        chat_request.base_url = local_url_header
+        # Local endpoints don't need a real API key, but we provide a dummy one to pass checks
+        chat_request.api_key = "dummy"
+
+    # This is a pure Bring Your Own Key (BYOK) service for Veraxi-managed
+    # inference. External ACP runtimes authenticate via the user's local CLI.
+    if not is_acp_runtime and not chat_request.api_key:
+        raise HTTPException(
+            status_code=403,
+            detail="You must provide your own LLM API key. Add your key in Settings → API Keys.",
+        )
+
+    requested_thinking = chat_request.thinking_level or (
+        chat_request.tool_settings.get("thinking_level")
+        if isinstance(chat_request.tool_settings, dict)
+        else None
+    )
+    if not is_acp_runtime and requested_thinking is not None:
+        from backend.thinking_policy import (
+            UnsupportedThinkingLevelError,
+            build_litellm_thinking_params,
+            get_cached_local_probe,
+            probe_local_runtime,
+        )
+
+        if (
+            chat_request.base_url
+            and get_cached_local_probe(chat_request.base_url) is None
+        ):
+            await probe_local_runtime(chat_request.base_url, [chat_request.model])
+        try:
+            build_litellm_thinking_params(
+                chat_request.model,
+                requested_thinking,
+                base_url=chat_request.base_url,
+            )
+        except UnsupportedThinkingLevelError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    api_key_override = chat_request.api_key or None
+    is_flagged = (
+        False
+        if is_acp_runtime and not api_key_override
+        else await moderate_text(chat_request.question, api_key=api_key_override)
+    )
+    if is_flagged:
+        raise HTTPException(
+            status_code=400, detail="Message flagged by content moderation policy."
+        )
+    return is_acp_runtime, api_key_override
+
+
+async def _persist_chat_thread_metadata(
+    redis,
+    tenant_id: str,
+    thread_id: str,
+    chat_request: ChatRequest,
+    is_acp_runtime: bool,
+    api_key_override: str | None,
 ):
-    """Register all chat routes with injected auth dependencies."""
+    """Register thread ownership, merge Code Mode metadata, and schedule title generation."""
+    added = await redis.sadd(f"tenant:{tenant_id}:threads", thread_id)
+    await redis.hset(f"tenant:{tenant_id}:thread_timestamps", thread_id, str(time.time()))
+    # Serialize read-merge-write per thread so overlapping
+    # requests cannot clobber each other's Code Mode fields.
+    async with _get_thread_mutation_lock(thread_id):
+        # Fail-soft: a Redis double without hget (unit-test
+        # fakes) simply means "no stored meta to merge".
+        _hget = getattr(redis, "hget", None)
+        existing_meta_raw = (
+            await _hget(f"tenant:{tenant_id}:thread_code_meta", thread_id)
+            if _hget is not None
+            else None
+        )
+        merged_meta = _merged_code_meta(existing_meta_raw, chat_request)
+        # Hydrate omitted Code Mode fields from the stored
+        # meta so a follow-up turn that only repeats the
+        # thread_id still runs in the thread's workspace,
+        # without overriding explicit tool_settings values.
+        if existing_meta_raw is not None:
+            raw_ts = chat_request.tool_settings or {}
+            if (
+                not _field_explicitly_set(chat_request, "workspace_mode")
+                and "workspace_mode" not in raw_ts
+            ):
+                chat_request.workspace_mode = merged_meta["workspace_mode"]
+            if (
+                not _field_explicitly_set(chat_request, "repo_key")
+                and "repo_key" not in raw_ts
+            ):
+                chat_request.repo_key = merged_meta["repo_key"]
+            if (
+                not _field_explicitly_set(chat_request, "branch")
+                and "branch" not in raw_ts
+            ):
+                chat_request.branch = merged_meta["branch"]
+            if (
+                not _field_explicitly_set(chat_request, "source_scope")
+                and "source_scope" not in raw_ts
+            ):
+                chat_request.source_scope = merged_meta["selected_sources"] or None
+        await _save_thread_code_meta(redis, tenant_id, thread_id, merged_meta)
+
+    title_task = None
+    if added == 1:
+        initial_title = (
+            chat_request.question[:40] + "..."
+            if len(chat_request.question) > 40
+            else chat_request.question
+        )
+        await redis.hset(f"tenant:{tenant_id}:thread_titles", thread_id, initial_title)
+        await notify_sync_event(
+            redis,
+            tenant_id,
+            "thread_created",
+            {"thread_id": thread_id, "title": initial_title},
+        )
+        if not is_acp_runtime or api_key_override:
+            title_task = asyncio.create_task(
+                _generate_and_save_title(
+                    chat_request.question,
+                    tenant_id,
+                    thread_id,
+                    redis,
+                    api_key_override=api_key_override,
+                    base_url_override=chat_request.base_url,
+                    model_override=chat_request.model,
+                )
+            )
+    else:
+        await notify_sync_event(
+            redis,
+            tenant_id,
+            "thread_updated",
+            {"thread_id": thread_id},
+        )
+    return title_task
+
+
+def _register_chat_confirm_route(app_router, get_tenant_id):
+    """Register tool confirmation endpoint."""
 
     @app_router.post("/api/chat/confirm-tool")
     async def confirm_tool(
@@ -367,6 +528,9 @@ def register_chat_routes(
             "tool_name": payload.tool_name,
             "result": context_str,
         }
+
+def _register_chat_sync_route(app_router, get_tenant_id, config):
+    """Register cross-device chat sync SSE endpoint."""
 
     @app_router.get("/api/chat/sync")
     async def chat_sync_stream(
@@ -425,6 +589,9 @@ def register_chat_routes(
                 "X-Accel-Buffering": "no",
             },
         )
+
+def _register_chat_import_route(app_router, get_tenant_id):
+    """Register local guest thread import endpoint."""
 
     @app_router.post("/api/chat/threads/import")
     async def import_threads(
@@ -528,6 +695,11 @@ def register_chat_routes(
 
         return {"imported": imported_count, "skipped": skipped_count}
 
+def _register_chat_completion_route(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
+    """Register main /api/chat completion and streaming endpoint."""
+
     @app_router.post("/api/chat", response_model=ChatResponse)
     @limiter.limit(config.rate_limit_chat)
     async def chat_endpoint(
@@ -542,166 +714,21 @@ def register_chat_routes(
             if isinstance(chat_request.tool_settings, dict)
             else [],
         )
-        is_acp_runtime = chat_request.agent_runtime == "antigravity_acp"
-        if is_acp_runtime:
-            _validate_acp_chat_request(chat_request)
-            if not chat_request.model:
-                chat_request.model = "antigravity-acp"
-
-        if not chat_request.model:
-            raise HTTPException(status_code=400, detail="No AI model selected")
-
-        if chat_request.calculate_grounding:
-            await verify_infrastructure_access(request, tenant_id)
-
-        # Override the base_url if a local model is chosen and a local url is provided
-        from backend.routes.admin import _models_cache
-
-        local_url_header = request.headers.get("x-byod-local-url")
-        if local_url_header and chat_request.model in _models_cache.get("Local", []):
-            chat_request.base_url = local_url_header
-            # Local endpoints don't need a real API key, but we provide a dummy one to pass checks
-            chat_request.api_key = "dummy"
-
-        # This is a pure Bring Your Own Key (BYOK) service for Veraxi-managed
-        # inference. External ACP runtimes authenticate via the user's local CLI.
-        if not is_acp_runtime and not chat_request.api_key:
-            raise HTTPException(
-                status_code=403,
-                detail="You must provide your own LLM API key. Add your key in Settings → API Keys.",
-            )
-
-        requested_thinking = chat_request.thinking_level or (
-            chat_request.tool_settings.get("thinking_level")
-            if isinstance(chat_request.tool_settings, dict)
-            else None
+        is_acp_runtime, api_key_override = await _validate_and_prepare_chat_request(
+            request, chat_request, tenant_id, verify_infrastructure_access
         )
-        if not is_acp_runtime and requested_thinking is not None:
-            from backend.thinking_policy import (
-                UnsupportedThinkingLevelError,
-                build_litellm_thinking_params,
-                get_cached_local_probe,
-                probe_local_runtime,
-            )
-
-            if (
-                chat_request.base_url
-                and get_cached_local_probe(chat_request.base_url) is None
-            ):
-                await probe_local_runtime(
-                    chat_request.base_url, [chat_request.model]
-                )
-            try:
-                build_litellm_thinking_params(
-                    chat_request.model,
-                    requested_thinking,
-                    base_url=chat_request.base_url,
-                )
-            except UnsupportedThinkingLevelError as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-        api_key_override = chat_request.api_key or None
-        is_flagged = (
-            False
-            if is_acp_runtime and not api_key_override
-            else await moderate_text(chat_request.question, api_key=api_key_override)
-        )
-        if is_flagged:
-            raise HTTPException(
-                status_code=400, detail="Message flagged by content moderation policy."
-            )
         try:
             thread_id = chat_request.thread_id or str(uuid.uuid4())
             title_task = None
             if not chat_request.is_temporary:
-                added = await request.app.state.redis.sadd(
-                    f"tenant:{tenant_id}:threads", thread_id
+                title_task = await _persist_chat_thread_metadata(
+                    request.app.state.redis,
+                    tenant_id,
+                    thread_id,
+                    chat_request,
+                    is_acp_runtime,
+                    api_key_override,
                 )
-                await request.app.state.redis.hset(
-                    f"tenant:{tenant_id}:thread_timestamps", thread_id, str(time.time())
-                )
-                # Serialize read-merge-write per thread so overlapping
-                # requests cannot clobber each other's Code Mode fields.
-                async with _get_thread_mutation_lock(thread_id):
-                    # Fail-soft: a Redis double without hget (unit-test
-                    # fakes) simply means "no stored meta to merge".
-                    _hget = getattr(request.app.state.redis, "hget", None)
-                    existing_meta_raw = (
-                        await _hget(
-                            f"tenant:{tenant_id}:thread_code_meta", thread_id
-                        )
-                        if _hget is not None
-                        else None
-                    )
-                    merged_meta = _merged_code_meta(existing_meta_raw, chat_request)
-                    # Hydrate omitted Code Mode fields from the stored
-                    # meta so a follow-up turn that only repeats the
-                    # thread_id still runs in the thread's workspace,
-                    # without overriding explicit tool_settings values.
-                    if existing_meta_raw is not None:
-                        raw_ts = chat_request.tool_settings or {}
-                        if (
-                            not _field_explicitly_set(chat_request, "workspace_mode")
-                            and "workspace_mode" not in raw_ts
-                        ):
-                            chat_request.workspace_mode = merged_meta["workspace_mode"]
-                        if (
-                            not _field_explicitly_set(chat_request, "repo_key")
-                            and "repo_key" not in raw_ts
-                        ):
-                            chat_request.repo_key = merged_meta["repo_key"]
-                        if (
-                            not _field_explicitly_set(chat_request, "branch")
-                            and "branch" not in raw_ts
-                        ):
-                            chat_request.branch = merged_meta["branch"]
-                        if (
-                            not _field_explicitly_set(chat_request, "source_scope")
-                            and "source_scope" not in raw_ts
-                        ):
-                            chat_request.source_scope = (
-                                merged_meta["selected_sources"] or None
-                            )
-                    await _save_thread_code_meta(
-                        request.app.state.redis,
-                        tenant_id,
-                        thread_id,
-                        merged_meta,
-                    )
-                if added == 1:
-                    initial_title = (
-                        chat_request.question[:40] + "..."
-                        if len(chat_request.question) > 40
-                        else chat_request.question
-                    )
-                    await request.app.state.redis.hset(
-                        f"tenant:{tenant_id}:thread_titles", thread_id, initial_title
-                    )
-                    await notify_sync_event(
-                        request.app.state.redis,
-                        tenant_id,
-                        "thread_created",
-                        {"thread_id": thread_id, "title": initial_title},
-                    )
-                    if not is_acp_runtime or api_key_override:
-                        title_task = asyncio.create_task(
-                            _generate_and_save_title(
-                                chat_request.question,
-                                tenant_id,
-                                thread_id,
-                                request.app.state.redis,
-                                api_key_override=api_key_override,
-                                base_url_override=chat_request.base_url,
-                                model_override=chat_request.model,
-                            )
-                        )
-                else:
-                    await notify_sync_event(
-                        request.app.state.redis,
-                        tenant_id,
-                        "thread_updated",
-                        {"thread_id": thread_id},
-                    )
             if chat_request.stream:
                 return StreamingResponse(
                     _stream_events(
@@ -763,6 +790,17 @@ def register_chat_routes(
                 detail=_friendly_provider_error(e),
             )
 
+
+def register_chat_routes(
+    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+):
+    """Register all chat routes with injected auth dependencies."""
+    _register_chat_confirm_route(app_router, get_tenant_id)
+    _register_chat_sync_route(app_router, get_tenant_id, config)
+    _register_chat_import_route(app_router, get_tenant_id)
+    _register_chat_completion_route(
+        app_router, get_tenant_id, verify_infrastructure_access, limiter, config
+    )
 
     from backend.routes.chat_interactions import register_chat_interaction_routes
     from backend.routes.chat_threads import register_chat_thread_routes
