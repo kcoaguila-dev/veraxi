@@ -290,7 +290,8 @@ class QdrantStorageClient:
         vectors: list[list[float]],
         sparse_vectors: list[dict] | None = None,
         payloads: list[dict[str, Any]] | None = None,
-        tenant_id: str = "default",
+        *,
+        tenant_id: str,
     ) -> list[str]:
         """Insert vectors and payloads, returning their generated UUIDs."""
         if payloads is None:
@@ -386,7 +387,8 @@ class QdrantStorageClient:
         query_vector: list[float],
         sparse_query_vector: dict,
         limit: int = 10,
-        tenant_id: str = "default",
+        *,
+        tenant_id: str,
         source_scope: dict | None = None,
     ) -> list[dict[str, Any]]:
         """Search for similar vectors using Hybrid Search (Dense + Sparse with RRF)."""
@@ -517,7 +519,7 @@ class QdrantStorageClient:
         )
 
     def has_file_hash(
-        self, collection_name: str, file_hash: str, tenant_id: str = "default"
+        self, collection_name: str, file_hash: str, *, tenant_id: str
     ) -> bool:
         """Check if any points with the given file_hash already exist for this tenant."""
         from qdrant_client.http import models
@@ -581,7 +583,7 @@ class QdrantStorageClient:
             return False
 
     def delete_by_document(
-        self, collection_name: str, document_id: str, tenant_id: str = "default"
+        self, collection_name: str, document_id: str, *, tenant_id: str
     ) -> int:
         """Delete all points belonging to a specific document_id for a tenant."""
         from qdrant_client.http import models
@@ -708,7 +710,7 @@ class QdrantStorageClient:
             offset = next_offset
         return chunks
 
-    def count(self, collection_name: str, tenant_id: str = "default") -> int:
+    def count(self, collection_name: str, *, tenant_id: str) -> int:
         """Count the number of vectors for a given tenant."""
         from qdrant_client.http import models
 

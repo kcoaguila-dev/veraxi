@@ -91,11 +91,6 @@ LEGACY_TENANT_ID_DEFAULTS: frozenset[str] = frozenset(
         "retrieval/vuln_queries.py:vuln_report",
         "services/mcp_client_manager.py:invalidate_cache",
         "services/pr_review.py:run_structured_review",
-        "storage/qdrant_client.py:count",
-        "storage/qdrant_client.py:delete_by_document",
-        "storage/qdrant_client.py:has_file_hash",
-        "storage/qdrant_client.py:insert_points",
-        "storage/qdrant_client.py:search_hybrid",
     }
 )
 
