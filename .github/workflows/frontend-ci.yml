@@ -55,9 +55,6 @@ jobs:
       - name: Analyze code
         run: dart analyze --fatal-warnings --fatal-infos
 
-      - name: Run tests
-        run: flutter test
-
   test:
     needs: changes
     if: github.event_name == 'push' || needs.changes.outputs.frontend == 'true'

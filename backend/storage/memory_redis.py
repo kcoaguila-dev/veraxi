@@ -134,6 +134,7 @@ class InMemoryRedisPool:
         return _to_bytes(value) in self._sets.get(name, set())
 
     async def publish(self, channel: str, message: Any) -> int:
+        _ = (channel, message)
         return 0
 
     def pubsub(self):
@@ -145,10 +146,10 @@ class InMemoryRedisPool:
 
 class _InMemoryPubSub:
     async def subscribe(self, *channels: str) -> None:
-        return None
+        _ = channels
 
     async def unsubscribe(self, *channels: str) -> None:
-        return None
+        _ = channels
 
     async def listen(self):
         if False:

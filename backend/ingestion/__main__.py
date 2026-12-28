@@ -79,6 +79,7 @@ def _rollback_neo4j_qdrant_links(
     references any Qdrant points (leaving pre-existing merged entities intact
     without dangling IDs).
     """
+    _ = neo4j_node_ids  # Retained for call-site compatibility; matching uses qdrant_point_ids.
     if not qdrant_point_ids:
         return
     cypher = """
