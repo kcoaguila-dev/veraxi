@@ -5,6 +5,7 @@ import uuid
 from typing import Any
 
 from qdrant_client import QdrantClient
+from qdrant_client.http.exceptions import ApiException, ResponseHandlingException
 from qdrant_client.models import (
     Distance,
     Modifier,
@@ -203,7 +204,7 @@ class QdrantStorageClient:
         except ValueError as ve:
             if "Refusing to delete" in str(ve):
                 raise
-        except (OSError, RuntimeError, KeyError, AttributeError) as e:
+        except (ApiException, ResponseHandlingException, OSError, RuntimeError, KeyError, AttributeError) as e:
             import sentry_sdk
 
             sentry_sdk.capture_exception(e)
@@ -278,7 +279,7 @@ class QdrantStorageClient:
                     field_name=field,
                     field_schema=models.PayloadSchemaType.KEYWORD,
                 )
-            except (OSError, RuntimeError, ValueError) as err:
+            except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError) as err:
                 logger.debug("Payload index creation skipped for %s: %s", field, err)
 
         if getattr(self, "_is_pooled", False):
@@ -566,7 +567,7 @@ class QdrantStorageClient:
                 exact=False,
             ).count
             return count > 0
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError):
+        except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError, KeyError, AttributeError):
             return False
 
     def tenant_owns_source(
@@ -605,7 +606,7 @@ class QdrantStorageClient:
                 exact=False,
             ).count
             return count > 0
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError):
+        except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError, KeyError, AttributeError):
             return False
 
     def delete_by_document(
@@ -649,7 +650,7 @@ class QdrantStorageClient:
                 ),
             )
             return count_before
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError):
+        except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError, KeyError, AttributeError):
             return 0
 
     def delete_tenant(self, collection_name: str, tenant_id: str):
