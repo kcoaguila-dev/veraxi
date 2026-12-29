@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/models/model_provider_mapper.dart';
@@ -48,7 +48,7 @@ class _ComposerTrigger {
 /// underscores and blank lines untouched.
 class CodeChatComposer extends ConsumerStatefulWidget {
   final bool isLoading;
-  final Function(String, {List<PlatformFile>? attachments}) onSend;
+  final Function(String, {List<PickedFile>? attachments}) onSend;
   final VoidCallback? onStop;
   final String? errorText;
   final VoidCallback? onDismissError;
@@ -197,7 +197,7 @@ class _CodeChatComposerState extends ConsumerState<CodeChatComposer> {
     }
   }
 
-  void _handleComposerSend(String text, {List<PlatformFile>? attachments}) {
+  void _handleComposerSend(String text, {List<PickedFile>? attachments}) {
     final trimmed = text.trim();
     if ((attachments == null || attachments.isEmpty) &&
         codeSlashCommands.any((c) => c.command == trimmed)) {

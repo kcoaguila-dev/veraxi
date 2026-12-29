@@ -75,34 +75,21 @@ void main() {
     expect(violations, isEmpty, reason: violations.join('\n'));
   });
 
-  test('no new feature view imports package:file_picker directly', () {
-    // Legacy views pending migration to FilePickerService (core/services/file_picker_service.dart).
-    const legacyViews = <String>{
-      'lib/features/chat/views/widgets/chat_input.dart',
-      'lib/features/chat/views/widgets/code_chat_composer.dart',
-      'lib/features/chat/views/widgets/code_chat_pane.dart',
-    };
-    final found = <String>{};
+  test('no feature view imports package:file_picker directly', () {
+    final violations = <String>[];
     for (final entity in featuresDir.listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final normalized = entity.path.replaceAll('\\', '/');
       if (!normalized.contains('/views/')) continue;
       if (entity.readAsStringSync().contains("package:file_picker/")) {
-        found.add(normalized);
+        violations.add(normalized);
       }
     }
-    final newViolations = found.difference(legacyViews).toList()..sort();
-    final staleEntries = legacyViews.difference(found).toList()..sort();
     expect(
-      newViolations,
+      violations,
       isEmpty,
       reason:
-          'New views must use FilePickerService via a ViewModel instead of importing package:file_picker directly: $newViolations',
-    );
-    expect(
-      staleEntries,
-      isEmpty,
-      reason: 'Remove migrated views from legacyViews ratchet: $staleEntries',
+          'Views must use FilePickerService via a ViewModel instead of importing package:file_picker directly: $violations',
     );
   });
 }
