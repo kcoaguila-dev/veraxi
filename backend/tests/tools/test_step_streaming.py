@@ -176,7 +176,9 @@ def test_stream_answer_question_steps():
         with patch(
             "backend.mcp_server.llm_loop._get_workflow", return_value=mock_workflow
         ):
-            async for evt in stream_answer_question("test question", is_temporary=True):
+            async for evt in stream_answer_question(
+                "test question", tenant_id="default", is_temporary=True
+            ):
                 events_collected.append(evt)
 
         # 1. First event must be on_step_start (Step 1: Planning)

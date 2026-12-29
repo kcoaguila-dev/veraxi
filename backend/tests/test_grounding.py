@@ -126,7 +126,9 @@ def test_fact_check_empty_context_fails():
     from backend.mcp_server.tools.fact_check import perform_fact_check
 
     with patch("backend.mcp_server.tools.fact_check.search_vectors", return_value=[]):
-        res = perform_fact_check("Revenue increased year over year", min_score=0.5)
+        res = perform_fact_check(
+            "Revenue increased year over year", min_score=0.5, tenant_id="default"
+        )
         assert res["passed"] is False
         assert res["score"] == 0.0
         assert "FACT CHECK FAILED" in res["markdown"]

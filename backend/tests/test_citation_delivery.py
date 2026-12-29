@@ -64,7 +64,7 @@ def test_mcp_proof_card_url_generation(sample_pdf):
         )
     ]
 
-    card = _format_mcp_proof_card("George Williams FBI", hits)
+    card = _format_mcp_proof_card("George Williams FBI", hits, tenant_id="default")
     config = get_config()
     base_api = config.internal_api_url.rstrip("/")
 

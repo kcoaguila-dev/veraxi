@@ -17,7 +17,7 @@ def test_search_vectors_shape(mock_qdrant_class, mock_get_config):
         {"id": "uuid-2", "score": 0.8, "payload": {"text": "chunk 2"}},
     ]
 
-    hits = search_vectors("dummy query", limit=2)
+    hits = search_vectors("dummy query", limit=2, tenant_id="default")
 
     assert len(hits) == 2
     assert all(isinstance(hit, VectorHit) for hit in hits)
@@ -46,7 +46,7 @@ def test_query_graph_shape(mock_neo4j_class, mock_get_config):
         },
     ]
 
-    hits = query_graph("Alice", max_hops=1)
+    hits = query_graph("Alice", max_hops=1, tenant_id="default")
 
     assert len(hits) == 2
     assert all(isinstance(hit, GraphHit) for hit in hits)
@@ -189,7 +189,7 @@ def test_insert_vectors_success(mock_neo4j_class, mock_qdrant_class, mock_get_co
 
     texts = ["chunk 1", "chunk 2"]
 
-    result = insert_vectors(texts)
+    result = insert_vectors(texts, tenant_id="default")
 
     assert result["status"] == "success"
     assert result["vectors_inserted"] == 2
@@ -270,7 +270,7 @@ def test_fact_check_tool_registration_and_proof_formatting():
             },
         )
     ]
-    card = _format_mcp_proof_card("company revenue Q4 2023", sample_hits)
+    card = _format_mcp_proof_card("company revenue Q4 2023", sample_hits, tenant_id="default")
     assert "### 🛡️ Grounded Evidence Citations (Veraxi Hybrid GraphRAG)" in card
     assert "Annual Report.pdf" in card
     assert "Page 42" in card
@@ -325,7 +325,7 @@ def test_query_graph_hydration_failure_reports_to_sentry(
     ) as mock_qdrant_from_config:
         mock_qdrant_from_config.side_effect = RuntimeError("Qdrant unreachable")
 
-        hits = query_graph("Alice")
+        hits = query_graph("Alice", tenant_id="default")
 
         assert len(hits) == 1
         assert hits[0].id == "uuid-1"
@@ -465,7 +465,7 @@ def test_search_vectors_cancels_sparse_future_on_dense_failure(
     mock_submit.side_effect = [mock_future_dense, mock_future_sparse]
 
     with pytest.raises(RuntimeError, match="Embedding dense failure"):
-        search_vectors("query causing crash")
+        search_vectors("query causing crash", tenant_id="default")
 
     mock_future_sparse.cancel.assert_called_once()
 
