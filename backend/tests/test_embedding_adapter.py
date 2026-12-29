@@ -72,3 +72,17 @@ def test_embed_query_rejects_empty_or_whitespace_input() -> None:
 
     with pytest.raises(ValueError, match="empty"):
         adapter.embed_query("   \n\t  ")
+
+
+def test_embed_text_and_embed_code_text_reject_empty_input() -> None:
+    """Public embed_text/embed_code_text wrappers must not return zero vectors."""
+    from backend.storage.embeddings import embed_code_text, embed_text
+
+    with pytest.raises(ValueError, match="empty"):
+        embed_text("")
+    with pytest.raises(ValueError, match="empty"):
+        embed_text("   ")
+    with pytest.raises(ValueError, match="empty"):
+        embed_code_text("")
+    with pytest.raises(ValueError, match="empty"):
+        embed_code_text("\n\t")
