@@ -388,7 +388,7 @@ def _json_job_deserializer(raw: bytes) -> dict:
 
 
 async def reconcile_links_nightly_task(ctx: dict) -> dict:
-    """Nightly report-only Neo4j <-> Qdrant link drift check for the default tenant."""
+    """Nightly report-only Neo4j <-> Qdrant link drift check across all tenants."""
     from backend.config import get_config
     from backend.services.link_reconciler import reconcile_tenant_links
     from backend.storage.neo4j_client import Neo4jStorageClient
@@ -397,14 +397,31 @@ async def reconcile_links_nightly_task(ctx: dict) -> dict:
     cfg = get_config()
     qdrant = QdrantStorageClient.from_config(cfg)
     neo4j = Neo4jStorageClient.from_config(cfg)
-    report = await asyncio.to_thread(
-        reconcile_tenant_links,
-        tenant_id="default",
-        neo4j_client=neo4j,
-        qdrant_client=qdrant,
-        collection_name=cfg.qdrant_collection_name,
+
+    rows = await asyncio.to_thread(
+        neo4j.execute_query,
+        "MATCH (n) WHERE n.tenant_id IS NOT NULL RETURN DISTINCT n.tenant_id AS tenant_id",
+        {},
     )
-    return report.to_dict()
+    tenant_ids = [
+        str(r.get("tenant_id"))
+        for r in (rows or [])
+        if r.get("tenant_id") is not None and str(r.get("tenant_id")).strip()
+    ]
+    if not tenant_ids:
+        tenant_ids = ["default"]
+
+    reports: dict[str, dict] = {}
+    for tid in tenant_ids:
+        report = await asyncio.to_thread(
+            reconcile_tenant_links,
+            tenant_id=tid,
+            neo4j_client=neo4j,
+            qdrant_client=qdrant,
+            collection_name=cfg.qdrant_collection_name,
+        )
+        reports[tid] = report.to_dict()
+    return {"tenants_checked": len(reports), "reports": reports}
 
 
 class WorkerSettings:

@@ -176,3 +176,30 @@ def test_worker_registers_nightly_link_reconciler_cron() -> None:
     assert reconcile_links_nightly_task in WorkerSettings.functions
     cron_coroutines = [c.coroutine for c in WorkerSettings.cron_jobs]
     assert reconcile_links_nightly_task in cron_coroutines
+
+
+def test_nightly_reconciler_iterates_all_distinct_tenants(monkeypatch) -> None:
+    import asyncio
+    from backend import worker
+
+    class _MultiTenantNeo4j:
+        def execute_query(self, query: str, params: dict):
+            if "DISTINCT n.tenant_id" in query:
+                return [{"tenant_id": "tenant-1"}, {"tenant_id": "tenant-2"}]
+            return []
+
+    class _EmptyQdrant:
+        client = _FakeQdrantRawClient([[]])
+
+    monkeypatch.setattr(
+        "backend.storage.neo4j_client.Neo4jStorageClient.from_config",
+        staticmethod(lambda cfg: _MultiTenantNeo4j()),
+    )
+    monkeypatch.setattr(
+        "backend.storage.qdrant_client.QdrantStorageClient.from_config",
+        staticmethod(lambda cfg: _EmptyQdrant()),
+    )
+
+    result = asyncio.run(worker.reconcile_links_nightly_task({}))
+    assert result["tenants_checked"] == 2
+    assert set(result["reports"].keys()) == {"tenant-1", "tenant-2"}
