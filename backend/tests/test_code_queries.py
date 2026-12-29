@@ -699,7 +699,7 @@ async def test_code_list_files_and_read_file_auto_select_single_repo():
         assert listed["repo_key"] == "owner/only-repo"
         mock_list.assert_awaited_once_with("default", "owner/only-repo", path="", pattern=None, limit=80)
 
-        read = await code_read_file("README.md")
+        read = await code_read_file("README.md", tenant_id="default")
         assert read["repo_key"] == "owner/only-repo"
         mock_read.assert_awaited_once()
 
