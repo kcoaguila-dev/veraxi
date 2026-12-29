@@ -54,7 +54,7 @@ def _configured_key() -> str:
         from backend.config import get_config
 
         return get_config().integration_encryption_key or ""
-    except Exception:
+    except (ImportError, RuntimeError, ValueError, OSError):
         return os.environ.get("INTEGRATION_ENCRYPTION_KEY", "")
 
 
@@ -64,7 +64,7 @@ def _fernet_from_material(material: str) -> Fernet:
         # A valid Fernet key decodes to exactly 32 bytes.
         if len(base64.urlsafe_b64decode(material.encode())) == 32:
             return Fernet(material.encode())
-    except Exception:  # Not a Fernet key — fall through to passphrase mode.
+    except (ValueError, TypeError):  # Not a Fernet key — fall through to passphrase mode.
         logger.debug("INTEGRATION_ENCRYPTION_KEY is a passphrase, not a Fernet key")
     digest = hashlib.sha256(material.encode()).digest()
     return Fernet(base64.urlsafe_b64encode(digest))
