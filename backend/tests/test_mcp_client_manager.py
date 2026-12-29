@@ -41,9 +41,9 @@ class _FakeSession:
 
 @pytest.fixture(autouse=True)
 def _clear_cache():
-    mgr.invalidate_cache()
+    mgr.invalidate_all_caches()
     yield
-    mgr.invalidate_cache()
+    mgr.invalidate_all_caches()
 
 
 def _spec(slug="my-server", url="https://mcp.example.com/mcp", transport="auto"):
@@ -125,7 +125,7 @@ class TestDiscoveryAndCache:
         monkeypatch.setattr(mgr, "_with_session", fake_with_session)
         spec = _spec()
         await mgr.discover_tools(spec, "tenant-1")
-        mgr.invalidate_cache(integration_id="id-my-server")
+        mgr.invalidate_cache(tenant_id="tenant-1", integration_id="id-my-server")
         await mgr.discover_tools(spec, "tenant-1")
         assert calls["n"] == 2
 

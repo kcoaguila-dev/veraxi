@@ -89,8 +89,6 @@ LEGACY_TENANT_ID_DEFAULTS: frozenset[str] = frozenset(
         "retrieval/vuln_queries.py:audit_diff_files",
         "retrieval/vuln_queries.py:ignore_vuln_finding",
         "retrieval/vuln_queries.py:vuln_report",
-        "services/mcp_client_manager.py:invalidate_cache",
-        "services/pr_review.py:run_structured_review",
     }
 )
 
