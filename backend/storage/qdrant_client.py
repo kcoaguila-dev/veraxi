@@ -398,28 +398,46 @@ class QdrantStorageClient:
         *,
         tenant_id: str,
         source_scope: dict | None = None,
+        include_public_intel: bool = False,
     ) -> list[dict[str, Any]]:
-        """Search for similar vectors using Hybrid Search (Dense + Sparse with RRF)."""
+        """Search for similar vectors using Hybrid Search (Dense + Sparse with RRF).
+
+        Strictly scoped to ``tenant_id`` by default. Pass
+        ``include_public_intel=True`` (or call ``search_public_intel``) when
+        public ``vuln_intel`` / ``mitre_attack`` corpus records should also be
+        searched.
+        """
         from qdrant_client.http import models
 
-        query_filter = models.Filter(
-            should=[
-                models.FieldCondition(
-                    key="tenant_id", match=models.MatchValue(value=tenant_id)
-                ),
-                models.Filter(
-                    must=[
-                        models.FieldCondition(
-                            key="tenant_id", match=models.MatchValue(value="public")
-                        ),
-                        models.FieldCondition(
-                            key="source_type",
-                            match=models.MatchAny(any=["vuln_intel", "mitre_attack"]),
-                        ),
-                    ]
-                ),
-            ]
-        )
+        if include_public_intel:
+            query_filter = models.Filter(
+                should=[
+                    models.FieldCondition(
+                        key="tenant_id", match=models.MatchValue(value=tenant_id)
+                    ),
+                    models.Filter(
+                        must=[
+                            models.FieldCondition(
+                                key="tenant_id", match=models.MatchValue(value="public")
+                            ),
+                            models.FieldCondition(
+                                key="source_type",
+                                match=models.MatchAny(
+                                    any=["vuln_intel", "mitre_attack"]
+                                ),
+                            ),
+                        ]
+                    ),
+                ]
+            )
+        else:
+            query_filter = models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="tenant_id", match=models.MatchValue(value=tenant_id)
+                    )
+                ]
+            )
 
         # Code Mode source scoping: when the caller scopes the search
         # to source(s), the tenant filter is kept AND narrowed with a
