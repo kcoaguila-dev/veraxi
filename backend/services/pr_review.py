@@ -233,7 +233,7 @@ def run_structured_review(
     payload: ReviewRequest,
     *,
     touched_files: list[str],
-    tenant_id: str = "default",
+    tenant_id: str,
     validated_root: str | None = None,
     neo4j_client: Any = None,
     qdrant_client: Any = None,

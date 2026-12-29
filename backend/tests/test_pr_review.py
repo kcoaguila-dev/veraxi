@@ -141,6 +141,7 @@ class TestStructuredReview:
         res = run_structured_review(
             req,
             touched_files=["pkg/mod.py"],
+            tenant_id="test-tenant",
             validated_root=str(tmp_path),
             neo4j_client=_fake_neo4j(),
         )

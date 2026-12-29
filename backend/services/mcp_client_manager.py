@@ -72,13 +72,17 @@ class _CacheEntry:
 _CACHE: dict[tuple[str, str], _CacheEntry] = {}
 
 
-def invalidate_cache(integration_id: str | None = None, tenant_id: str | None = None) -> None:
-    """Drop cached tool schemas (all, or one tenant/integration)."""
-    if integration_id is None and tenant_id is None:
-        _CACHE.clear()
-        return
+def invalidate_all_caches() -> None:
+    """Drop all cached tool schemas across all tenants (admin/test helper)."""
+    _CACHE.clear()
+
+
+def invalidate_cache(
+    *, tenant_id: str, integration_id: str | None = None
+) -> None:
+    """Drop cached tool schemas for one tenant (or one integration within that tenant)."""
     for key in list(_CACHE):
-        if tenant_id is not None and key[0] != tenant_id:
+        if key[0] != tenant_id:
             continue
         if integration_id is not None and key[1] != integration_id:
             continue
