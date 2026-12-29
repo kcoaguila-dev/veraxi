@@ -1915,7 +1915,11 @@ class $$LocalThreadsTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$LocalThreadsTable, LocalThread>(table),
+                    BaseReferences<_$LocalChatDatabase, $LocalThreadsTable,
+                        LocalThread>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -2196,7 +2200,11 @@ class $$LocalMessagesTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$LocalMessagesTable, LocalMessage>(table),
+                    BaseReferences<_$LocalChatDatabase, $LocalMessagesTable,
+                        LocalMessage>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -2343,7 +2351,14 @@ class $$ArtifactWorkEntriesTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$ArtifactWorkEntriesTable, ArtifactWorkEntry>(
+                        table),
+                    BaseReferences<
+                        _$LocalChatDatabase,
+                        $ArtifactWorkEntriesTable,
+                        ArtifactWorkEntry>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -2507,7 +2522,14 @@ class $$ArtifactRuntimeStorageEntriesTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$ArtifactRuntimeStorageEntriesTable,
+                        ArtifactRuntimeStorageEntry>(table),
+                    BaseReferences<
+                        _$LocalChatDatabase,
+                        $ArtifactRuntimeStorageEntriesTable,
+                        ArtifactRuntimeStorageEntry>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));

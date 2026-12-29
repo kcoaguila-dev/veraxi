@@ -8,7 +8,6 @@
 
 import 'dart:typed_data';
 
-import 'package:flat_buffers/flat_buffers.dart' as fb;
 import 'package:objectbox/internal.dart'
     as obx_int; // generated code can access "internal" functionality
 import 'package:objectbox/objectbox.dart' as obx;
@@ -63,11 +62,8 @@ final _entities = <obx_int.ModelEntity>[
 ///
 /// Note: for desktop apps it is recommended to specify a unique [directory].
 ///
-/// See [obx.Store.new] for an explanation of all parameters.
-///
-/// For Flutter apps, also calls `loadObjectBoxLibraryAndroidCompat()` from
-/// the ObjectBox Flutter library to fix loading the native ObjectBox library
-/// on Android 6 and older.
+/// Use [obx.Store.new] directly to use all its options. See its
+/// documentation for an explanation of all parameters.
 Future<obx.Store> openStore({
   String? directory,
   int? maxDBSizeInKB,
@@ -77,7 +73,6 @@ Future<obx.Store> openStore({
   bool queriesCaseSensitiveDefault = true,
   String? macosApplicationGroup,
 }) async {
-  await loadObjectBoxLibraryAndroidCompat();
   return obx.Store(
     getObjectBoxModel(),
     directory: directory ?? (await defaultStoreDirectory()).path,
@@ -122,13 +117,14 @@ obx_int.ModelDefinition getObjectBoxModel() {
       setId: (LocalDocumentChunk object, int id) {
         object.id = id;
       },
-      objectToFB: (LocalDocumentChunk object, fb.Builder fbb) {
+      objectToFB: (LocalDocumentChunk object, obx_int.Builder fbb) {
         final textOffset = fbb.writeString(object.text);
         final embeddingOffset = object.embedding == null
             ? null
             : fbb.writeListFloat32(object.embedding!);
-        final metadataOffset =
-            object.metadata == null ? null : fbb.writeString(object.metadata!);
+        final metadataOffset = object.metadata == null
+            ? null
+            : fbb.writeString(object.metadata!);
         fbb.startTable(5);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, textOffset);
@@ -138,23 +134,22 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object.id;
       },
       objectFromFB: (obx.Store store, ByteData fbData) {
-        final buffer = fb.BufferContext(fbData);
+        final buffer = obx_int.BufferContext(fbData);
         final rootOffset = buffer.derefObject(0);
-        final textParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 6, '');
-        final embeddingParam = const fb.ListReader<double>(
-          fb.Float32Reader(),
+        final textParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final embeddingParam = const obx_int.ListReader<double>(
+          obx_int.Float32Reader(),
           lazy: false,
         ).vTableGetNullable(buffer, rootOffset, 8);
-        final metadataParam = const fb.StringReader(
+        final metadataParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGetNullable(buffer, rootOffset, 10);
         final object = LocalDocumentChunk(
           text: textParam,
           embedding: embeddingParam,
           metadata: metadataParam,
-        )..id = const fb.Int64Reader().vTableGet(buffer, rootOffset, 4, 0);
+        )..id = const obx_int.Int64Reader().vTableGet(buffer, rootOffset, 4, 0);
 
         return object;
       },
