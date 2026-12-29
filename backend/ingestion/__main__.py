@@ -192,6 +192,80 @@ def _extract_entities_deep(
     return entities, relations
 
 
+from backend.ingestion.reingestion import prune_superseded_document
+
+
+def _find_superseded_versions(
+    qdrant: QdrantStorageClient,
+    collection_name: str,
+    *,
+    tenant_id: str,
+    source: str | None,
+    new_file_hash: str | None,
+    new_document_id: str | None,
+) -> dict[str, list[str]]:
+    """Find prior document versions for the same logical ``source`` within ``tenant_id``."""
+    if not source or not hasattr(qdrant, "scroll_source_chunks"):
+        return {}
+    try:
+        existing_chunks = qdrant.scroll_source_chunks(
+            collection_name, tenant_id, [source]
+        )
+    except Exception as exc:
+        logger.warning("Failed to inspect prior versions for source=%s: %s", source, exc)
+        return {}
+    if not isinstance(existing_chunks, list):
+        return {}
+    superseded: dict[str, list[str]] = {}
+    for chunk in existing_chunks:
+        if not isinstance(chunk, dict):
+            continue
+        old_doc_id = chunk.get("document_id")
+        point_id = chunk.get("id")
+        if not old_doc_id or not point_id:
+            continue
+        if new_document_id and str(old_doc_id) == str(new_document_id):
+            continue
+        if new_file_hash and chunk.get("file_hash") == new_file_hash:
+            continue
+        superseded.setdefault(str(old_doc_id), []).append(str(point_id))
+    return superseded
+
+
+def _prune_superseded_versions(
+    superseded: dict[str, list[str]],
+    *,
+    tenant_id: str,
+    qdrant: QdrantStorageClient,
+    neo4j: Neo4jStorageClient,
+    collection_name: str,
+) -> int:
+    """Prune all superseded document versions after the replacement version succeeds."""
+    pruned_docs = 0
+    for old_doc_id, old_pids in superseded.items():
+        try:
+            prune_superseded_document(
+                tenant_id=tenant_id,
+                old_document_id=old_doc_id,
+                old_qdrant_point_ids=old_pids,
+                qdrant_client=qdrant,
+                neo4j_client=neo4j,
+                collection_name=collection_name,
+            )
+            pruned_docs += 1
+        except Exception as exc:
+            import sentry_sdk
+
+            sentry_sdk.capture_exception(exc)
+            logger.error(
+                "Failed to prune superseded document=%s for tenant=%s: %s",
+                old_doc_id,
+                tenant_id,
+                exc,
+            )
+    return pruned_docs
+
+
 def run_ingestion(
     config,
     text: str,
@@ -241,6 +315,15 @@ def run_ingestion(
             "deduplicated": True,
             "file_hash": file_hash,
         }
+
+    superseded_versions = _find_superseded_versions(
+        qdrant,
+        COLLECTION_NAME,
+        tenant_id=tenant_id,
+        source=source,
+        new_file_hash=file_hash,
+        new_document_id=document_id,
+    )
 
     logging.info(f"Starting ingestion for tenant: {tenant_id}...")  # noqa: LOG015
 
@@ -407,16 +490,27 @@ def run_ingestion(
         neo4j.close()
         raise
 
+    pruned_superseded = _prune_superseded_versions(
+        superseded_versions,
+        tenant_id=tenant_id,
+        qdrant=qdrant,
+        neo4j=neo4j,
+        collection_name=COLLECTION_NAME,
+    )
+
     logging.info(  # noqa: LOG015
         f"Ingestion complete. {len(entity_id_map)} Neo4j nodes, {len(qdrant_point_ids_list)} Qdrant points, linking verified."
     )
 
     neo4j.close()
 
-    return {
+    result = {
         "nodes_inserted": len(entity_id_map),
         "vectors_inserted": len(qdrant_point_ids_list),
     }
+    if pruned_superseded:
+        result["pruned_superseded_documents"] = pruned_superseded
+    return result
 
 
 def main():
