@@ -1,7 +1,6 @@
-import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:veraxi_app/features/settings/view_models/tts_settings_view_model.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
@@ -40,14 +39,13 @@ class _ManageVoicesDialogState extends ConsumerState<ManageVoicesDialog> {
   }
 
   Future<void> _uploadVoice() async {
-    final result = await FilePicker.pickFiles(
-      type: FileType.audio,
-    );
+    final result =
+        await ref.read(filePickerServiceProvider).pickFiles(audioOnly: true);
 
-    if (result.isNotEmpty) {
+    if (result.isNotEmpty && result.first.bytes != null) {
       final file = result.first;
       final fileName = file.name;
-      final bytes = await file.readAsBytes();
+      final bytes = file.bytes!;
 
       if (!mounted) return;
 
@@ -90,25 +88,11 @@ class _ManageVoicesDialogState extends ConsumerState<ManageVoicesDialog> {
                     icon: Icon(Icons.upload_file, color: Colors.grey),
                     tooltip: 'Upload .txt file',
                     onPressed: () async {
-                      final txtResult = await FilePicker.pickFiles(
-                        type: FileType.custom,
-                        allowedExtensions: ['txt'],
-                      );
-                      if (txtResult.isNotEmpty) {
-                        try {
-                          final text =
-                              utf8.decode(await txtResult.first.readAsBytes());
-                          promptController.text = text;
-                        } catch (e, st) {
-                          Sentry.captureException(e, stackTrace: st);
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                  content:
-                                      Text('Failed to read text file: $e')),
-                            );
-                          }
-                        }
+                      final txtResult = await ref
+                          .read(filePickerServiceProvider)
+                          .pickTextFile(allowedExtensions: const ['txt']);
+                      if (txtResult != null) {
+                        promptController.text = txtResult.text;
                       }
                     },
                   ),
@@ -316,7 +300,7 @@ class _ManageVoicesDialogState extends ConsumerState<ManageVoicesDialog> {
   }
 }
 
-class _VoiceEditorForm extends StatefulWidget {
+class _VoiceEditorForm extends ConsumerStatefulWidget {
   final Map<String, dynamic> voice;
   final ValueChanged<Map<String, dynamic>> onChanged;
   final VoidCallback onRemove;
@@ -328,10 +312,10 @@ class _VoiceEditorForm extends StatefulWidget {
   });
 
   @override
-  State<_VoiceEditorForm> createState() => _VoiceEditorFormState();
+  ConsumerState<_VoiceEditorForm> createState() => _VoiceEditorFormState();
 }
 
-class _VoiceEditorFormState extends State<_VoiceEditorForm> {
+class _VoiceEditorFormState extends ConsumerState<_VoiceEditorForm> {
   late TextEditingController _nameController;
   late TextEditingController _pathController;
   late TextEditingController _promptController;
@@ -399,24 +383,12 @@ class _VoiceEditorFormState extends State<_VoiceEditorForm> {
               icon: Icon(Icons.upload_file, color: Colors.grey),
               tooltip: 'Upload .txt file',
               onPressed: () async {
-                final txtResult = await FilePicker.pickFiles(
-                  type: FileType.custom,
-                  allowedExtensions: ['txt'],
-                );
-                if (txtResult.isNotEmpty) {
-                  try {
-                    final text =
-                        utf8.decode(await txtResult.first.readAsBytes());
-                    _promptController.text = text;
-                    _update();
-                  } catch (e, st) {
-                    Sentry.captureException(e, stackTrace: st);
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Failed to read text file: $e')),
-                      );
-                    }
-                  }
+                final txtResult = await ref
+                    .read(filePickerServiceProvider)
+                    .pickTextFile(allowedExtensions: const ['txt']);
+                if (txtResult != null) {
+                  _promptController.text = txtResult.text;
+                  _update();
                 }
               },
             ),

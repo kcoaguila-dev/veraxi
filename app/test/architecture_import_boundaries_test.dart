@@ -81,7 +81,6 @@ void main() {
       'lib/features/chat/views/widgets/chat_input.dart',
       'lib/features/chat/views/widgets/code_chat_composer.dart',
       'lib/features/chat/views/widgets/code_chat_pane.dart',
-      'lib/features/settings/views/widgets/manage_voices_dialog.dart',
     };
     final found = <String>{};
     for (final entity in featuresDir.listSync(recursive: true)) {
