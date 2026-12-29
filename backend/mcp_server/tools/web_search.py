@@ -26,6 +26,7 @@ from backend.mcp_server.tools.query_optimizer import (
 )
 from backend.mcp_server.tools.scrapers import build_scraper
 from backend.mcp_server.tools.scrapers.cache import ScrapeCache
+from backend.mcp_server.tools.search_outcome import SearchOutcome
 from backend.mcp_server.tools.search_providers import get_search_provider
 
 logger = logging.getLogger(__name__)
@@ -34,6 +35,33 @@ logger = logging.getLogger(__name__)
 _DEFAULT_MAX_FETCH = 5
 # Total time budget (seconds) shared across all concurrent fetches.
 _TOTAL_FETCH_BUDGET = 10.0
+
+
+def mcp_web_search_outcome(
+    query: str,
+    language: str = "auto",
+    max_results: int = 10,
+    tool_settings: dict | None = None,
+) -> SearchOutcome:
+    """Run web search and return a structured ``SearchOutcome`` (ok/empty/degraded/failed/missing_key)."""
+    tool_settings = tool_settings or {}
+    web_settings = tool_settings.get("web_search") or {}
+
+    optimized_q = optimize_search_query(query)
+    search_q = inject_temporal_context(optimized_q if optimized_q else query)
+
+    provider = get_search_provider(web_settings)
+    outcome = provider.search_outcome(search_q, language, max_results, web_settings)
+    if not outcome.results:
+        return outcome
+
+    enriched = _enrich(outcome.results, web_settings)
+    return SearchOutcome(
+        results=enriched,
+        status=outcome.status,
+        provider=outcome.provider,
+        error_code=outcome.error_code,
+    )
 
 
 def mcp_web_search(
@@ -57,19 +85,12 @@ def mcp_web_search(
     Returns:
         List of dicts with 'title', 'url', and 'content'.
     """
-    tool_settings = tool_settings or {}
-    web_settings = tool_settings.get("web_search") or {}
-
-    optimized_q = optimize_search_query(query)
-    search_q = inject_temporal_context(optimized_q if optimized_q else query)
-
-    provider = get_search_provider(web_settings)
-    search_results = provider.search(search_q, language, max_results, web_settings)
-
-    if not search_results:
-        return []
-
-    return _enrich(search_results, web_settings)
+    return mcp_web_search_outcome(
+        query=query,
+        language=language,
+        max_results=max_results,
+        tool_settings=tool_settings,
+    ).results
 
 
 # ── private helpers ────────────────────────────────────────────────────────────
