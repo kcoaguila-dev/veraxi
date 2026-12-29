@@ -312,7 +312,7 @@ def delete_repo_code_graph(client: Any, tenant_id: str, repo_key: str) -> None:
 
 
 def update_repo_code_graph(
-    root: str | Path, tenant_id: str = "default", client: Any = None
+    root: str | Path, tenant_id: str, client: Any = None
 ) -> dict[str, Any]:
     """Incrementally refresh the stored code graph for ``root``.
 

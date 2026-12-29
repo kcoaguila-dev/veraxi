@@ -249,7 +249,7 @@ def _recon_key(tenant_id: str, finding: dict[str, Any]) -> str:
 def index_recon_vectors(
     qdrant_client: Any,
     findings: list[dict[str, Any]],
-    tenant_id: str = "default",
+    tenant_id: str,
     collection_name: str | None = None,
 ) -> int:
     """Embed and upsert Nuclei recon findings into Qdrant."""
@@ -299,7 +299,7 @@ def index_recon_vectors(
 def write_recon_findings(
     neo4j_client: Any,
     findings: list[dict[str, Any]],
-    tenant_id: str = "default",
+    tenant_id: str,
     qdrant_client: Any = None,
 ) -> dict[str, int]:
     """Persist Nuclei recon findings to Neo4j (and optionally Qdrant)."""

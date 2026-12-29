@@ -321,7 +321,11 @@ class TestIngestGate:
             raise AssertionError("runner must not be called when disabled")
 
         result = ingest_lint_findings(
-            _FakeNeo4j(), ["a.py"], root=tmp_path, runner=exploding_runner
+            _FakeNeo4j(),
+            ["a.py"],
+            root=tmp_path,
+            tenant_id="test-tenant",
+            runner=exploding_runner,
         )
         assert result == {"enabled": False, "findings": 0, "findings_written": 0}
 
@@ -335,7 +339,9 @@ class TestIngestGate:
         )
         runner = _runner(ruff_stdout=json.dumps(RUFF_SARIF), mypy_stdout="")
         client = _FakeNeo4j()
-        result = ingest_lint_findings(client, ["pkg/mod.py"], root=tmp_path, runner=runner)
+        result = ingest_lint_findings(
+            client, ["pkg/mod.py"], root=tmp_path, tenant_id="test-tenant", runner=runner
+        )
         assert result["enabled"] is True
         assert result["findings"] == 1
         assert result["findings_written"] == 1

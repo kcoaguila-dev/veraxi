@@ -113,7 +113,7 @@ def _finding_key(tenant_id: str, finding: dict[str, Any]) -> str:
 def index_sarif_vectors(
     qdrant_client: Any,
     findings: list[dict[str, Any]],
-    tenant_id: str = "default",
+    tenant_id: str,
     collection_name: str | None = None,
 ) -> int:
     """Embed and upsert SARIF findings into Qdrant, setting ``qdrant_point_ids``."""
@@ -165,7 +165,7 @@ def index_sarif_vectors(
 def write_sarif_findings(
     neo4j_client: Any,
     findings: list[dict[str, Any]],
-    tenant_id: str = "default",
+    tenant_id: str,
     qdrant_client: Any = None,
 ) -> dict[str, int]:
     """Persist SARIF findings to Neo4j (and optionally Qdrant) via parameterized Cypher."""

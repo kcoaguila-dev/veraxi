@@ -365,7 +365,7 @@ def _write_affects_link(
 def write_vuln_records(
     client: Any,
     records: list[CVERecord],
-    tenant_id: str = "default",
+    tenant_id: str,
     kev_records: list[dict[str, Any]] | None = None,
 ) -> dict[str, int]:
     """Persist parsed CVE records to Neo4j via ``client``.
@@ -400,7 +400,7 @@ def write_vuln_records(
 def write_vuln_records_batch(
     client: Any,
     records: list[CVERecord],
-    tenant_id: str = "default",
+    tenant_id: str,
     kev_records: list[dict[str, Any]] | None = None,
 ) -> dict[str, int]:
     """Batch-persist parsed CVE records to Neo4j via ``UNWIND`` queries.
@@ -548,7 +548,7 @@ def format_cve_text(record: CVERecord) -> str:
 def index_vuln_vectors(
     qdrant_client: Any,
     records: list[CVERecord],
-    tenant_id: str = "default",
+    tenant_id: str,
     collection_name: str | None = None,
 ) -> int:
     """Embed and upsert CVE records into Qdrant, linking ``qdrant_point_ids``.
@@ -601,7 +601,7 @@ def index_vuln_vectors(
 
 def fetch_and_write_vuln_intel(
     client: Any,
-    tenant_id: str = "default",
+    tenant_id: str,
     http_client: httpx.Client | None = None,
     api_key: str | None = None,
     qdrant_client: Any = None,

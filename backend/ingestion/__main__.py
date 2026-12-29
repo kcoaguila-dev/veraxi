@@ -270,7 +270,7 @@ def run_ingestion(
     config,
     text: str,
     schema: dict,
-    tenant_id: str = "default",
+    tenant_id: str,
     fast_extraction: bool = False,
     language: str = "en",
     custom_stop_words: list | None = None,
@@ -548,7 +548,12 @@ def main():
         "entities": ["Person", "Organization", "Location"],
         "relations": {"Person": {"Organization": ["WORKS_AT"]}},
     }
-    run_ingestion(config, text, schema=mock_schema)
+    run_ingestion(
+        config,
+        text,
+        schema=mock_schema,
+        tenant_id=os.environ.get("VERAXI_TENANT_ID", "default"),
+    )
 
 
 if __name__ == "__main__":
