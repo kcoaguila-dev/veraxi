@@ -52,7 +52,7 @@ def _cache_put_driver(
     for evicted in evicted_drivers:
         try:
             evicted.close()
-        except Exception as err:
+        except (OSError, RuntimeError) as err:
             logger.debug("Failed closing evicted Neo4j driver: %s", err)
 
 
@@ -67,7 +67,7 @@ def close_all_neo4j_drivers():
     for driver in drivers:
         try:
             driver.close()
-        except Exception as err:
+        except (OSError, RuntimeError) as err:
             logger.debug("Failed closing cached Neo4j driver: %s", err)
 
 
