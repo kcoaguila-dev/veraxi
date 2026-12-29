@@ -60919,8 +60919,8 @@ return A.i(b.iD("web_search_"+k),$async$aJH)
 case 5:o=d
 i=o==null?null:J.cMj(o)
 if(i==null)i=""
-if(i.length!==0){l.l(0,k+"_api_key",i)
-l.l(0,"api_key",i)}case 4:s=j==="jina"||j==="firecrawl"?6:7
+if(i.length!==0)l.l(0,k+"_api_key",i)
+case 4:s=j==="jina"||j==="firecrawl"?6:7
 break
 case 6:s=8
 return A.i(b.iD("web_search_"+j),$async$aJH)
