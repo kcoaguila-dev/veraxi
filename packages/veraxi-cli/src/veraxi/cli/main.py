@@ -82,6 +82,77 @@ def _resolve_tenant_id(tenant_arg: str | None) -> str:
     return "default"
 
 
+def _run_db_command(args: argparse.Namespace) -> None:
+    """Delegate `vx db status|migrate` to `veraxi.cli.db`."""
+    from veraxi.cli import db as db_cli
+
+    argv: list[str] = []
+    if getattr(args, "dsn", None):
+        argv.extend(["--dsn", args.dsn])
+    argv.append(args.db_command)
+    if args.db_command == "migrate" and getattr(args, "baseline", None):
+        argv.extend(["--baseline", args.baseline])
+    rc = db_cli.main(argv)
+    if rc != 0:
+        sys.exit(rc)
+
+
+def _run_doctor_links(*, tenant_id: str, repair: bool, as_json: bool) -> None:
+    """Run Neo4j <-> Qdrant link integrity audit (and optional repair)."""
+    import dataclasses
+    import json
+
+    try:
+        from backend.config import get_config
+        from backend.services.link_reconciler import (
+            reconcile_tenant_links,
+            repair_tenant_links,
+        )
+        from backend.storage.neo4j_client import Neo4jStorageClient
+        from backend.storage.qdrant_client import QdrantStorageClient
+    except ImportError as exc:
+        print(
+            f"ERROR: `vx doctor links` requires the Veraxi backend package ({exc}).",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    cfg = get_config()
+    neo4j = Neo4jStorageClient.from_config(cfg)
+    qdrant = QdrantStorageClient.from_config(cfg)
+    try:
+        report = reconcile_tenant_links(
+            neo4j, qdrant, cfg.qdrant_collection_name, tenant_id=tenant_id
+        )
+        repair_result = None
+        if repair:
+            repair_result = repair_tenant_links(
+                neo4j, qdrant, cfg.qdrant_collection_name, tenant_id=tenant_id
+            )
+    finally:
+        neo4j.close()
+
+    if as_json:
+        payload = {"report": dataclasses.asdict(report)}
+        if repair_result is not None:
+            payload["repair"] = dataclasses.asdict(repair_result)
+        print(json.dumps(payload, indent=2))
+        return
+
+    print(
+        f"Link Integrity ({tenant_id}): "
+        f"neo4j_checked={report.neo4j_nodes_checked} "
+        f"qdrant_checked={report.qdrant_points_checked} "
+        f"orphans_neo4j={len(report.dangling_neo4j_refs)} "
+        f"orphans_qdrant={len(report.dangling_qdrant_refs)}"
+    )
+    if repair_result is not None:
+        print(
+            f"Repair complete: neo4j_updated={repair_result.neo4j_nodes_updated} "
+            f"qdrant_updated={repair_result.qdrant_points_updated}"
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="veraxi",
@@ -768,6 +839,44 @@ def main():
     top_doctor_parser.add_argument(
         "--endpoint", default="https://api.veraxi.me/sse", help="MCP endpoint URL"
     )
+    doctor_subparsers = top_doctor_parser.add_subparsers(
+        dest="doctor_command", help="Doctor subcommands"
+    )
+    doctor_links_parser = doctor_subparsers.add_parser(
+        "links",
+        help="Inspect or repair Neo4j <-> Qdrant bidirectional link integrity",
+    )
+    doctor_links_parser.add_argument(
+        "--tenant", help="Tenant ID to audit (defaults to resolved tenant)"
+    )
+    doctor_links_parser.add_argument(
+        "--repair",
+        action="store_true",
+        help="Repair dangling links after auditing (default is report-only)",
+    )
+    doctor_links_parser.add_argument(
+        "--json", action="store_true", help="Output raw JSON"
+    )
+
+    # --- db ---
+    db_parser = subparsers.add_parser(
+        "db", help="Manage Postgres SQL migrations (schema_migrations)"
+    )
+    db_parser.add_argument("--dsn", default=None, help="Postgres connection URL")
+    db_subparsers = db_parser.add_subparsers(
+        dest="db_command", help="Database migration subcommands"
+    )
+    db_subparsers.add_parser(
+        "status", help="Show applied, pending, and mismatched migrations"
+    )
+    db_migrate_parser = db_subparsers.add_parser(
+        "migrate", help="Apply pending SQL migrations"
+    )
+    db_migrate_parser.add_argument(
+        "--baseline",
+        default=None,
+        help="Mark migrations up to prefix (e.g. 012) as applied without executing",
+    )
 
     # --- web ---
     web_parser = subparsers.add_parser(
@@ -1391,8 +1500,21 @@ def main():
             )
 
     elif args.subcommand == "doctor":
-        key, endpoint = resolve_credentials(args.key, args.endpoint)
-        run_doctor(endpoint, key)
+        if getattr(args, "doctor_command", None) == "links":
+            _run_doctor_links(
+                tenant_id=_resolve_tenant_id(args.tenant),
+                repair=bool(args.repair),
+                as_json=bool(args.json),
+            )
+        else:
+            key, endpoint = resolve_credentials(args.key, args.endpoint)
+            run_doctor(endpoint, key)
+
+    elif args.subcommand == "db":
+        if not getattr(args, "db_command", None):
+            parser.parse_args(["db", "--help"])
+            sys.exit(0)
+        _run_db_command(args)
 
     elif args.subcommand == "eval":
         if getattr(args, "eval_command", None) != "ablation":

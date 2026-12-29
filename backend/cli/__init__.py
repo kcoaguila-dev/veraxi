@@ -22,6 +22,7 @@ _SUBMODULES = [
     "config",
     "context",
     "corpus",
+    "db",
     "doctor",
     "evals",
     "hook",
