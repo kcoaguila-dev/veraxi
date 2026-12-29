@@ -425,8 +425,5 @@ class DuckDuckGoLiteMobileProvider implements MobileSearchProvider {
 }
 
 String _resolveKey(Map<String, dynamic> webSettings, String specificKey) {
-  return ((webSettings[specificKey] as String?) ??
-          (webSettings['api_key'] as String?) ??
-          '')
-      .trim();
+  return ((webSettings[specificKey] as String?) ?? '').trim();
 }
