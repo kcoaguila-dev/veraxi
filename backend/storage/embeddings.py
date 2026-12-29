@@ -155,12 +155,12 @@ class _DenseEmbeddingAdapter:
             return np.empty((0, self.dimension), dtype=np.float32)
 
         vectors = self.embed_passages(texts, batch_size=batch_size)
-        arr = np.array(vectors, dtype=np.float32)
-        if normalize_embeddings and len(arr) > 0:
-            norms = np.linalg.norm(arr, axis=1, keepdims=True)
+        batch_arr = np.array(vectors, dtype=np.float32)
+        if normalize_embeddings and len(batch_arr) > 0:
+            norms = np.linalg.norm(batch_arr, axis=1, keepdims=True)
             norms[norms == 0] = 1.0
-            arr = arr / norms
-        return arr
+            batch_arr = batch_arr / norms
+        return batch_arr
 
 
 @lru_cache(maxsize=1)
@@ -203,10 +203,8 @@ def get_sparse_embedding_model():
 
 def embed_text(text: str) -> list[float]:
     """Embed text using local fastembed ONNX or remote model."""
-    if not text:
-        from backend.config import get_config
-
-        return [0.0] * get_config().embedding_dimension
+    if not text or not text.strip():
+        raise ValueError("Cannot embed empty text")
 
     model = get_embedding_model()
     return model.embed_query(text)
@@ -214,16 +212,8 @@ def embed_text(text: str) -> list[float]:
 
 def embed_code_text(text: str) -> list[float]:
     """Embed code text using configured code-tuned dense model (or standard fallback)."""
-    from backend.config import get_config
-
-    cfg = get_config()
-    if not text:
-        dim = (
-            cfg.code_embedding_dimension
-            if cfg.code_embedding_model_name
-            else cfg.embedding_dimension
-        )
-        return [0.0] * dim
+    if not text or not text.strip():
+        raise ValueError("Cannot embed empty text")
     return get_code_embedding_model().embed_query(text)
 
 
