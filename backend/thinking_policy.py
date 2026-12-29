@@ -320,7 +320,7 @@ def _anthropic_supports_max(bare: str) -> bool:
         if validator is None:
             return True
         return validator(bare, "max", "anthropic") is None
-    except Exception:
+    except (ImportError, AttributeError, TypeError, ValueError, RuntimeError):
         return True
 
 
@@ -425,7 +425,7 @@ def _capability_from_models_dev(bare: str) -> ThinkingCapability | None:
         from backend.services.model_catalog import get_model_catalog_service
 
         entry = get_model_catalog_service().get_model(bare)
-    except Exception:
+    except (ImportError, OSError, RuntimeError, ValueError, KeyError, AttributeError):
         return None
     if entry is None:
         return None
@@ -559,7 +559,7 @@ def resolve_thinking_capability(
     try:
         if litellm.supports_reasoning(model=model_name):
             return _OPENAI_O_SERIES_CAP
-    except Exception as exc:
+    except (ImportError, AttributeError, TypeError, ValueError, RuntimeError) as exc:
         logger.debug("litellm.supports_reasoning probe failed for %s: %s", model_name, exc)
     return _UNKNOWN_THINKING
 
@@ -809,7 +809,7 @@ async def _probe_ollama(origin: str, models: list[str]) -> LocalRuntimeProbe | N
                         runtime="ollama",
                     )
         return LocalRuntimeProbe(runtime="ollama", model_capabilities=caps)
-    except Exception:
+    except (OSError, RuntimeError, ValueError, KeyError, TimeoutError, TypeError):
         return None
 
 
@@ -848,7 +848,7 @@ async def _probe_llamacpp(origin: str, models: list[str]) -> LocalRuntimeProbe |
                 else:
                     caps[model] = _resolve_local_heuristic(model.lower(), runtime="llamacpp")
             return LocalRuntimeProbe(runtime="llamacpp", model_capabilities=caps)
-    except Exception:
+    except (OSError, RuntimeError, ValueError, KeyError, TimeoutError, TypeError):
         return None
 
 
