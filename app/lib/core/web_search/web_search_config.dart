@@ -79,7 +79,6 @@ Future<Map<String, dynamic>?> hydrateWebSearchToolSettings(
     final key = (await storage.getValue('web_search_$provider'))?.trim() ?? '';
     if (key.isNotEmpty) {
       web['${provider}_api_key'] = key;
-      web['api_key'] = key;
     }
   }
   if (scraper == 'jina' || scraper == 'firecrawl') {
