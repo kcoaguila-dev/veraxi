@@ -57,7 +57,7 @@ void main() {
     final web = hydrated!['web_search'] as Map<String, dynamic>;
     expect(web['provider'], 'tavily');
     expect(web['scraper'], 'jina');
-    expect(web['api_key'], 'tvly-secret');
+    expect(web.containsKey('api_key'), isFalse);
     expect(web['tavily_api_key'], 'tvly-secret');
     expect(web['jina_api_key'], 'jina-secret');
     expect(web.containsKey('serper_api_key'), isFalse);
