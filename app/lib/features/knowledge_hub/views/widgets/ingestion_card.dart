@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
 import 'package:veraxi_app/core/providers/model_selection_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:veraxi_app/core/widgets/model_selector_popup.dart';
 import 'package:veraxi_app/features/knowledge_hub/view_models/knowledge_hub_view_model.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
@@ -100,9 +100,9 @@ class _IngestionCardState extends ConsumerState<IngestionCard> {
           InkWell(
             onTap: () async {
               try {
-                final result = await FilePicker.pickFiles(
-                  type: FileType.custom,
-                  allowedExtensions: [
+                final result =
+                    await ref.read(filePickerServiceProvider).pickFiles(
+                  allowedExtensions: const [
                     'pdf',
                     'txt',
                     'md',
@@ -126,9 +126,9 @@ class _IngestionCardState extends ConsumerState<IngestionCard> {
                       const SnackBar(content: Text('Uploading file...')));
                   final viewModel =
                       ref.read(knowledgeHubViewModelProvider.notifier);
-                  final fileBytes = await result.first.readAsBytes();
+                  final fileBytes = result.first.bytes;
                   final fileName = result.first.name;
-                  if (fileBytes.isNotEmpty) {
+                  if (fileBytes != null && fileBytes.isNotEmpty) {
                     await viewModel.ingestUpload(
                       fileBytes,
                       fileName,

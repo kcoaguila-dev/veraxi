@@ -15,7 +15,7 @@ import 'widgets/corpus_briefing_panel.dart';
 import 'widgets/database_monitor_card.dart';
 import 'widgets/repo_xray_panel.dart';
 import 'widgets/schema_visual_builder.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:veraxi_app/core/widgets/model_selector_popup.dart';
 import 'package:veraxi_app/core/widgets/veraxi_switch.dart';
 part 'knowledge_hub_sources_table.dart';
@@ -680,9 +680,8 @@ class _KnowledgeHubScreenState extends ConsumerState<KnowledgeHubScreen> {
 
   Future<void> _pickAndUploadFile() async {
     try {
-      final result = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: [
+      final result = await ref.read(filePickerServiceProvider).pickFiles(
+        allowedExtensions: const [
           'pdf',
           'txt',
           'md',
@@ -707,8 +706,8 @@ class _KnowledgeHubScreenState extends ConsumerState<KnowledgeHubScreen> {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Uploading file...')));
         final viewModel = ref.read(knowledgeHubViewModelProvider.notifier);
-        final fileBytes = await result.first.readAsBytes();
-        if (fileBytes.isNotEmpty) {
+        final fileBytes = result.first.bytes;
+        if (fileBytes != null && fileBytes.isNotEmpty) {
           await viewModel.ingestUpload(
             fileBytes,
             fileName,
