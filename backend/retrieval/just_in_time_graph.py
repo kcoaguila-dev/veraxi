@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 def build_lazy_graph_dossier(
     query: str,
-    tenant_id: str = "default",
+    tenant_id: str,
     limit: int = 15,
 ) -> dict[str, Any]:
     """
@@ -132,7 +132,7 @@ def build_lazy_graph_dossier(
 def commit_causal_graph(
     nodes: list[dict[str, Any]],
     relations: list[dict[str, Any]],
-    tenant_id: str = "default",
+    tenant_id: str,
 ) -> dict[str, Any]:
     """
     Commits vetted causal graph nodes and relationships extracted by Host AI into Neo4j.
@@ -140,7 +140,7 @@ def commit_causal_graph(
     return insert_graph_nodes(nodes=nodes, relations=relations, tenant_id=tenant_id)
 
 
-def purge_noisy_relationships(tenant_id: str = "default") -> dict[str, Any]:
+def purge_noisy_relationships(tenant_id: str) -> dict[str, Any]:
     """
     Cleanses the Neo4j graph of sentence co-occurrence noise for the tenant.
     """

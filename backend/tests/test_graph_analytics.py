@@ -13,7 +13,9 @@ def test_get_community_detection_calls_client():
         {"community": "Organization", "size": 1, "members": ["id3"]},
     ]
 
-    result = get_community_detection(mock_client, min_community_size=1)
+    result = get_community_detection(
+        mock_client, min_community_size=1, tenant_id="test-tenant"
+    )
 
     # Assert query was executed
     mock_client.execute_read.assert_called_once()
@@ -34,7 +36,7 @@ def test_get_node_degree_centrality_calls_client():
         {"id": "id2", "label": "Organization", "degree": 2},
     ]
 
-    result = get_node_degree_centrality(mock_client, limit=5)
+    result = get_node_degree_centrality(mock_client, limit=5, tenant_id="test-tenant")
 
     # Assert query was executed
     mock_client.execute_read.assert_called_once()
