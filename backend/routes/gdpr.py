@@ -161,7 +161,7 @@ def register_gdpr_routes(
             )
             # 4. Delete GitHub App installation/repo bindings from Supabase
             try:
-                from backend.storage.supabase_client import get_supabase_client
+                from backend.storage.runtime_clients import get_supabase_client
                 from backend.services.github_app_store import delete_tenant_github_app_data
 
                 sb = get_supabase_client()

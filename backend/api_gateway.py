@@ -23,7 +23,7 @@ from jwt import PyJWKClient
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
-from supabase import Client, create_client
+from supabase import Client
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from backend import context as byod_context
@@ -303,12 +303,11 @@ _supabase_client: "Client | None" = None
 def _get_supabase() -> "Client | None":
     """Return a cached Supabase service-role client, or None if not configured."""
     global _supabase_client
-    if _supabase_client is None:
-        if not config.supabase_url or not config.supabase_service_key:
-            return None
-        _supabase_client = create_client(
-            config.supabase_url, config.supabase_service_key
-        )
+    if _supabase_client is not None:
+        return _supabase_client
+    from backend.storage.runtime_clients import get_supabase_client
+
+    _supabase_client = get_supabase_client()
     return _supabase_client
 
 
