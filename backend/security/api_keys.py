@@ -103,7 +103,7 @@ def _lookup_hash(key_hash: str, supabase: Client) -> tuple[str, str | None]:
             .single()
             .execute()
         )
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as e:
+    except Exception as e:  # noqa: BLE001 — PostgREST .single() raises APIError (Exception subclass) when no row matches
         # Supabase raises when no row is found
         logger.warning(f"API key lookup failed: {e}")
         raise HTTPException(status_code=401, detail="Invalid or revoked API key")
