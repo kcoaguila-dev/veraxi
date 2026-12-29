@@ -583,7 +583,7 @@ def load_scip_payload(text: str) -> dict[str, Any]:
 def write_scip_graph(
     client: Any,
     payload: dict[str, Any],
-    tenant_id: str = "default",
+    tenant_id: str,
     repo_key: str | None = None,
 ) -> dict[str, int]:
     """Parse a SCIP payload and persist it via ``write_code_graph``.

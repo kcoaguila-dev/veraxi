@@ -220,7 +220,7 @@ def _write_code_graph_batched(
 def write_code_graph(
     client: Any,
     graph: CodeGraph,
-    tenant_id: str = "default",
+    tenant_id: str,
     progress_callback: ProgressCallback | None = None,
 ) -> dict[str, int]:
     """Persist a parsed :class:`CodeGraph` to Neo4j via ``client``.
@@ -331,7 +331,7 @@ def write_parsed_code_graph(
     client: Any,
     nodes: list[dict[str, Any]],
     edges: list[dict[str, Any]],
-    tenant_id: str = "default",
+    tenant_id: str,
     repo_name: str | None = None,
     source_commit: str | None = None,
 ) -> dict[str, int]:
@@ -398,7 +398,7 @@ def write_repo_code_graph_with_key(
     repo_root: str | None = None,
     source_commit: str | None = None,
     kind: str = "repo",
-    tenant_id: str = "default",
+    tenant_id: str,
     client: Any = None,
     progress_callback: ProgressCallback | None = None,
 ) -> dict[str, int]:
@@ -442,7 +442,7 @@ def write_repo_code_graph_with_key(
 
 
 def write_repo_code_graph(
-    root: str | Path, tenant_id: str = "default", client: Any = None
+    root: str | Path, tenant_id: str, client: Any = None
 ) -> dict[str, int]:
     """Parse ``root`` and persist its code graph for ``tenant_id``.
 

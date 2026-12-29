@@ -112,7 +112,7 @@ def _match_entity_to_chunks(
 def write_to_graph(
     neo4j_client: Neo4jStorageClient,
     payload: IngestionPayload,
-    tenant_id: str = "default",
+    tenant_id: str,
 ) -> tuple[dict[str, str], dict[str, list[str]], dict[str, list[str]]]:
     """
     Write entities and relations to Neo4j, linking to Qdrant point IDs.

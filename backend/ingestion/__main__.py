@@ -270,7 +270,7 @@ def run_ingestion(
     config,
     text: str,
     schema: dict,
-    tenant_id: str = "default",
+    tenant_id: str,
     fast_extraction: bool = False,
     language: str = "en",
     custom_stop_words: list | None = None,

@@ -88,7 +88,7 @@ def _alert_key(tenant_id: str, alert_id: str) -> str:
 def index_alert_vectors(
     qdrant_client: Any,
     alerts: list[dict[str, Any]],
-    tenant_id: str = "default",
+    tenant_id: str,
     collection_name: str | None = None,
 ) -> int:
     """Embed and upsert security alerts into Qdrant, setting ``qdrant_point_ids``."""
@@ -139,7 +139,7 @@ def index_alert_vectors(
 def write_security_alerts(
     neo4j_client: Any,
     alerts: list[dict[str, Any]],
-    tenant_id: str = "default",
+    tenant_id: str,
     qdrant_client: Any = None,
 ) -> dict[str, int]:
     """Persist security alerts, IOCs, and ATT&CK/CVE/Host links to Neo4j."""
