@@ -93,7 +93,7 @@ def build_lazy_graph_dossier(
                 entities_by_chunk[qid].append(
                     {"name": r.get("name"), "type": r.get("type")}
                 )
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as e:
             logger.warning(f"Error querying Neo4j entity anchors: {e}")
         finally:
             neo4j.close()
