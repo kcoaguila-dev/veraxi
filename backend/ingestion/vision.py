@@ -91,7 +91,7 @@ class OpenAIVisionCaptioner:
             choice = response.choices[0]
             content = choice.message.content or ""
             return content.strip()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — OpenAI-compatible vision API errors degrade to empty caption
             logger.warning(
                 f"Vision captioning failed via {self.model_name} at {self.client.base_url}: {e}"
             )

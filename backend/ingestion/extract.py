@@ -230,7 +230,7 @@ def extract_entities_and_relations(
                         ent["aliases"] = merged_aliases
 
         return validate_extraction(raw_entities, raw_relations, schema)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — OpenAI/LiteLLM SDK errors reported to Sentry before returning empty extraction
         sentry_sdk.capture_exception(e)
         return [], []
 
@@ -457,7 +457,7 @@ def _load_spacy_model(language: str):
                 spacy.cli.download(candidate)
                 nlp = spacy.load(candidate)
                 break
-            except (Exception, SystemExit) as err:
+            except (OSError, RuntimeError, ValueError, ImportError, SystemExit) as err:
                 logger.warning(
                     f"Could not load or download spaCy model {candidate}: {err}"
                 )

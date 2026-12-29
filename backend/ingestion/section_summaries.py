@@ -132,7 +132,7 @@ def generate_and_insert_section_summaries(
                 continue
             vec = embed_text(summary_text)
             s_vec = embed_text_sparse(summary_text)
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError, KeyError, TimeoutError) as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning("Section summary skipped for %s (%s): %s", source, idx, exc)
             continue
@@ -184,7 +184,7 @@ def generate_and_insert_section_summaries(
             sentry_sdk.capture_exception(exc)
             try:
                 qdrant.delete_points(collection_name, summary_pids)
-            except Exception as rb_exc:
+            except Exception as rb_exc:  # noqa: BLE001 — compensating rollback must never mask original exception (reports to Sentry)
                 sentry_sdk.capture_exception(rb_exc)
                 logger.error(
                     "Compensating rollback of section summary Qdrant points failed: %s",

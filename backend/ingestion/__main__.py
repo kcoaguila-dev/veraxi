@@ -211,7 +211,7 @@ def _find_superseded_versions(
         existing_chunks = qdrant.scroll_source_chunks(
             collection_name, tenant_id, [source]
         )
-    except Exception as exc:
+    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
         logger.warning("Failed to inspect prior versions for source=%s: %s", source, exc)
         return {}
     if not isinstance(existing_chunks, list):
@@ -253,7 +253,7 @@ def _prune_superseded_versions(
                 collection_name=collection_name,
             )
             pruned_docs += 1
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
             import sentry_sdk
 
             sentry_sdk.capture_exception(exc)
@@ -474,7 +474,7 @@ def run_ingestion(
         )
         try:
             qdrant.delete_points(COLLECTION_NAME, qdrant_point_ids_list)
-        except Exception as rb_exc:
+        except Exception as rb_exc:  # noqa: BLE001 — compensating rollback must never mask original exception (reports to Sentry)
             sentry_sdk.capture_exception(rb_exc)
             logger.error(f"Compensating rollback of Qdrant points failed: {rb_exc}")
         try:
@@ -484,7 +484,7 @@ def run_ingestion(
                 neo4j_node_ids=locals().get("written_neo4j_ids", []),
                 qdrant_point_ids=qdrant_point_ids_list,
             )
-        except Exception as neo_rb_exc:
+        except Exception as neo_rb_exc:  # noqa: BLE001 — compensating rollback must never mask original exception (reports to Sentry)
             sentry_sdk.capture_exception(neo_rb_exc)
             logger.error(f"Compensating rollback of Neo4j nodes failed: {neo_rb_exc}")
         neo4j.close()

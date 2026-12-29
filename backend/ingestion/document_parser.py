@@ -99,7 +99,7 @@ def convert_document_to_markdown(
             )
             if text.strip():
                 return text
-        except Exception as err:
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as err:
             logger.warning(
                 f"pypdf extraction failed for {source_path_or_url}, falling back to Docling: {err}"
             )
@@ -154,7 +154,7 @@ def extract_attachment_text(
     ):
         try:
             return content.decode("utf-8")
-        except Exception as err:
+        except (UnicodeDecodeError, ValueError, TypeError) as err:
             logger.warning("Failed to decode text/csv file content: %s", repr(err))
             sentry_sdk.capture_exception(err)
             return fallback
@@ -163,7 +163,7 @@ def extract_attachment_text(
         return convert_document_to_markdown(
             file_path, parser=parser, include_page_markers=False
         )
-    except Exception as err:
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as err:
         logger.warning(f"Could not convert attachment {filename}: {err}")
         return fallback
 
@@ -194,7 +194,7 @@ def strip_and_resolve_citation_metadata(
         if bbox_match:
             try:
                 bbox = [float(x.strip()) for x in bbox_match.group(1).split(",")]
-            except Exception:
+            except (ValueError, TypeError, AttributeError):
                 bbox = None
         if "table:true" in extra.lower() or any(
             "table:true" in m.group(0).lower() for m in matches
