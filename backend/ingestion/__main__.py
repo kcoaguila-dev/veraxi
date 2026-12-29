@@ -548,7 +548,12 @@ def main():
         "entities": ["Person", "Organization", "Location"],
         "relations": {"Person": {"Organization": ["WORKS_AT"]}},
     }
-    run_ingestion(config, text, schema=mock_schema)
+    run_ingestion(
+        config,
+        text,
+        schema=mock_schema,
+        tenant_id=os.environ.get("VERAXI_TENANT_ID", "default"),
+    )
 
 
 if __name__ == "__main__":
