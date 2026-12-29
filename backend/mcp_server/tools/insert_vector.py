@@ -52,7 +52,7 @@ def _sync_vectors_to_neo4j(
         raise
 
 
-def insert_vectors(texts: list[str], tenant_id: str = "default") -> dict[str, Any]:
+def insert_vectors(texts: list[str], tenant_id: str) -> dict[str, Any]:
     """
     Generate embeddings for raw texts using local models and insert into Qdrant.
     Does not require a Gemini API key.

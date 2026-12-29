@@ -70,7 +70,7 @@ async def _collect_connector_tools(
 
 async def get_tools(
     tool_settings: dict | None = None,
-    tenant_id: str | None = None,
+    *, tenant_id: str | None,
     execution_mode: str | None = None,
 ) -> list:
     """Return a list of tool definitions to bind to the LLM.

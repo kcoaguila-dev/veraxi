@@ -223,7 +223,7 @@ def _relative_document_url_path(pdf_path: str) -> str:
 
 
 def _format_mcp_proof_card(
-    query: str, hits: list, *, tenant_id: str | None = None
+    query: str, hits: list, *, tenant_id: str | None
 ) -> str:
     from urllib.parse import quote as url_quote
 

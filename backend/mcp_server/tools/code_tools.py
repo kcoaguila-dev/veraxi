@@ -173,7 +173,7 @@ def repo_file_tool_schemas() -> list[dict]:
 
 def code_symbol(
     name: str,
-    tenant_id: str = "default",
+    tenant_id: str,
     client: Any = None,
     repo: str | None = None,
 ) -> dict[str, Any]:
@@ -190,7 +190,7 @@ def code_symbol(
 
 def code_impact(
     symbol: str,
-    tenant_id: str = "default",
+    tenant_id: str,
     max_depth: int = 3,
     client: Any = None,
     repo: str | None = None,
@@ -216,7 +216,7 @@ def code_impact(
 
 
 def code_overview(
-    tenant_id: str = "default",
+    tenant_id: str,
     path_prefix: str | None = None,
     client: Any = None,
     repo: str | None = None,
@@ -271,7 +271,7 @@ async def code_list_files(
     *,
     pattern: str | None = None,
     limit: int = 80,
-    tenant_id: str = "default",
+    tenant_id: str,
     repo: str | None = None,
 ) -> dict[str, Any]:
     """List files/directories in a tenant-accessible repository."""
@@ -298,7 +298,7 @@ async def code_read_file(
     start_line: int | None = None,
     end_line: int | None = None,
     max_chars: int | None = None,
-    tenant_id: str = "default",
+    tenant_id: str,
     repo: str | None = None,
 ) -> dict[str, Any]:
     """Read a UTF-8 text file from a tenant-accessible repository."""

@@ -115,7 +115,7 @@ def _extract_evidence_from_hits(
 def perform_fact_check(
     claim: str,
     min_score: float = 0.8,
-    tenant_id: str = "default",
+    *, tenant_id: str,
     peek: bool = True,
     top_k: int = 3,
 ) -> dict[str, Any]:

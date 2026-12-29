@@ -491,7 +491,7 @@ def get_debate_workflow():
 
 
 async def mcp_agentic_debate(
-    query: str, tenant_id: str = "default", tool_settings: dict | None = None
+    query: str, tenant_id: str, tool_settings: dict | None = None
 ) -> dict:
     """Entrypoint function to run the specialized multi-agent GraphRAG workflow."""
     logger.info(f"Starting Multi-Agent GraphRAG Workflow for query: {query}")

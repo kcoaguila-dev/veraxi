@@ -5,7 +5,7 @@ from backend.storage.qdrant_client import QdrantStorageClient
 
 
 def update_document_metadata(
-    document_id: str, payload: dict[str, Any], tenant_id: str = "default"
+    document_id: str, payload: dict[str, Any], tenant_id: str
 ) -> str:
     """
     Updates the payload (metadata) of an existing vector in Qdrant after verifying tenant ownership.

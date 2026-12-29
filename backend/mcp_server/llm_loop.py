@@ -123,7 +123,7 @@ async def run_single_completion(
 
 async def answer_question(
     question: str,
-    tenant_id: str = "default",
+    tenant_id: str,
     thread_id: str = "default",
     return_context: bool = False,
     return_metrics: bool = False,
@@ -523,7 +523,7 @@ async def _process_langgraph_stream(stream):
 
 async def stream_answer_question(
     question: str,
-    tenant_id: str = "default",
+    tenant_id: str,
     thread_id: str = "default",
     is_temporary: bool = False,
     api_key_override: str | None = None,

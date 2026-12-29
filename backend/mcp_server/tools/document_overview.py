@@ -66,7 +66,7 @@ def document_overview(
     source_names: list[str] | None = None,
     *,
     focus: str | None = None,
-    tenant_id: str = "default",
+    tenant_id: str,
     source_scope: dict | None = None,
     qdrant_client: Any = None,
     neo4j_client: Any = None,

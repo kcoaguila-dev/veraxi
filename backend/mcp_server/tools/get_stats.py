@@ -7,7 +7,7 @@ from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 
 
-def get_database_stats(tenant_id: str = "default") -> dict[str, Any]:
+def get_database_stats(tenant_id: str) -> dict[str, Any]:
     """
     Returns high-level statistics about the current tenant's database size.
     """

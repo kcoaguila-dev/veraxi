@@ -28,7 +28,7 @@ def _cleanse_vector_from_neo4j(config, document_id: str, tenant_id: str) -> None
         logger.warning(f"Could not purge vector point {document_id} from Neo4j nodes: {exc}")
 
 
-def delete_vector(document_id: str, tenant_id: str = "default") -> str:
+def delete_vector(document_id: str, tenant_id: str) -> str:
     """
     Deletes a specific vector chunk from Qdrant by its document ID (scoped to tenant),
     and clears its reference from any linked Neo4j nodes.

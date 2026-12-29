@@ -6,7 +6,7 @@ from backend.storage.neo4j_client import Neo4jStorageClient
 
 
 def run_community_detection(
-    min_size: int = 2, tenant_id: str = "default"
+    min_size: int = 2, *, tenant_id: str
 ) -> list[dict[str, Any]]:
     """
     Runs basic community detection algorithms on the knowledge graph

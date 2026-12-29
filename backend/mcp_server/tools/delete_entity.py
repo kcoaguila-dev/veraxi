@@ -70,7 +70,7 @@ def _scrub_entity_from_qdrant_points(
         )
 
 
-def delete_entity(entity_name: str, tenant_id: str = "default") -> str:
+def delete_entity(entity_name: str, tenant_id: str) -> str:
     """Deletes an entity (node) and all its connected relationships from Neo4j,
 
     and cleanses references to this entity from linked Qdrant points.

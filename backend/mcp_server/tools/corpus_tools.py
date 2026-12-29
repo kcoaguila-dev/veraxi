@@ -54,7 +54,7 @@ def tool_schemas() -> list[dict]:
 
 
 def corpus_briefing(
-    tenant_id: str = "default",
+    tenant_id: str,
     include_markdown: bool = False,
     client: Any = None,
 ) -> dict[str, Any]:

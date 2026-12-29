@@ -203,7 +203,7 @@ async def _execute_mcp_tool(
     tool_name: str,
     tool_input: dict,
     tool_settings: dict,
-    tenant_id: str | None = None,
+    tenant_id: str | None,
 ) -> tuple[list[Any], list[Any]]:
     """Execute a tool backed by an external MCP server."""
     parts = tool_name.split("__", 2)

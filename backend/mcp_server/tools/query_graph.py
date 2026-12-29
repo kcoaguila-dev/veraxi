@@ -43,7 +43,7 @@ def _build_query_graph_params(
 
 
 def _hydrate_graph_hits_from_qdrant(
-    config, hits: list[GraphHit], tenant_id: str | None = None
+    config, hits: list[GraphHit], tenant_id: str
 ) -> None:
     """Hydrate GraphHits with document chunk text, page_number, and source from Qdrant."""
     if not hits:
@@ -119,7 +119,7 @@ _SHARED_PATH_TAIL = """
 
 
 def _rows_to_graph_hits(
-    config, results: list[dict], tenant_id: str | None = None
+    config, results: list[dict], tenant_id: str
 ) -> list[GraphHit]:
     """Convert raw Neo4j traversal rows into deduplicated, hydrated GraphHit objects."""
     hits: list[GraphHit] = []
@@ -169,7 +169,8 @@ def _rows_to_graph_hits(
 def query_graph(
     entity_name: str,
     max_hops: int = 2,
-    tenant_id: str = "default",
+    *,
+    tenant_id: str,
     source_scope: dict | None = None,
 ) -> list[GraphHit]:
     """
@@ -263,7 +264,8 @@ def query_graph(
 def query_graph_by_node_ids(
     node_ids: list[str],
     max_hops: int = 2,
-    tenant_id: str = "default",
+    *,
+    tenant_id: str,
     source_scope: dict | None = None,
 ) -> list[GraphHit]:
     """Perform a single batched Cypher traversal from known Neo4j Entity node IDs."""

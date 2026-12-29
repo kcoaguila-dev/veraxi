@@ -53,7 +53,7 @@ def _search_collection(
 def search_vectors(
     query_text: str,
     limit: int = 10,
-    tenant_id: str = "default",
+    *, tenant_id: str,
     source_scope: dict | None = None,
 ) -> list[VectorHit]:
     """

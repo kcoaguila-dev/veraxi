@@ -2,7 +2,7 @@ from backend.config import get_config
 from backend.storage.neo4j_client import Neo4jStorageClient
 
 
-def get_graph_schema(tenant_id: str = "default") -> dict[str, list[str]]:
+def get_graph_schema(tenant_id: str) -> dict[str, list[str]]:
     """
     Retrieves unique Node Labels and Relationship Types present for the given tenant in Neo4j.
     Prevents cross-tenant schema leakage in multi-tenant environments.
