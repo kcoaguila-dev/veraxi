@@ -687,7 +687,7 @@ def ingest_lint_findings(
     files: Sequence[str],
     *,
     root: str | Path,
-    tenant_id: str = "default",
+    tenant_id: str,
     qdrant_client: Any = None,
     timeout: int | None = None,
     runner: Runner = subprocess.run,

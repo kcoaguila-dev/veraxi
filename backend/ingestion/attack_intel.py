@@ -127,7 +127,7 @@ def _attack_key(tenant_id: str, label: str, identifier: str) -> str:
 def index_attack_vectors(
     qdrant_client: Any,
     techniques: list[dict[str, Any]],
-    tenant_id: str = "default",
+    tenant_id: str,
     collection_name: str | None = None,
 ) -> int:
     """Embed and upsert ATT&CK techniques into Qdrant, setting ``qdrant_point_ids``."""
@@ -173,7 +173,7 @@ def index_attack_vectors(
 def write_attack_intel(
     neo4j_client: Any,
     parsed: dict[str, list[dict[str, Any]]],
-    tenant_id: str = "default",
+    tenant_id: str,
     qdrant_client: Any = None,
 ) -> dict[str, int]:
     """Persist parsed ATT&CK nodes and edges to Neo4j (and optionally Qdrant)."""

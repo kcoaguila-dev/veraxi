@@ -16,42 +16,7 @@ SCOPED_PACKAGES = ("storage", "retrieval", "ingestion", "services", "mcp_server"
 
 # Non-growing legacy baseline of functions with a default value on `tenant_id`.
 # Entries may only be removed as functions are migrated to explicit `tenant_id`.
-LEGACY_TENANT_ID_DEFAULTS: frozenset[str] = frozenset(
-    {
-        "ingestion/__main__.py:run_ingestion",
-        "ingestion/alerts.py:index_alert_vectors",
-        "ingestion/alerts.py:write_security_alerts",
-        "ingestion/attack_intel.py:index_attack_vectors",
-        "ingestion/attack_intel.py:write_attack_intel",
-        "ingestion/code_graph_incremental.py:update_repo_code_graph",
-        "ingestion/code_graph_writer.py:write_code_graph",
-        "ingestion/code_graph_writer.py:write_parsed_code_graph",
-        "ingestion/code_graph_writer.py:write_repo_code_graph",
-        "ingestion/code_graph_writer.py:write_repo_code_graph_with_key",
-        "ingestion/dbt_lineage.py:write_dbt_graph",
-        "ingestion/graph_write.py:write_to_graph",
-        "ingestion/lint_findings.py:ingest_lint_findings",
-        "ingestion/recon.py:index_recon_vectors",
-        "ingestion/recon.py:write_recon_findings",
-        "ingestion/sarif.py:index_sarif_vectors",
-        "ingestion/sarif.py:write_sarif_findings",
-        "ingestion/scip_ingest.py:write_scip_graph",
-        "ingestion/vuln_intel.py:fetch_and_write_vuln_intel",
-        "ingestion/vuln_intel.py:index_vuln_vectors",
-        "ingestion/vuln_intel.py:write_vuln_records",
-        "ingestion/vuln_intel.py:write_vuln_records_batch",
-        "retrieval/code_queries.py:impact_analysis",
-        "retrieval/code_queries.py:indexed_file",
-        "retrieval/code_queries.py:list_code_files",
-        "retrieval/code_queries.py:list_indexed_repos",
-        "retrieval/code_queries.py:repo_overview",
-        "retrieval/code_queries.py:symbol_lookup",
-        "retrieval/vuln_queries.py:attach_code_reachability",
-        "retrieval/vuln_queries.py:audit_diff_files",
-        "retrieval/vuln_queries.py:ignore_vuln_finding",
-        "retrieval/vuln_queries.py:vuln_report",
-    }
-)
+LEGACY_TENANT_ID_DEFAULTS: frozenset[str] = frozenset()
 
 
 def _find_tenant_id_defaults() -> set[str]:

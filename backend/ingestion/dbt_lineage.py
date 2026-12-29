@@ -265,7 +265,7 @@ def _write_edge(client: Any, edge: LineageEdge, tenant_id: str) -> None:
 
 
 def write_dbt_graph(
-    client: Any, graph: DbtGraph, tenant_id: str = "default"
+    client: Any, graph: DbtGraph, tenant_id: str
 ) -> dict[str, int]:
     """Persist a parsed :class:`DbtGraph` to Neo4j via ``client``.
 
