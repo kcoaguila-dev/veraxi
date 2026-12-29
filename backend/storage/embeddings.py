@@ -155,12 +155,12 @@ class _DenseEmbeddingAdapter:
             return np.empty((0, self.dimension), dtype=np.float32)
 
         vectors = self.embed_passages(texts, batch_size=batch_size)
-        arr = np.array(vectors, dtype=np.float32)
-        if normalize_embeddings and len(arr) > 0:
-            norms = np.linalg.norm(arr, axis=1, keepdims=True)
+        batch_arr = np.array(vectors, dtype=np.float32)
+        if normalize_embeddings and len(batch_arr) > 0:
+            norms = np.linalg.norm(batch_arr, axis=1, keepdims=True)
             norms[norms == 0] = 1.0
-            arr = arr / norms
-        return arr
+            batch_arr = batch_arr / norms
+        return batch_arr
 
 
 @lru_cache(maxsize=1)
