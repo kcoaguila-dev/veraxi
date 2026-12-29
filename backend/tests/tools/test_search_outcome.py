@@ -53,3 +53,30 @@ def test_classify_search_exception_maps_timeout_5xx_429_and_network_errors() -> 
     net = classify_search_exception(ConnectionError("reset"), provider="searxng")
     assert net.status == "failed"
     assert net.error_code == "network_error"
+
+
+def test_all_keyed_providers_return_missing_key_status_when_unconfigured(monkeypatch) -> None:
+    from backend.config import get_config
+    from backend.mcp_server.tools.search_providers import (
+        BraveProvider,
+        ExaProvider,
+        SerperProvider,
+        TavilyProvider,
+    )
+
+    monkeypatch.setenv("ALLOW_SERVER_SEARCH_KEYS", "false")
+    get_config.cache_clear()
+    try:
+        for provider_cls, expected_name in (
+            (TavilyProvider, "tavily"),
+            (SerperProvider, "serper"),
+            (ExaProvider, "exa"),
+            (BraveProvider, "brave"),
+        ):
+            outcome = provider_cls().search_outcome("test query", "en", 3, {})
+            assert outcome.status == "missing_key"
+            assert outcome.provider == expected_name
+            assert outcome.error_code == "missing_api_key"
+            assert outcome.results == []
+    finally:
+        get_config.cache_clear()

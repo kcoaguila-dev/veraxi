@@ -70,6 +70,7 @@ class SearchProvider(ABC):
 
 
 class DuckDuckGoProvider(SearchProvider):
+    provider_name = "duckduckgo"
     """
     Zero-key public DuckDuckGo search provider.
     Uses duckduckgo_search (DDGS) with TLS impersonation, with direct HTTP fallback.
@@ -170,6 +171,7 @@ class DuckDuckGoProvider(SearchProvider):
 
 
 class WikipediaProvider(SearchProvider):
+    provider_name = "wikipedia"
     """
     Academic and open knowledge discovery provider via Wikipedia REST API.
     Zero-key, high-veracity, immune to commercial search engine bot blocks.
@@ -235,6 +237,7 @@ class WikipediaProvider(SearchProvider):
 
 
 class SearXNGProvider(SearchProvider):
+    provider_name = "searxng"
     """
     SearXNG private meta-search engine provider.
     Supports confirmed-working engine whitelist and categories (e.g. science, it).
@@ -413,6 +416,10 @@ class TavilyProvider(SearchProvider):
 class SerperProvider(SearchProvider):
     """Google Serper API provider (https://google.serper.dev/search)."""
 
+    provider_name = "serper"
+    api_key_setting = "serper_api_key"
+    api_key_env_var = "SERPER_API_KEY"
+
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
@@ -451,6 +458,10 @@ class SerperProvider(SearchProvider):
 
 class ExaProvider(SearchProvider):
     """Exa semantic search provider (https://api.exa.ai/search)."""
+
+    provider_name = "exa"
+    api_key_setting = "exa_api_key"
+    api_key_env_var = "EXA_API_KEY"
 
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
@@ -501,6 +512,10 @@ class ExaProvider(SearchProvider):
 class BraveProvider(SearchProvider):
     """Brave Search API provider (https://api.search.brave.com/res/v1/web/search)."""
 
+    provider_name = "brave"
+    api_key_setting = "brave_api_key"
+    api_key_env_var = "BRAVE_API_KEY"
+
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
@@ -546,6 +561,8 @@ class BraveProvider(SearchProvider):
 
 class AutoSearchProvider(SearchProvider):
     """Zero-config resilient fallback chain: SearXNG (if configured) -> DuckDuckGo -> Wikipedia."""
+
+    provider_name = "auto"
 
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
