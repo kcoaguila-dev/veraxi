@@ -101,7 +101,7 @@ builds on this working reliably.
 - [x] Stabilize the `/api/chat` SSE stream for real-time frontend consumption
 - [x] End-to-end testing of the chat feature
 
-## Phase 16 — Accuracy layers: compiler-grade code intelligence 🚧 in progress
+## Phase 16 — Accuracy layers: compiler-grade code intelligence ✅ done
 Scoped in ADR-0007 (`docs/adr/0007-compiler-grade-code-intelligence.md`) as
 explicit post-Phase-15 accuracy work during v1.0 polish — not silent scope
 growth. Baseline fixture: `backend/evaluation/code_accuracy.py`
@@ -111,8 +111,8 @@ growth. Baseline fixture: `backend/evaluation/code_accuracy.py`
 - [x] Phase 2 — Linters as claims (WP3): ruff/mypy promoted to runtime dependencies (approved 2026-11-25); `ingestion/lint_findings.py` feeds the SARIF path behind `LINT_FINDINGS_ENABLED` (default off); de-dupe pure function built, wiring waits on structured review comments (WP5)
 - [x] Phase 3 — SCIP spike (Python only, timeboxed): **GO** against the preset criteria in ADR-0007 (builds 4/4 real projects; exactly 5 SCIP-only correct edges on constructed hard cases; ~52 s for the backend). Spike also found the shipped SCIP parser rejects real `scip print --json` output (camelCase keys) — Phase 4 must fix that first
 - [x] Phase 4 — Productionize SCIP generation (local runner / CI only): real-output parser fix (camelCase), `veraxi xray index --generate-scip`, SCIP-wins replacement scoped to covered files in the SCIP partition, `resolution` provenance on code nodes, `impact_analysis` confidence surfacing. Security benchmark unchanged (5/6 in the VM, tree-sitter env failure pre-existing; 6/6 expected in a correct environment)
-- [x] Phase 5 — Dart + live LSP — ADR-0008 (`docs/adr/0008-dart-code-intelligence.md`): 5A baseline (`0.0000` recall), 5B dual spike (`scip_dart` 0.9565 recall / 89.75 s on `app/`; live LSP deferred), 5D slices in progress
+- [x] Phase 5 — Dart + live LSP — ADR-0008 (`docs/adr/0008-dart-code-intelligence.md`) & ADR-0009 (`docs/adr/0009-live-lsp-runner-sidecar.md`): 5A baseline (`0.0000` recall), 5B dual spike (`scip_dart` 0.9565 recall / 89.75 s on `app/`), 5D `scip_dart` CLI + `tree-sitter-dart` fallback (`0.8421` precision / `0.6957` recall) + CI regression gate (`backend/tests/test_dart_code_accuracy.py`) + `LspSidecarManager` in `runner/veraxi_runner/lsp_sidecar.py`
 
 ---
 
-**Currently here:** Phase 15 is complete. We are now in the final polish and bug-bash phase prior to a v1.0 release. Phase 16 (accuracy layers, ADR-0007) is logged above as explicit scoped work within that polish period; its dependency-gated phases do not start without approval.
+**Currently here:** Phases 0–16 are complete. We are in final v1.0.0 release polish and hardening.

@@ -4,7 +4,7 @@ Date: 2026-11-27
 
 ## Status
 
-Proposed (awaiting merge with Phase 5D slices)
+Accepted (implemented: `scip_dart` CLI integration, `tree-sitter-dart` fallback scoring `0.8421` precision / `0.6957` recall on the 17-case fixture, and CI regression gate in `backend/tests/test_dart_code_accuracy.py`)
 
 ## Context
 
