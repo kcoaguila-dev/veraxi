@@ -1,18 +1,19 @@
 import 'dart:convert';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
 
-class AgentSkillsView extends StatefulWidget {
+class AgentSkillsView extends ConsumerStatefulWidget {
   const AgentSkillsView({super.key});
 
   @override
-  State<AgentSkillsView> createState() => _AgentSkillsViewState();
+  ConsumerState<AgentSkillsView> createState() => _AgentSkillsViewState();
 }
 
-class _AgentSkillsViewState extends State<AgentSkillsView> {
+class _AgentSkillsViewState extends ConsumerState<AgentSkillsView> {
   List<Map<String, dynamic>> _skills = [];
   bool _isLoading = true;
 
@@ -145,11 +146,11 @@ class _AgentSkillsViewState extends State<AgentSkillsView> {
   }
 
   Future<void> _handleUploadSkill() async {
-    final result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['md', 'txt'],
+    final result = await ref.read(filePickerServiceProvider).pickFiles(
+      allowedExtensions: const ['md', 'txt'],
+      withData: false,
     );
-    if (result.isNotEmpty && result.isNotEmpty) {
+    if (result.isNotEmpty) {
       // In a real implementation we would read the file
       setState(() {
         _skills.add({
