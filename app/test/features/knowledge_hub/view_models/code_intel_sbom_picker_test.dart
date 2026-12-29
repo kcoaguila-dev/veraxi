@@ -16,6 +16,14 @@ class _FakeFilePickerService implements FilePickerService {
     lastAllowedExtensions = allowedExtensions;
     return _result;
   }
+
+  @override
+  Future<List<PickedFile>> pickFiles({
+    List<String>? allowedExtensions,
+    bool allowMultiple = false,
+    bool withData = true,
+  }) async =>
+      const <PickedFile>[];
 }
 
 void main() {
