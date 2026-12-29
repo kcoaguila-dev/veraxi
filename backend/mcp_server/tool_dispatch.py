@@ -165,14 +165,43 @@ async def execute_tools_internal(
 
     Returns a tuple of (context_str, merged_results).
     """
-    from backend.retrieval.merge_rank import merge_rank
+    from backend.config import get_config
+    from backend.retrieval.merge_rank import MergedResult, merge_rank
+    from backend.security.tool_egress_policy import TurnEgressTracker
 
     vector_hits = []
     graph_hits = []
     telemetry_hits = []
 
+    tracker = TurnEgressTracker(hosted_mode=bool(get_config().auth_enabled))
+    egress_approved = bool((tool_settings or {}).get("egress_approved", False))
+    allowed_calls: list[dict] = []
+    for tc in tool_calls:
+        name = str(tc.get("name") or "")
+        if not egress_approved and tracker.requires_approval(name):
+            telemetry_hits.append(
+                MergedResult(
+                    id=f"egress_policy:{name}",
+                    fused_score=1.0,
+                    sources=["policy"],
+                    payload={
+                        "text": (
+                            f"Tool '{name}' blocked by ADR-0013 egress policy: "
+                            "explicit user approval required after combining "
+                            "private and untrusted reads in hosted mode."
+                        ),
+                        "source": "tool_egress_policy",
+                        "approval_required": True,
+                        "tool_name": name,
+                    },
+                )
+            )
+            continue
+        tracker.record(name)
+        allowed_calls.append(tc)
+
     tool_results = await asyncio.gather(
-        *[_dispatch_single_tool(tc, tenant_id, tool_settings) for tc in tool_calls]
+        *[_dispatch_single_tool(tc, tenant_id, tool_settings) for tc in allowed_calls]
     )
     for v, g, t in tool_results:
         vector_hits.extend(v)
