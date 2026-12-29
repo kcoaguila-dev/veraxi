@@ -137,7 +137,7 @@ def _default_client(client: DbtGraphClient | None) -> DbtGraphClient:
 
 def dataset_discovery(
     query: str,
-    tenant_id: str = "default",
+    tenant_id: str,
     client: DbtGraphClient | None = None,
 ) -> dict[str, Any]:
     """Find datasets/models by name fragment or exact column name.

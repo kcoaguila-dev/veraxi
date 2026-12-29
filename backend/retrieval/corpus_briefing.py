@@ -289,7 +289,7 @@ def _contradiction_flags(
 
 
 def build_briefing(
-    tenant_id: str = "default",
+    tenant_id: str,
     client: BriefingGraphClient | None = None,
     *,
     min_community_size: int = 1,

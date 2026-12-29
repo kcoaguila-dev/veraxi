@@ -6,7 +6,8 @@ from backend.storage.neo4j_client import Neo4jStorageClient
 def get_community_detection(
     neo4j_client: Neo4jStorageClient,
     min_community_size: int = 1,
-    tenant_id: str = "default",
+    *,
+    tenant_id: str,
 ) -> list[dict[str, Any]]:
     """
     Uses the Neo4j Graph Data Science (GDS) Louvain algorithm to find densely connected components.
@@ -164,7 +165,8 @@ def detect_communities(
 def _fallback_communities(
     neo4j_client: Neo4jStorageClient,
     min_community_size: int = 1,
-    tenant_id: str = "default",
+    *,
+    tenant_id: str,
 ) -> list[dict[str, Any]]:
     """Fetch the tenant's entity graph and cluster it in Python."""
     node_rows = neo4j_client.execute_read(
@@ -192,7 +194,7 @@ def _fallback_communities(
 
 
 def get_node_degree_centrality(
-    neo4j_client: Neo4jStorageClient, limit: int = 10, tenant_id: str = "default"
+    neo4j_client: Neo4jStorageClient, limit: int = 10, *, tenant_id: str
 ) -> list[dict[str, Any]]:
     """
     Returns the nodes with the most relationships for a given tenant.
