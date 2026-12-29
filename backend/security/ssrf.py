@@ -35,7 +35,7 @@ def _allow_private() -> bool:
         from backend.config import get_config
 
         return bool(get_config().allow_private_mcp_urls)
-    except Exception:
+    except (ImportError, RuntimeError, ValueError, OSError):
         import os
 
         return os.environ.get("ALLOW_PRIVATE_MCP_URLS", "false").lower() == "true"

@@ -103,7 +103,7 @@ def _lookup_hash(key_hash: str, supabase: Client) -> tuple[str, str | None]:
             .single()
             .execute()
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — PostgREST .single() raises APIError (Exception subclass) when no row matches
         # Supabase raises when no row is found
         logger.warning(f"API key lookup failed: {e}")
         raise HTTPException(status_code=401, detail="Invalid or revoked API key")
@@ -135,5 +135,5 @@ def _record_last_used(key_hash: str, supabase: Client) -> None:
         supabase.table("api_keys").update(
             {"last_used_at": datetime.now(UTC).isoformat()}
         ).eq("key_hash", key_hash).execute()
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as e:
         logger.warning(f"Failed to update last_used_at for API key: {e}")

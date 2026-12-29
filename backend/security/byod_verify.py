@@ -113,7 +113,7 @@ async def verify_byod_endpoints(
             cached = await redis.get(key)
             if cached:
                 return
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError, TimeoutError) as exc:
             logger.debug("BYOD verification cache read failed: %s", exc)
 
     try:
@@ -136,5 +136,5 @@ async def verify_byod_endpoints(
     if redis is not None:
         try:
             await redis.setex(key, _VERIFY_CACHE_TTL_SEC, "1")
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError, TimeoutError) as exc:
             logger.debug("BYOD verification cache write failed: %s", exc)
