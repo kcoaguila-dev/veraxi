@@ -50,7 +50,7 @@ def default_settings(config: object | None = None) -> dict:
             from backend.config import get_config
 
             cfg = get_config()
-        except Exception:  # Config unavailable (unit tests): use spec defaults.
+        except (ImportError, OSError, RuntimeError, ValueError):  # Config unavailable (unit tests): use spec defaults.
             cfg = None
     return {
         "provider": getattr(cfg, "sandbox_default_provider", "disabled") or "disabled",
