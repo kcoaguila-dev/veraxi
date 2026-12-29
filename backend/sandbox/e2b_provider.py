@@ -89,7 +89,7 @@ class E2BProvider(SandboxProvider):
             else:
                 result = await _maybe_await(sandbox.run_code(full_cmd))  # pragma: no cover
                 stdout, stderr, exit_code = str(result), "", 0
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — E2B SDK raises CommandExitException (Exception subclass)
             # E2B raises CommandExitException carrying stdout/stderr.
             stdout = getattr(e, "stdout", "") or ""
             stderr = getattr(e, "stderr", "") or str(e)

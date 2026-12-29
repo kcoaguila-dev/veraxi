@@ -122,7 +122,7 @@ class RemoteMcpProvider(SandboxProvider):
         self._check(session_id)
         try:
             result = await self._call("exec", {"command": cmd, "cwd": cwd, "timeout_sec": timeout_sec})
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TimeoutError, KeyError) as e:
             sentry_sdk.capture_exception(e)
             yield ExecEvent(kind="stderr", data=str(e))
             yield ExecEvent(kind="exit", data="", exit_code=1)
