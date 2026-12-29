@@ -207,8 +207,6 @@ max-complexity = 15
 "routes/vuln_intel_routes.py" = ["BLE001"]
 "sandbox/base.py" = ["BLE001"]
 "sandbox/e2b_provider.py" = ["BLE001"]
-"sandbox/manager.py" = ["BLE001"]
-"sandbox/modal_provider.py" = ["BLE001"]
 "sandbox/remote_mcp_provider.py" = ["BLE001"]
 "scripts/batch_ingest.py" = ["BLE001"]
 "scripts/seed_dev_data.py" = ["BLE001"]
@@ -231,7 +229,6 @@ max-complexity = 15
 "tts/cache_manager.py" = ["BLE001"]
 "tts/gpt_sovits_client.py" = ["BLE001"]
 "tts/voices.py" = ["BLE001"]
-"worker.py" = ["BLE001"]
 
 
 [tool.uv.sources]
