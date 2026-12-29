@@ -531,7 +531,7 @@ def vuln_report(
     if hasattr(graph_client, "active_suppressions"):
         try:
             suppressed_pairs = graph_client.active_suppressions(tenant_id)
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
             logger.warning("Failed to load active suppressions: %s", exc)
     if suppressed_pairs:
         kept = [

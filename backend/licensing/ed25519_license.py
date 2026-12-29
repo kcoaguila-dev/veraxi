@@ -92,7 +92,7 @@ def verify_license(
     try:
         raw_payload = _b64u_decode(parts[1])
         signature = _b64u_decode(parts[2])
-    except Exception:
+    except (ValueError, TypeError, IndexError):
         return LicenseStatus(valid=False, reason="invalid_encoding")
 
     key = serialization.load_pem_public_key(public_key_pem)
@@ -106,7 +106,7 @@ def verify_license(
 
     try:
         payload = json.loads(raw_payload.decode("utf-8"))
-    except Exception:
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError, TypeError):
         return LicenseStatus(valid=False, reason="invalid_payload")
 
     current_ts = int(time.time()) if now is None else int(now)

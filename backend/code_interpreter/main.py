@@ -157,7 +157,7 @@ async def execute_code(
         )
     except HTTPException:
         raise
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, TypeError) as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         if temp_path is not None and await asyncio.to_thread(os.path.exists, temp_path):

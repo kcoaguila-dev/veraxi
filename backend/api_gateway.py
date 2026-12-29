@@ -84,7 +84,7 @@ async def _verify_github_app_startup(config) -> None:
             # failures (JWT minting / GitHub /app diagnostics) and may embed
             # exception text or configured credential identifiers.
             logger.error("GitHub App credential preflight failed")
-    except Exception as exc:
+    except (ImportError, OSError, RuntimeError, ValueError, KeyError) as exc:
         logger.warning("GitHub App startup verification error: %s", exc)
 
 
@@ -408,7 +408,7 @@ async def is_tenant_subscribed(request: Request, tenant_id: str) -> bool:
                 )
                 if res.data and len(res.data) > 0:
                     return bool(res.data[0].get("is_subscribed", False))
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — PostgREST/Supabase SDK raises APIError (Exception subclass)
                 logger.error(f"Failed to check subscription status: {e}")
             return False
 

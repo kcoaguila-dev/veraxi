@@ -207,7 +207,7 @@ def _rerank_with_cross_encoder(
                 raw_val = float(ce_scores[orig_idx])
                 clamped_val = max(-50.0, min(50.0, raw_val))
                 sigmoid_val = 1.0 / (1.0 + math.exp(-clamped_val))
-            except Exception:
+            except (ValueError, TypeError, OverflowError):
                 sigmoid_val = 0.5
 
             new_fused_score = (
@@ -222,7 +222,7 @@ def _rerank_with_cross_encoder(
 
         head.sort(key=lambda r: r.fused_score, reverse=True)
         return [*head, *tail]
-    except Exception as err:
+    except (OSError, RuntimeError, ValueError, TypeError, ImportError) as err:
         sentry_sdk.capture_exception(err)
         logger.warning(
             "Cross-encoder reranking failed, falling back to RRF ranking: %s", err
@@ -305,7 +305,7 @@ def merge_rank(
         from backend.config import get_config
 
         near_dup_thresh = getattr(get_config(), "near_duplicate_threshold", 0.75)
-    except Exception:
+    except (ImportError, OSError, RuntimeError, ValueError):
         near_dup_thresh = 0.75
 
     candidate_cap = max(limit * 2 if limit else 20, 20)
@@ -320,7 +320,7 @@ def merge_rank(
             from backend.config import get_config
 
             should_rerank = getattr(get_config(), "reranker_enabled", False)
-        except Exception:
+        except (ImportError, OSError, RuntimeError, ValueError):
             should_rerank = False
 
     if should_rerank and query_text and query_text.strip() and len(deduped) > 1:

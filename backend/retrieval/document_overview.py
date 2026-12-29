@@ -482,7 +482,7 @@ def _fetch_graph_context(
             limit=15,
         )
         top_entities = _filter_entities(raw_entities)
-    except Exception as exc:
+    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Failed fetching top entities for %s: %s", source_name, exc)
 
@@ -495,7 +495,7 @@ def _fetch_graph_context(
                 limit=20,
             )
             top_relations = _filter_relations(raw_rels)[:15]
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning("Failed fetching top relations for %s: %s", source_name, exc)
     return top_entities, top_relations
@@ -727,5 +727,5 @@ def build_document_overview(
         if should_close_neo4j and hasattr(eff_neo4j, "close"):
             try:
                 eff_neo4j.close()
-            except Exception as exc:
+            except (OSError, RuntimeError) as exc:
                 logger.debug("Failed closing Neo4j client after overview: %s", exc)

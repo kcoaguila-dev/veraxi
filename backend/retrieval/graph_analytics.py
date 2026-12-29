@@ -35,7 +35,7 @@ def get_community_detection(
                 "tenant_id": tenant_id,
             },
         )
-    except Exception:
+    except Exception:  # noqa: BLE001 — Neo4j GDS plugin may be absent or raise driver-specific ClientError
         return _fallback_communities(
             neo4j_client, min_community_size=min_community_size, tenant_id=tenant_id
         )
