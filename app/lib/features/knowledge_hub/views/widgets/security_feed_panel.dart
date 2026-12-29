@@ -1,6 +1,4 @@
-import 'dart:convert';
-
-import 'package:file_picker/file_picker.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,13 +53,10 @@ class _SecurityFeedPanelState extends ConsumerState<SecurityFeedPanel> {
   static const _tabs = ['SAST', 'Recon', 'ATT&CK', 'SOC'];
 
   Future<String?> _pickText(List<String> extensions) async {
-    final picked = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: extensions,
-    );
-    if (picked.isEmpty) return null;
-    final bytes = await picked.first.readAsBytes();
-    return utf8.decode(bytes, allowMalformed: true);
+    final picked = await ref
+        .read(filePickerServiceProvider)
+        .pickTextFile(allowedExtensions: extensions);
+    return picked?.text;
   }
 
   @override

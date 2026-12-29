@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
 import 'package:veraxi_app/features/chat/views/widgets/artifact_download.dart';
@@ -41,15 +41,13 @@ class _CorpusBriefingPanelState extends ConsumerState<CorpusBriefingPanel> {
 
   Future<void> _pickManifest() async {
     try {
-      final result = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['json'],
-      );
-      if (!result.isNotEmpty) return;
-      final bytes = await result.first.readAsBytes();
+      final picked = await ref
+          .read(filePickerServiceProvider)
+          .pickFiles(allowedExtensions: const ['json']);
+      if (picked.isEmpty || picked.first.bytes == null) return;
       await ref
           .read(corpusInsightsViewModelProvider.notifier)
-          .ingestManifestBytes(bytes);
+          .ingestManifestBytes(picked.first.bytes!);
     } catch (e, st) {
       await Sentry.captureException(e, stackTrace: st);
     }

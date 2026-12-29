@@ -83,9 +83,7 @@ void main() {
       'lib/features/chat/views/widgets/code_chat_pane.dart',
       'lib/features/knowledge_hub/views/knowledge_hub_screen.dart',
       'lib/features/knowledge_hub/views/widgets/agent_skills_view.dart',
-      'lib/features/knowledge_hub/views/widgets/corpus_briefing_panel.dart',
       'lib/features/knowledge_hub/views/widgets/ingestion_card.dart',
-      'lib/features/knowledge_hub/views/widgets/security_feed_panel.dart',
       'lib/features/settings/views/widgets/manage_voices_dialog.dart',
     };
     final found = <String>{};

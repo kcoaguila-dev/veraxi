@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,11 +12,39 @@ class PickedTextFile {
   final String text;
 }
 
+/// Domain-neutral representation of a user-picked file so feature views and
+/// view models do not import `package:file_picker/file_picker.dart`.
+class PickedFile {
+  const PickedFile({
+    required this.name,
+    required this.size,
+    this.bytes,
+    this.path,
+    this.extension,
+  });
+
+  final String name;
+  final int size;
+  final Uint8List? bytes;
+  final String? path;
+  final String? extension;
+
+  String decodeUtf8() =>
+      utf8.decode(bytes ?? const <int>[], allowMalformed: true);
+}
+
 /// Abstraction over platform file picking so views perform no direct file I/O
 /// and view models can be unit-tested with fake pickers.
 abstract class FilePickerService {
-  Future<PickedTextFile?> pickTextFile(
-      {required List<String> allowedExtensions});
+  Future<PickedTextFile?> pickTextFile({
+    required List<String> allowedExtensions,
+  });
+
+  Future<List<PickedFile>> pickFiles({
+    List<String>? allowedExtensions,
+    bool allowMultiple = false,
+    bool withData = true,
+  });
 }
 
 class PlatformFilePickerService implements FilePickerService {
@@ -36,6 +65,36 @@ class PlatformFilePickerService implements FilePickerService {
       name: file.name,
       text: utf8.decode(bytes, allowMalformed: true),
     );
+  }
+
+  @override
+  Future<List<PickedFile>> pickFiles({
+    List<String>? allowedExtensions,
+    bool allowMultiple = false,
+    bool withData = true,
+  }) async {
+    final hasExtensions =
+        allowedExtensions != null && allowedExtensions.isNotEmpty;
+    final picked = await FilePicker.pickFiles(
+      type: hasExtensions ? FileType.custom : FileType.any,
+      allowedExtensions: hasExtensions ? allowedExtensions : null,
+    );
+    if (picked.isEmpty) return const <PickedFile>[];
+    final selected = allowMultiple ? picked : <PlatformFile>[picked.first];
+    final results = <PickedFile>[];
+    for (final file in selected) {
+      final bytes = withData ? await file.readAsBytes() : null;
+      results.add(
+        PickedFile(
+          name: file.name,
+          size: bytes?.length ?? 0,
+          bytes: bytes,
+          path: file.path,
+          extension: file.extension,
+        ),
+      );
+    }
+    return results;
   }
 }
 
