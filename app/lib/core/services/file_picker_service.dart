@@ -44,6 +44,7 @@ abstract class FilePickerService {
     List<String>? allowedExtensions,
     bool allowMultiple = false,
     bool withData = true,
+    bool audioOnly = false,
   });
 }
 
@@ -72,12 +73,16 @@ class PlatformFilePickerService implements FilePickerService {
     List<String>? allowedExtensions,
     bool allowMultiple = false,
     bool withData = true,
+    bool audioOnly = false,
   }) async {
     final hasExtensions =
         allowedExtensions != null && allowedExtensions.isNotEmpty;
     final picked = await FilePicker.pickFiles(
-      type: hasExtensions ? FileType.custom : FileType.any,
-      allowedExtensions: hasExtensions ? allowedExtensions : null,
+      type: audioOnly
+          ? FileType.audio
+          : (hasExtensions ? FileType.custom : FileType.any),
+      allowedExtensions:
+          (!audioOnly && hasExtensions) ? allowedExtensions : null,
     );
     if (picked.isEmpty) return const <PickedFile>[];
     final selected = allowMultiple ? picked : <PlatformFile>[picked.first];

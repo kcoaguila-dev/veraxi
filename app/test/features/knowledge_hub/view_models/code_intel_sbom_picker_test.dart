@@ -22,6 +22,7 @@ class _FakeFilePickerService implements FilePickerService {
     List<String>? allowedExtensions,
     bool allowMultiple = false,
     bool withData = true,
+    bool audioOnly = false,
   }) async =>
       const <PickedFile>[];
 }
