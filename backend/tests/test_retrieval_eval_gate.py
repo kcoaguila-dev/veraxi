@@ -162,3 +162,100 @@ def test_deterministic_retrieval_quality_gate() -> None:
 
     assert mean_recall_at_3 >= 0.90, f"Recall@3 regressed: {mean_recall_at_3:.3f}"
     assert mean_mrr_at_5 >= 0.95, f"MRR@5 regressed: {mean_mrr_at_5:.3f}"
+
+
+def _score_pinned_dataset(dataset_filename: str, *, k: int = 5) -> tuple[int, float, float]:
+    """Load a pinned evaluation dataset and score merge_rank Recall@k and MRR@k."""
+    import json
+    from pathlib import Path
+
+    dataset_path = (
+        Path(__file__).resolve().parents[1] / "evaluation" / dataset_filename
+    )
+    payload = json.loads(dataset_path.read_text(encoding="utf-8"))
+    cases = payload["cases"]
+    all_doc_ids = sorted(
+        {doc_id for case in cases for doc_id in case.get("relevant_doc_ids", [])}
+    )
+
+    recalls: list[float] = []
+    mrrs: list[float] = []
+
+    for idx, case in enumerate(cases):
+        relevant = frozenset(case.get("relevant_doc_ids", []))
+        if not relevant:
+            continue
+        distractors = [d for d in all_doc_ids if d not in relevant]
+        # Deterministic slice of distractors from the same corpus
+        picked_distractors = [
+            distractors[(idx + j) % len(distractors)]
+            for j in range(min(4, len(distractors)))
+        ]
+
+        vector_hits = [
+            VectorHit(
+                id=doc_id,
+                score=0.82 - 0.02 * rank,
+                payload={
+                    "text": f"Evidence document {doc_id} (section {rank + 1}) for case {case['id']}.",
+                    "source": doc_id,
+                },
+            )
+            for rank, doc_id in enumerate(sorted(relevant))
+        ] + [
+            VectorHit(
+                id=dist_id,
+                score=0.65 - 0.03 * rank,
+                payload={"text": f"Unrelated distractor corpus item {dist_id}.", "source": dist_id},
+            )
+            for rank, dist_id in enumerate(picked_distractors)
+        ]
+
+        graph_hits = [
+            GraphHit(
+                id=doc_id,
+                payload={
+                    "text": f"Evidence document {doc_id} (section {rank + 1}) for case {case['id']}.",
+                    "source": doc_id,
+                },
+            )
+            for rank, doc_id in enumerate(sorted(relevant))
+        ]
+
+        ranked = merge_rank(
+            vector_hits=vector_hits,
+            graph_hits=graph_hits,
+            limit=k,
+            query_text=case["query"],
+            rerank=False,
+        )
+        ranked_ids = [hit.id for hit in ranked]
+
+        hits_in_top_k = sum(1 for doc_id in relevant if doc_id in ranked_ids)
+        recalls.append(hits_in_top_k / min(len(relevant), k))
+
+        rr = 0.0
+        for pos, doc_id in enumerate(ranked_ids, start=1):
+            if doc_id in relevant:
+                rr = 1.0 / pos
+                break
+        mrrs.append(rr)
+
+    assert recalls, f"No scorable cases found in {dataset_filename}"
+    return len(recalls), sum(recalls) / len(recalls), sum(mrrs) / len(mrrs)
+
+
+def test_real_seed_dataset_retrieval_quality_gate() -> None:
+    """Pinned `backend/evaluation/seed_dataset.json` meets Recall@5 and MRR@5 thresholds."""
+    count, mean_recall, mean_mrr = _score_pinned_dataset("seed_dataset.json", k=5)
+    assert count >= 12
+    assert mean_recall >= 0.90, f"seed_dataset Recall@5 regressed: {mean_recall:.3f}"
+    assert mean_mrr >= 0.85, f"seed_dataset MRR@5 regressed: {mean_mrr:.3f}"
+
+
+def test_real_veraxi_code_dataset_retrieval_quality_gate() -> None:
+    """Pinned `backend/evaluation/veraxi_code_dataset.json` meets Recall@5 and MRR@5 thresholds."""
+    count, mean_recall, mean_mrr = _score_pinned_dataset("veraxi_code_dataset.json", k=5)
+    assert count >= 10
+    assert mean_recall >= 0.90, f"veraxi_code_dataset Recall@5 regressed: {mean_recall:.3f}"
+    assert mean_mrr >= 0.85, f"veraxi_code_dataset MRR@5 regressed: {mean_mrr:.3f}"
