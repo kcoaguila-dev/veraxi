@@ -14,7 +14,7 @@ RESERVED_ENTITY_PROPS = {
 
 
 def update_entity(
-    entity_name: str, properties: dict[str, Any], tenant_id: str = "default"
+    entity_name: str, properties: dict[str, Any], tenant_id: str
 ) -> str:
     """
     Updates the properties of an existing entity in Neo4j, protecting internal link keys.

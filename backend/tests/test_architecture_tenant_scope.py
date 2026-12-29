@@ -16,41 +16,7 @@ SCOPED_PACKAGES = ("storage", "retrieval", "ingestion", "services", "mcp_server"
 
 # Non-growing legacy baseline of functions with a default value on `tenant_id`.
 # Entries may only be removed as functions are migrated to explicit `tenant_id`.
-LEGACY_TENANT_ID_DEFAULTS: frozenset[str] = frozenset(
-    {
-        "mcp_server/dispatch/mcp_external.py:_execute_mcp_tool",
-        "mcp_server/dispatch/tool_catalog.py:get_tools",
-        "mcp_server/handlers/tool_registry.py:_format_mcp_proof_card",
-        "mcp_server/llm_loop.py:answer_question",
-        "mcp_server/llm_loop.py:stream_answer_question",
-        "mcp_server/orchestrator_multi_agent.py:mcp_agentic_debate",
-        "mcp_server/tools/code_tools.py:code_impact",
-        "mcp_server/tools/code_tools.py:code_list_files",
-        "mcp_server/tools/code_tools.py:code_overview",
-        "mcp_server/tools/code_tools.py:code_read_file",
-        "mcp_server/tools/code_tools.py:code_symbol",
-        "mcp_server/tools/corpus_tools.py:corpus_briefing",
-        "mcp_server/tools/dbt_tools.py:dataset_discovery",
-        "mcp_server/tools/delete_entity.py:delete_entity",
-        "mcp_server/tools/delete_relationship.py:delete_relationship",
-        "mcp_server/tools/delete_vector.py:delete_vector",
-        "mcp_server/tools/document_overview.py:document_overview",
-        "mcp_server/tools/fact_check.py:perform_fact_check",
-        "mcp_server/tools/get_schema.py:get_graph_schema",
-        "mcp_server/tools/get_stats.py:get_database_stats",
-        "mcp_server/tools/hybrid_retrieve.py:hybrid_retrieve",
-        "mcp_server/tools/insert_vector.py:insert_vectors",
-        "mcp_server/tools/query_graph.py:_hydrate_graph_hits_from_qdrant",
-        "mcp_server/tools/query_graph.py:_rows_to_graph_hits",
-        "mcp_server/tools/query_graph.py:query_graph",
-        "mcp_server/tools/query_graph.py:query_graph_by_node_ids",
-        "mcp_server/tools/run_analytics.py:run_community_detection",
-        "mcp_server/tools/search_vectors.py:search_vectors",
-        "mcp_server/tools/update_document.py:update_document_metadata",
-        "mcp_server/tools/update_entity.py:update_entity",
-        "mcp_server/tools/vuln_tools.py:vuln_report",
-    }
-)
+LEGACY_TENANT_ID_DEFAULTS: frozenset[str] = frozenset()
 
 
 def _find_tenant_id_defaults() -> set[str]:

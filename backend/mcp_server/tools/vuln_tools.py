@@ -66,7 +66,7 @@ def tool_schemas() -> list[dict]:
 
 
 def vuln_report(
-    tenant_id: str = "default",
+    tenant_id: str,
     dependencies: list[dict] | None = None,
     repo_path: str | None = None,
     client: Any = None,

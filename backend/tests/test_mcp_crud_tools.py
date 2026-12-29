@@ -151,7 +151,7 @@ def test_run_analytics(neo4j_client, test_tenant):
         "backend.mcp_server.tools.run_analytics.get_community_detection"
     ) as mock_gcd:
         mock_gcd.return_value = [{"community": 1, "size": 5}]
-        result = run_community_detection(min_size=2)
+        result = run_community_detection(min_size=2, tenant_id="default")
         assert len(result) == 1
         assert result[0]["community"] == 1
 

@@ -64,7 +64,7 @@ def hybrid_retrieve(
     entity_name: str = "",
     limit: int = 10,
     max_hops: int | None = None,
-    tenant_id: str = "default",
+    tenant_id: str,
     source_scope: dict | None = None,
     rerank: bool | None = None,
     vector_weight: float = 1.0,

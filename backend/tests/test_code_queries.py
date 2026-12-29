@@ -695,11 +695,11 @@ async def test_code_list_files_and_read_file_auto_select_single_repo():
             new=AsyncMock(return_value={"repo_key": "owner/only-repo", "path": "README.md", "content": "hi"}),
         ) as mock_read,
     ):
-        listed = await code_list_files()
+        listed = await code_list_files(tenant_id="default")
         assert listed["repo_key"] == "owner/only-repo"
         mock_list.assert_awaited_once_with("default", "owner/only-repo", path="", pattern=None, limit=80)
 
-        read = await code_read_file("README.md")
+        read = await code_read_file("README.md", tenant_id="default")
         assert read["repo_key"] == "owner/only-repo"
         mock_read.assert_awaited_once()
 
@@ -713,6 +713,6 @@ async def test_code_list_files_hints_available_repos_when_multiple_indexed():
         "backend.retrieval.code_queries.list_indexed_repos",
         return_value=[{"repo_key": "owner/repo-a"}, {"repo_key": "owner/repo-b"}],
     ):
-        res = await code_list_files()
+        res = await code_list_files(tenant_id="default")
         assert "owner/repo-a" in res["error"]
         assert "owner/repo-b" in res["error"]

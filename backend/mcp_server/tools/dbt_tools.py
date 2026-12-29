@@ -50,7 +50,7 @@ def tool_schemas() -> list[dict]:
 
 
 def dataset_discovery(
-    query: str, tenant_id: str = "default", client: Any = None
+    query: str, tenant_id: str, client: Any = None
 ) -> dict[str, Any]:
     """Find datasets/models by column name or name fragment."""
     from backend.retrieval.dbt_queries import (

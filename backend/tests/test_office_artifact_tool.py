@@ -120,7 +120,7 @@ def _export_block(client, envelope, fmt):
 async def test_tool_is_offered_by_default():
     # No toggles set: the tool executes nothing and calls nothing
     # external, so it is not gated behind tool_settings.
-    tools = await get_tools({})
+    tools = await get_tools({}, tenant_id="default")
     names = [t["function"]["name"] for t in tools]
     assert "create_office_artifact" in names
     tool = next(t for t in tools if t["function"]["name"] == "create_office_artifact")

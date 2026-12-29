@@ -209,7 +209,7 @@ async def test_execute_tools():
 async def test_get_tools(mock_config):
     from backend.mcp_server.tool_dispatch import get_tools
 
-    tools = await get_tools({"file_search_enabled": True})
+    tools = await get_tools({"file_search_enabled": True}, tenant_id="default")
     assert len(tools) > 0
     assert tools[0]["function"]["name"] == "search_vectors"
 
