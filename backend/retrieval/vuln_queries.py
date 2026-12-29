@@ -459,7 +459,7 @@ def _package_import_candidates(package_name: str) -> list[str]:
 
 def attach_code_reachability(
     findings: list[dict[str, Any]],
-    tenant_id: str = "default",
+    tenant_id: str,
     max_depth: int = 3,
     code_client: Any = None,
     repo: str | None = None,
@@ -513,7 +513,7 @@ def attach_code_reachability(
 
 def vuln_report(
     dependencies: list[dict[str, Any]],
-    tenant_id: str = "default",
+    tenant_id: str,
     client: VulnGraphClient | None = None,
     include_reachability: bool = False,
     code_client: Any = None,
@@ -615,7 +615,7 @@ def ignore_vuln_finding(
     *,
     note: str | None = None,
     expires_at: str | None = None,
-    tenant_id: str = "default",
+    tenant_id: str,
     client: Any = None,
 ) -> dict[str, Any]:
     """Persist an audit-safe vulnerability suppression to Neo4j."""
@@ -708,7 +708,7 @@ def audit_diff_files(
     files: list[str],
     *,
     diff: str = "",
-    tenant_id: str = "default",
+    tenant_id: str,
     repo: str | None = None,
     client: Any = None,
 ) -> dict[str, Any]:

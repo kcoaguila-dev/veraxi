@@ -71,16 +71,6 @@ LEGACY_TENANT_ID_DEFAULTS: frozenset[str] = frozenset(
         "mcp_server/tools/update_document.py:update_document_metadata",
         "mcp_server/tools/update_entity.py:update_entity",
         "mcp_server/tools/vuln_tools.py:vuln_report",
-        "retrieval/code_queries.py:impact_analysis",
-        "retrieval/code_queries.py:indexed_file",
-        "retrieval/code_queries.py:list_code_files",
-        "retrieval/code_queries.py:list_indexed_repos",
-        "retrieval/code_queries.py:repo_overview",
-        "retrieval/code_queries.py:symbol_lookup",
-        "retrieval/vuln_queries.py:attach_code_reachability",
-        "retrieval/vuln_queries.py:audit_diff_files",
-        "retrieval/vuln_queries.py:ignore_vuln_finding",
-        "retrieval/vuln_queries.py:vuln_report",
     }
 )
 

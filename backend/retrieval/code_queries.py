@@ -508,7 +508,7 @@ def _repo_disambiguation(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def symbol_lookup(
     name: str,
-    tenant_id: str = "default",
+    tenant_id: str,
     client: CodeGraphClient | None = None,
     repo: str | None = None,
 ) -> dict[str, Any]:
@@ -553,7 +553,7 @@ def symbol_lookup(
 
 def indexed_file(
     path: str,
-    tenant_id: str = "default",
+    tenant_id: str,
     repo_key: str | None = None,
     client: CodeGraphClient | None = None,
 ) -> dict[str, Any] | None:
@@ -572,7 +572,7 @@ def indexed_file(
 
 
 def list_code_files(
-    tenant_id: str = "default",
+    tenant_id: str,
     repo_key: str | None = None,
     q: str | None = None,
     limit: int = 50,
@@ -622,7 +622,7 @@ def _resolution_confidence(
 
 def impact_analysis(
     symbol: str,
-    tenant_id: str = "default",
+    tenant_id: str,
     max_depth: int = 3,
     client: CodeGraphClient | None = None,
     repo: str | None = None,
@@ -755,7 +755,7 @@ def _tenant_repo_keys(
 
 
 def repo_overview(
-    tenant_id: str = "default",
+    tenant_id: str,
     path_prefix: str | None = None,
     client: CodeGraphClient | None = None,
     top_limit: int = 10,
@@ -797,7 +797,7 @@ def repo_overview(
 
 
 def list_indexed_repos(
-    tenant_id: str = "default",
+    tenant_id: str,
     client: CodeGraphClient | None = None,
 ) -> list[dict[str, Any]]:
     """List every indexed repository for ``tenant_id`` with file/symbol counts and freshness."""

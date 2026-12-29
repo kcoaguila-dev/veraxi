@@ -240,7 +240,7 @@ def _root(qn="pkg.target", resolution="heuristic"):
 class TestImpactConfidence:
     def test_no_impact_heuristic_is_low_confidence_with_note(self):
         client = _FakeCodeClient([_root()])
-        result = impact_analysis("target", client=client)
+        result = impact_analysis("target", tenant_id="default", client=client)
         assert result["found"] is True
         assert result["impacted"] == []
         assert result["resolution"] == "heuristic"
@@ -249,7 +249,7 @@ class TestImpactConfidence:
 
     def test_no_impact_scip_is_high_confidence_no_note(self):
         client = _FakeCodeClient([_root(resolution="scip")])
-        result = impact_analysis("target", client=client)
+        result = impact_analysis("target", tenant_id="default", client=client)
         assert result["impacted"] == []
         assert result["resolution"] == "scip"
         assert result["confidence"] == "high"
@@ -273,21 +273,21 @@ class TestImpactConfidence:
             ]
         }
         client = _FakeCodeClient([_root()], edges)
-        result = impact_analysis("target", client=client)
+        result = impact_analysis("target", tenant_id="default", client=client)
         assert len(result["impacted"]) == 1
         assert result["resolution"] == "mixed"
         assert result["confidence"] == "medium"
 
     def test_not_found_is_low_confidence(self):
         client = _FakeCodeClient([])
-        result = impact_analysis("missing", client=client)
+        result = impact_analysis("missing", tenant_id="default", client=client)
         assert result["found"] is False
         assert result["confidence"] == "low"
         assert result["resolution"] == "unknown"
 
     def test_existing_keys_unchanged(self):
         client = _FakeCodeClient([_root()])
-        result = impact_analysis("target", client=client)
+        result = impact_analysis("target", tenant_id="default", client=client)
         for key in ("symbol", "found", "roots", "max_depth", "impacted", "freshness"):
             assert key in result
 
@@ -313,7 +313,7 @@ class TestImpactConfidence:
                 ]
             },
         )
-        res = impact_analysis("target", client=client)
+        res = impact_analysis("target", tenant_id="default", client=client)
         assert res["resolution"] == "scip"
         assert res["confidence"] == "high"
         assert [c["qualified_name"] for c in res["impacted"]] == ["pkg/app.py::caller()."]
@@ -529,13 +529,13 @@ class TestRepoKeyPartition:
         covered = next(n for n in scip_graph.nodes if n.name == "greet")
         assert covered.resolution == "scip"
         scip_result = impact_analysis(
-            "greet", client=_FakeCodeClient([_root(covered.qualified_name, resolution=covered.resolution)])
+            "greet", tenant_id="default", client=_FakeCodeClient([_root(covered.qualified_name, resolution=covered.resolution)])
         )
         assert scip_result["resolution"] == "scip"
         assert scip_result["confidence"] == "high"
 
         ast_result = impact_analysis(
-            "target", client=_FakeCodeClient([_root(resolution="heuristic")])
+            "target", tenant_id="default", client=_FakeCodeClient([_root(resolution="heuristic")])
         )
         assert ast_result["resolution"] == "heuristic"
         assert ast_result["confidence"] == "low"
