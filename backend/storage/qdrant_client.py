@@ -299,8 +299,16 @@ class QdrantStorageClient:
         if sparse_vectors is None:
             sparse_vectors = [{"indices": [], "values": []} for _ in vectors]
 
+        from backend.config import get_config
+
+        try:
+            default_embedding_model = get_config().embedding_model_name
+        except Exception:
+            default_embedding_model = ""
         for payload in payloads:
             payload["tenant_id"] = tenant_id
+            if default_embedding_model:
+                payload.setdefault("embedding_model", default_embedding_model)
 
         points = []
         point_ids = []
