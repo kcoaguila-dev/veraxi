@@ -1,4 +1,5 @@
 import logging
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import os
 import sys
 
@@ -24,7 +25,7 @@ def wipe_databases():
         query = "MATCH (n) DETACH DELETE n"
         neo4j.execute_write(query)
         logger.info("Neo4j database successfully wiped.")
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         logger.error(f"Failed to wipe Neo4j: {e}")
 
     # Wipe Qdrant
@@ -36,7 +37,7 @@ def wipe_databases():
         qdrant.client.delete_collection(collection_name=config.qdrant_collection_name)
         qdrant.create_collection(collection_name=config.qdrant_collection_name)
         logger.info("Qdrant collection successfully wiped and recreated.")
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         logger.error(f"Failed to wipe Qdrant: {e}")
 
     logger.info("Database wipe complete.")

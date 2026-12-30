@@ -202,16 +202,7 @@ def _resolve_pdf_printed_page(pdf_path: str, canvas_page: int) -> str | None:
             lbl = reader.page_labels[idx]
             if lbl:
                 return str(lbl)
-    except (
-        pypdf.errors.PyPdfError,
-        OSError,
-        RuntimeError,
-        ValueError,
-        KeyError,
-        TypeError,
-        TimeoutError,
-        AttributeError,
-    ) as exc:
+    except (pypdf.errors.PyPdfError, OSError, ValueError, RuntimeError) as exc:
         logger.debug(f"Failed to resolve printed page label for {pdf_path}: {exc}")
     return None
 

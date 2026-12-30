@@ -5,6 +5,7 @@ so no new dependencies are required. Tokens and private keys are never logged.
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import asyncio
 import io
@@ -424,7 +425,7 @@ async def verify_app_credentials(config: Any) -> tuple[bool, str]:
         return False, "GitHub App is not configured"
     try:
         app_jwt = mint_app_jwt(config)
-    except (OSError, ValueError, RuntimeError, TypeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         return False, f"Failed to mint GitHub App JWT: {exc}"
 
     try:

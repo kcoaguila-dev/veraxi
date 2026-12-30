@@ -1,4 +1,5 @@
 import logging
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from typing import Any
 
 import sentry_sdk
@@ -112,7 +113,7 @@ def _backpropagate_links_to_qdrant(
             collection_name=config.qdrant_collection_name,
             payload_by_point_id=updates_by_point_id,
         )
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as q_exc:
+    except SERVICE_BOUNDARY_ERRORS as q_exc:
         sentry_sdk.capture_exception(q_exc)
         logger.warning(f"Could not back-propagate links to Qdrant: {q_exc}")
 

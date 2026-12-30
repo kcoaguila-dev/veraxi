@@ -7,6 +7,7 @@ and Neo4j ``qdrant_point_ids``) with zero extra LLM calls.
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 import re
@@ -482,7 +483,7 @@ def _fetch_graph_context(
             limit=15,
         )
         top_entities = _filter_entities(raw_entities)
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Failed fetching top entities for %s: %s", source_name, exc)
 
@@ -495,7 +496,7 @@ def _fetch_graph_context(
                 limit=20,
             )
             top_relations = _filter_relations(raw_rels)[:15]
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning("Failed fetching top relations for %s: %s", source_name, exc)
     return top_entities, top_relations

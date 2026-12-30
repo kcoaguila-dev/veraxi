@@ -5,6 +5,7 @@ can query and purge sources without crossing retrieval or mcp_server layers.
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 import os
@@ -182,7 +183,7 @@ def list_tenant_sources(
                     "indexed_at": meta.get("indexed_at"),
                 }
             )
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Failed listing indexed code repos for %s: %s", tenant_id, exc)
 
@@ -235,7 +236,7 @@ def list_tenant_sources(
                     "ingested_at": info.get("ingested_at"),
                 }
             )
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Failed listing document sources for %s: %s", tenant_id, exc)
 
@@ -265,7 +266,7 @@ def list_tenant_sources(
                     "is_stale": False,
                 }
             )
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Failed listing vuln catalog for %s: %s", tenant_id, exc)
 
@@ -323,7 +324,7 @@ def _target_collections(collection_name: str) -> list[str]:
         code_col = getattr(cfg, "code_qdrant_collection_name", "")
         if getattr(cfg, "code_embedding_model_name", "") and code_col and code_col not in collections:
             collections.append(code_col)
-    except (ImportError, OSError, RuntimeError, ValueError, AttributeError) as exc:
+    except (ImportError, *SERVICE_BOUNDARY_ERRORS) as exc:
         logger.debug("Skipping code collection lookup: %s", exc)
     return collections
 
@@ -340,7 +341,7 @@ def _delete_qdrant_across_collections(
     for col in _target_collections(collection_name):
         try:
             count, pids = _delete_qdrant_by_field(qdrant, col, tenant_id, field, value)
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.debug("Skipping Qdrant delete on collection %s: %s", col, exc)
             continue

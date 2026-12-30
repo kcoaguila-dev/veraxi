@@ -6,6 +6,7 @@ provides shared auth dependencies.
 """
 
 import asyncio
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import hmac
 import logging
 import os
@@ -84,7 +85,7 @@ async def _verify_github_app_startup(config) -> None:
             # failures (JWT minting / GitHub /app diagnostics) and may embed
             # exception text or configured credential identifiers.
             logger.error("GitHub App credential preflight failed")
-    except (ImportError, OSError, RuntimeError, ValueError, KeyError) as exc:
+    except (ImportError, *SERVICE_BOUNDARY_ERRORS) as exc:
         logger.warning("GitHub App startup verification error: %s", exc)
 
 

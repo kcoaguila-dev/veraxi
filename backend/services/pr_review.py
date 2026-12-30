@@ -7,6 +7,7 @@ against linter findings via :func:`dedupe_review_comments`.
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import json
 import logging
@@ -223,7 +224,7 @@ def _default_ai_reviewer(
         parsed = json.loads(raw_content)
         comments = parsed.get("comments") if isinstance(parsed, dict) else []
         return [c for c in (comments or []) if isinstance(c, dict)]
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.warning("Structured AI review failed: %s", exc)
         sentry_sdk.capture_exception(exc)
         return []

@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from datetime import UTC, datetime
 import hashlib
 import logging
@@ -211,7 +212,7 @@ def _find_superseded_versions(
         existing_chunks = qdrant.scroll_source_chunks(
             collection_name, tenant_id, [source]
         )
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.warning("Failed to inspect prior versions for source=%s: %s", source, exc)
         return {}
     if not isinstance(existing_chunks, list):
@@ -253,7 +254,7 @@ def _prune_superseded_versions(
                 collection_name=collection_name,
             )
             pruned_docs += 1
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             import sentry_sdk
 
             sentry_sdk.capture_exception(exc)

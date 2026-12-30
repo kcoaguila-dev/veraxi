@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import threading
 import uuid
@@ -204,7 +205,7 @@ class QdrantStorageClient:
         except ValueError as ve:
             if "Refusing to delete" in str(ve):
                 raise
-        except (ApiException, ResponseHandlingException, OSError, RuntimeError, KeyError, AttributeError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             import sentry_sdk
 
             sentry_sdk.capture_exception(e)
@@ -567,7 +568,7 @@ class QdrantStorageClient:
                 exact=False,
             ).count
             return count > 0
-        except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError, KeyError, AttributeError):
+        except SERVICE_BOUNDARY_ERRORS:
             return False
 
     def tenant_owns_source(
@@ -606,7 +607,7 @@ class QdrantStorageClient:
                 exact=False,
             ).count
             return count > 0
-        except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError, KeyError, AttributeError):
+        except SERVICE_BOUNDARY_ERRORS:
             return False
 
     def delete_by_document(
@@ -650,7 +651,7 @@ class QdrantStorageClient:
                 ),
             )
             return count_before
-        except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError, KeyError, AttributeError):
+        except SERVICE_BOUNDARY_ERRORS:
             return 0
 
     def delete_tenant(self, collection_name: str, tenant_id: str):
