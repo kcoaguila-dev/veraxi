@@ -1,21 +1,14 @@
-import 'package:objectbox/objectbox.dart';
-
-@Entity()
+/// A locally indexed document chunk with its 384-dimensional embedding vector.
 class LocalDocumentChunk {
-  @Id()
-  int id = 0;
-
-  String text;
-
-  @HnswIndex(dimensions: 384) // e.g. all-MiniLM-L6-v2 uses 384 dims
-  @Property(type: PropertyType.floatVector)
-  List<double>? embedding;
-
-  String? metadata;
-
   LocalDocumentChunk({
+    this.id = 0,
     required this.text,
     this.embedding,
     this.metadata,
   });
+
+  int id;
+  String text;
+  List<double>? embedding;
+  String? metadata;
 }

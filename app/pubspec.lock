@@ -860,30 +860,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.19.3"
-  objectbox:
-    dependency: "direct main"
-    description:
-      name: objectbox
-      sha256: c80256a590cf3d3285b50f0ece22e0c68c0f5244785b855018bea22e26d1174d
-      url: "https://pub.dev"
-    source: hosted
-    version: "6.0.0-rc.2"
-  objectbox_flutter_libs:
-    dependency: "direct main"
-    description:
-      name: objectbox_flutter_libs
-      sha256: c9c6209040e194cc499c85ef4c2c2c9b1826d9d702e8d1f04824acb52b625324
-      url: "https://pub.dev"
-    source: hosted
-    version: "6.0.0-rc.2"
-  objectbox_generator:
-    dependency: "direct dev"
-    description:
-      name: objectbox_generator
-      sha256: "51e07e8a95e80a27d40a1602b00e82152ea4b7737b7b51013388f7c952ed5126"
-      url: "https://pub.dev"
-    source: hosted
-    version: "6.0.0-rc.2"
   objective_c:
     dependency: transitive
     description:
@@ -1068,14 +1044,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.6.0"
-  quiver:
-    dependency: transitive
-    description:
-      name: quiver
-      sha256: ea0b925899e64ecdfbf9c7becb60d5b50e706ade44a85b2363be2a22d88117d2
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.2.2"
   re_editor:
     dependency: "direct main"
     description:
@@ -1409,14 +1377,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.14"
-  tflite_flutter:
-    dependency: "direct main"
-    description:
-      name: tflite_flutter
-      sha256: "0bba9040d8decda0960d7abf8eabf32243bf092bc7d0084e8e19681866b0bdbe"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.12.1"
   typed_data:
     dependency: transitive
     description:
