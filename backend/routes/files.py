@@ -1,6 +1,7 @@
 """File attachment endpoints — upload, list, delete."""
 
 import asyncio
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import hashlib
 import json
 import logging
@@ -61,7 +62,7 @@ def _detect_pdf_content(file_path: str) -> bool:
         with open(file_path, "rb") as f:
             header = f.read(5)
             return header.startswith(b"%PDF-")
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError):
+    except SERVICE_BOUNDARY_ERRORS:
         return False
 
 
@@ -116,7 +117,7 @@ def _tenant_owns_ingested_source(
         return bool(
             qdrant.tenant_owns_source(collection, tenant_id, source_candidates)
         )
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.debug("Qdrant ownership check failed for %s: %s", tenant_id, exc)
         return False
 
@@ -163,7 +164,7 @@ async def _is_raw_doc_authorized_for_tenant(
                     == real_resolved
                 ):
                     return True
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             logger.debug("Redis ownership check failed for %s: %s", tenant_id, exc)
 
     candidates = _raw_doc_source_candidates(resolved_path, allowed_dirs or [])
@@ -277,7 +278,7 @@ def _register_raw_document_route(
             )
 
             resolved_path = _resolve_inside_allowed_dirs(path, allowed_candidates)
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.debug(f"Document resolution failed for {path}: {e}")
 
         if doc_token:
@@ -398,7 +399,7 @@ def _register_attachment_routes(
             return {"text": extracted_text, "file_id": file_id}
         except HTTPException:
             raise
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error uploading attachment: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -414,7 +415,7 @@ def _register_attachment_routes(
                     json.loads(fmeta.decode("utf-8")) for fmeta in files_dict.values()
                 ]
             }
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.error(f"Error getting files: {e}")
             return {"files": []}
 
@@ -438,7 +439,7 @@ def _register_attachment_routes(
                         await asyncio.to_thread(os.remove, abs_target)
                 await request.app.state.redis.hdel(f"tenant:{tenant_id}:files", file_id)
             return {"success": True}
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.error(f"Error deleting file: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 

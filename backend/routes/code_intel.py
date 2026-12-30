@@ -20,6 +20,7 @@ outside the allowed roots are rejected before any filesystem walk.
 """
 
 import asyncio
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import hashlib
 import hmac
 import json
@@ -321,7 +322,7 @@ def _sync_vuln_intel(tenant_id: str) -> dict:
         from backend.storage.qdrant_client import QdrantStorageClient
 
         qdrant_client = QdrantStorageClient.from_config(get_config())
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.warning(
             "Qdrant unavailable during vuln sync; skipping vector indexing: %s", exc
         )
@@ -392,7 +393,7 @@ def _filter_incomplete_github_app_repos(
         from backend.services import github_app_store as gh_store
 
         gh_rows = gh_store.list_repos(sb, tenant_id)
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.debug("Skipping GitHub App status filter: %s", exc)
         return repos
     incomplete = {
@@ -551,7 +552,7 @@ def _register_code_intel_webhook_route(app_router):
                     tenant_id="default",
                     client=client,
                 )
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 sentry_sdk.capture_exception(e)
                 return JSONResponse(
                     status_code=202,
@@ -582,7 +583,7 @@ def _register_code_intel_webhook_route(app_router):
                     tenant_id=tenant_id,
                     client=client,
                 )
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 sentry_sdk.capture_exception(e)
                 updates[tenant_id] = {"error": "update failed"}
         return {
