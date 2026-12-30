@@ -36,7 +36,7 @@ def _extract_pdf_pypdf(file_path: str) -> str:
         from backend.ingestion.document_parser import extract_pdf_with_pypdf
 
         return extract_pdf_with_pypdf(file_path, include_page_markers=True)
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+    except (ImportError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
         logger.warning(f"pypdf extraction failed for {file_path}: {e}")
         return ""
 
@@ -235,7 +235,7 @@ def extract_text(
                     )
 
             return markdown
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+        except (ImportError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
             logger.warning(f"Docling extraction failed for {file_path}: {e}")
             return _extract_pdf_pypdf(file_path)
         finally:
