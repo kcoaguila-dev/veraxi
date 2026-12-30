@@ -5,3 +5,6 @@ vulnerabilities:
   - id: GHSA-78g4-xqwv-q3g8
     expired_at: 2027-03-31
     statement: "Upstream transitive cap on transformers (<5.25) in backend/uv.lock"
+  - id: CVE-2026-145808
+    expired_at: 2027-03-31
+    statement: "Upstream transitive cap on transformers (<5.25) in backend/uv.lock"
