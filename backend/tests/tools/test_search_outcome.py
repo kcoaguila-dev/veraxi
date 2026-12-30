@@ -148,3 +148,43 @@ def test_builtin_handler_web_search_surfaces_missing_key_diagnostic(monkeypatch)
     assert len(hits) == 1
     assert hits[0].payload["retrieval_status"] == "missing_key"
     assert "missing_key" in hits[0].payload["text"]
+
+
+def test_web_specialist_node_surfaces_missing_key_status(monkeypatch) -> None:
+    """Multi-agent web_specialist_node surfaces missing_key instead of silent empty."""
+    import asyncio
+
+    from backend.mcp_server.orchestrator_multi_agent import web_specialist_node
+
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    monkeypatch.setenv("ALLOW_SERVER_SEARCH_KEYS", "false")
+
+    out = asyncio.run(
+        web_specialist_node(
+            {
+                "query": "veraxi graphrag",
+                "tool_settings": {"web_search": {"enabled": True, "provider": "tavily"}},
+            }
+        )
+    )
+    assert out["web_search_status"] == "missing_key"
+    assert "MISSING_KEY" in out["web_data"]
+    assert "tavily" in out["web_data"]
+
+
+def test_ephemeral_web_rag_surfaces_missing_key_status(monkeypatch) -> None:
+    """mcp_ephemeral_web_rag returns structured status/provider/error_code on missing_key."""
+    from backend.mcp_server.tools.ephemeral_web_rag import mcp_ephemeral_web_rag
+
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    monkeypatch.setenv("ALLOW_SERVER_SEARCH_KEYS", "false")
+
+    res = mcp_ephemeral_web_rag(
+        query="veraxi graphrag",
+        tenant_id="tenant-a",
+        tool_settings={"web_search": {"enabled": True, "provider": "tavily"}},
+    )
+    assert res["status"] == "missing_key"
+    assert res["provider"] == "tavily"
+    assert res["error_code"] == "missing_api_key"
+    assert res["results"] == []
