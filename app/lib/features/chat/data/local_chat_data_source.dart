@@ -1,12 +1,15 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:veraxi_app/core/local_ai/local_embedding_engine.dart';
 import 'package:veraxi_app/core/local_ai/local_llm_engine.dart';
 import 'package:veraxi_app/core/local_ai/local_vector_db.dart';
-import 'package:veraxi_app/core/local_ai/local_embedding_engine.dart';
 import 'package:veraxi_app/core/local_ai/think_tag_stream_parser.dart';
 import 'package:veraxi_app/core/models/model_thinking_capability.dart';
 import 'package:veraxi_app/core/web_search/mobile_web_search_service.dart';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
 
 class LocalChatDataSource {
   final LocalLlmEngine _llmEngine;
@@ -32,6 +35,40 @@ class LocalChatDataSource {
     );
   }
 
+  /// Index a local document into the on-device SQLite vector store.
+  Future<int> indexLocalDocument(
+    String text, {
+    required String source,
+    String? dbPath,
+    int chunkSize = 800,
+  }) async {
+    await _vectorDb.init(dbPath: dbPath);
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return 0;
+    var count = 0;
+    for (var start = 0; start < trimmed.length; start += chunkSize) {
+      final end = (start + chunkSize).clamp(0, trimmed.length);
+      final chunk = trimmed.substring(start, end).trim();
+      if (chunk.isEmpty) continue;
+      final embedding = _embeddingEngine.getEmbedding(chunk);
+      _vectorDb.insertChunk(chunk, embedding, metadata: source);
+      count++;
+    }
+    return count;
+  }
+
+  /// Remove all locally indexed chunks for [source].
+  Future<int> removeLocalDocument(String source, {String? dbPath}) async {
+    await _vectorDb.init(dbPath: dbPath);
+    return _vectorDb.deleteByMetadata(source);
+  }
+
+  /// Return the number of locally indexed chunks.
+  Future<int> indexedChunkCount({String? dbPath}) async {
+    await _vectorDb.init(dbPath: dbPath);
+    return _vectorDb.chunkCount;
+  }
+
   /// Exact total token count for [texts] under the model's own
   /// tokenizer (loads the model once). Null when the model file is
   /// missing or any count fails — callers fall back to estimates
@@ -49,7 +86,9 @@ class LocalChatDataSource {
         total += count;
       }
       return total;
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('LocalChatDataSource.countTokensTotal failed: $e');
+      await Sentry.captureException(e, stackTrace: st);
       return null;
     }
   }
@@ -98,14 +137,16 @@ class LocalChatDataSource {
 
     String contextText = '';
     try {
+      await _vectorDb.init();
       // 1. Embed user question
       final queryVector = _embeddingEngine.getEmbedding(question);
 
       // 2. Search for relevant context
       final results = _vectorDb.searchSimilar(queryVector);
       contextText = results.map((r) => r.text).join('\n\n');
-    } catch (_) {
-      // Ignore if embedding model isn't loaded (e.g., local model testing)
+    } catch (e, st) {
+      debugPrint('LocalChatDataSource local RAG lookup failed: $e');
+      await Sentry.captureException(e, stackTrace: st);
     }
 
     // 2b. Deterministic pre-search when Web Search is enabled

@@ -19,6 +19,7 @@ import sentry_sdk
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +141,7 @@ def _register_tts_voice_routes(
             client = GPTSoVITSClient(base_url=gpt_sovits_url)
             try:
                 await client.check_connection()
-            except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 logger.warning(f"GPT-SoVITS instance unreachable: {e!s}")
             finally:
                 await client.close()
@@ -156,7 +157,7 @@ def _register_tts_voice_routes(
 
         try:
             await asyncio.to_thread(save_voices_to_disk, request.voices)
-        except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             raise HTTPException(status_code=500, detail=str(e))
         return {"voices": get_all_voices()}
@@ -193,7 +194,7 @@ def _register_tts_voice_routes(
                 prompt_text=prompt_text,
             )
             return {"voices": get_all_voices()}
-        except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error uploading voice: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -218,7 +219,6 @@ def _register_tts_fish_routes(
         req: Request,
         _tenant_id: str = Depends(get_tenant_id),
     ):
-        import httpx
 
         from backend.services.fish_audio_catalog import (
             fish_audio_catalog,
@@ -317,7 +317,7 @@ def _register_tts_fish_routes(
                 )
         except HTTPException:
             raise
-        except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Failed to synthesize Fish audio: {e}")
             raise HTTPException(
@@ -436,7 +436,7 @@ def _register_tts_chat_audio_route(
                 media_type="audio/wav",
                 headers={"Content-Disposition": "attachment; filename=audio.wav"},
             )
-        except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Failed to synthesize audio: {e}")
             raise HTTPException(

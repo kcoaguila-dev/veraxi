@@ -81,6 +81,29 @@ class LocalVectorDb {
     return scored.take(maxResults).map((entry) => entry.chunk).toList();
   }
 
+  int get chunkCount {
+    final db = _db;
+    if (db == null) return 0;
+    final rows = db.select('SELECT COUNT(*) AS cnt FROM local_document_chunks');
+    return rows.isEmpty ? 0 : (rows.first['cnt'] as int? ?? 0);
+  }
+
+  int deleteByMetadata(String metadata) {
+    final db = _db;
+    if (db == null) return 0;
+    db.execute(
+      'DELETE FROM local_document_chunks WHERE metadata = ?',
+      [metadata],
+    );
+    return db.updatedRows;
+  }
+
+  void clear() {
+    final db = _db;
+    if (db == null) return;
+    db.execute('DELETE FROM local_document_chunks');
+  }
+
   void close() {
     _db?.close();
     _db = null;
