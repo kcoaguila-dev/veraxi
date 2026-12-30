@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
 
@@ -41,8 +42,9 @@ class _SecurityLogsTabState extends ConsumerState<SecurityLogsTab> {
                 (obs['langsmith_api_key'] as String?) ?? '';
           });
         }
-      } catch (e) {
-        // ignore
+      } catch (e, st) {
+        debugPrint('SecurityLogsTab failed to load observability settings: $e');
+        Sentry.captureException(e, stackTrace: st);
       }
     }
   }
