@@ -23,4 +23,21 @@ class LocalChatDataSource {
   Future<int?> countTokensTotal(List<String> texts, String modelName) async {
     return null;
   }
+
+  Future<int> indexLocalDocument(
+    String text, {
+    required String source,
+    String? dbPath,
+    int chunkSize = 800,
+  }) async {
+    return 0;
+  }
+
+  Future<int> removeLocalDocument(String source, {String? dbPath}) async {
+    return 0;
+  }
+
+  Future<int> indexedChunkCount({String? dbPath}) async {
+    return 0;
+  }
 }
