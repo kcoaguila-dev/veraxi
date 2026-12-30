@@ -36,7 +36,7 @@ def _extract_pdf_pypdf(file_path: str) -> str:
         from backend.ingestion.document_parser import extract_pdf_with_pypdf
 
         return extract_pdf_with_pypdf(file_path, include_page_markers=True)
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
         logger.warning(f"pypdf extraction failed for {file_path}: {e}")
         return ""
 
@@ -121,7 +121,7 @@ def _extract_docling_visual_summaries(
             vlm_caption = vision_captioner.caption_image(buf.getvalue())
             if vlm_caption:
                 visual_summaries.append(f"### Visual Figure {idx + 1}\n{vlm_caption}")
-        except Exception as err:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as err:
             logger.debug("Vision extraction skipped for picture %d: %s", idx, err)
     return visual_summaries
 
@@ -235,7 +235,7 @@ def extract_text(
                     )
 
             return markdown
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
             logger.warning(f"Docling extraction failed for {file_path}: {e}")
             return _extract_pdf_pypdf(file_path)
         finally:
@@ -313,7 +313,7 @@ def _purge_replaced_document_from_neo4j(
                     {"purged_pids": batch_pids, "tenant_id": tenant_id},
                 )
             neo4j.close()
-    except Exception as purge_exc:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as purge_exc:
         logger.warning(
             f"Could not purge Neo4j chunks for replaced document '{filename}': {purge_exc}"
         )

@@ -112,7 +112,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
                 response_format=cast(Any, _schema_response_format(schema)),
                 temperature=0.0,
             )
-        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as exc:
             logger.debug("json_schema rejected (%s); falling back to json_object", exc)
             response = self.client.chat.completions.create(
                 model=self.model_name,
@@ -141,7 +141,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
                 response_format=cast(Any, _schema_response_format(schema)),
                 temperature=0.0,
             )
-        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as exc:
             logger.debug("async json_schema rejected (%s); falling back to json_object", exc)
             response = await self.async_client.chat.completions.create(
                 model=self.model_name,
