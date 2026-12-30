@@ -14,6 +14,7 @@ whose blob SHA is unchanged are skipped.
 """
 
 import asyncio
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import base64
 import logging
 from datetime import UTC, datetime
@@ -233,7 +234,7 @@ async def run_sync_for_integration(
                     sb, tenant_id, row, repo, include_issues=include_issues, schema=schema
                 )
             )
-        except (OSError, RuntimeError, ValueError, KeyError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error("GitHub sync failed for %s: %s", repo, e)
             results.append({"status": "error", "repo": repo, "message": str(e)})

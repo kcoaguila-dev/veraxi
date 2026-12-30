@@ -7,6 +7,7 @@ and deletes the temporary directory immediately in ``finally:``.
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import asyncio
 import json
@@ -165,7 +166,7 @@ async def _load_merkle_state(
             return None, {}
         data = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else str(raw))
         return data.get("merkle_root"), dict(data.get("file_hashes") or {})
-    except (OSError, RuntimeError, ValueError, TypeError, KeyError):
+    except SERVICE_BOUNDARY_ERRORS:
         return None, {}
 
 
@@ -184,7 +185,7 @@ async def _save_merkle_state(
             86400 * 7,
             json.dumps({"merkle_root": merkle_root, "file_hashes": file_hashes}),
         )
-    except (OSError, RuntimeError, ValueError, TypeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.debug("Merkle state save skipped: %s", exc)
 
 
@@ -212,7 +213,7 @@ async def _load_shared_graph(
             data.get("edges") or [],
             repo_key=repo_full_name,
         )
-    except (OSError, RuntimeError, ValueError, TypeError, KeyError):
+    except SERVICE_BOUNDARY_ERRORS:
         return None
 
 
@@ -256,7 +257,7 @@ async def _save_shared_graph(
                 86400,
                 compressed,
             )
-    except (OSError, RuntimeError, ValueError, TypeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.debug("Merkle state save skipped: %s", exc)
 
 

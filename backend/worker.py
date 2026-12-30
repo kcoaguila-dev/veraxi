@@ -1,4 +1,5 @@
 import asyncio
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 from typing import Any
 
@@ -80,7 +81,7 @@ async def process_ingestion_task(
     if byod_ref is not None:
         try:
             byod_payload = await _load_and_consume_byod_override(redis, byod_ref)
-        except (OSError, RuntimeError, ValueError, KeyError, TimeoutError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("Failed decrypting BYOD config for tenant %s", tenant_id)
             byod_payload = None

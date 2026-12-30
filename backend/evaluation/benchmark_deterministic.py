@@ -11,6 +11,7 @@ Requires:
 """
 
 import json
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import statistics
 import string
@@ -87,7 +88,7 @@ def _call_llm_with_retry(client, model: str, prompt: str) -> str | None:
                 temperature=0.0,
             )
             return response.choices[0].message.content
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
                 delay = RETRY_BASE_DELAY_S * (attempt + 1)
                 print(
@@ -123,7 +124,7 @@ def _evaluate_correctness(
         )
         metric.measure(test_case)
         return metric.score
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         print(f"  Evaluation failed: {e}")
         return None
 

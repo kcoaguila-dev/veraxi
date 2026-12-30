@@ -1,4 +1,5 @@
 import json
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import os
 import re
@@ -421,7 +422,7 @@ def _parse_grounding_score(result_content: str) -> float | None:
 
         score = float(score_val)
         return max(0.0, min(1.0, score))
-    except (OpenAIError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+    except (OpenAIError, *SERVICE_BOUNDARY_ERRORS) as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"Failed to parse grounding score: {e}")
         return 0.0
@@ -507,7 +508,7 @@ def evaluate_groundedness(
         return _call_llm_for_grounding(
             config, context_text, response_text, api_key=api_key, model_name=model_name
         )
-    except (OpenAIError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+    except (OpenAIError, *SERVICE_BOUNDARY_ERRORS) as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"Error calculating LLM grounding score: {e}")
         return 0.0

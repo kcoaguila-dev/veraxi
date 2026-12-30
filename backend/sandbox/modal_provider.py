@@ -4,11 +4,14 @@ The Modal SDK is imported lazily inside methods so importing this
 module (and running tests) works without the SDK installed. Tenant
 credentials come from the decrypted per-tenant secrets dict — never
 from global environment variables — and are used only to authenticate
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS, STORAGE_IO_ERRORS
 the SDK client; they are never placed in the sandbox environment.
 """
 
 import inspect
 import logging
+
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import shlex
 
 import sentry_sdk
@@ -86,7 +89,7 @@ class ModalProvider(SandboxProvider):
                 return image_cls.debian_slim()
             if hasattr(image_cls, "from_registry"):
                 return image_cls.from_registry(resolve_image(preset, "docker"))
-        except (OSError, RuntimeError, ValueError, AttributeError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.warning("Modal image build fell back to preset ref: %s", e)
         return resolve_image(preset, "modal")
@@ -104,7 +107,7 @@ class ModalProvider(SandboxProvider):
         if app_cls is not None and hasattr(app_cls, "lookup"):
             try:
                 app = await _maybe_await(app_cls.lookup("veraxi-sandbox", create_if_missing=True))
-            except (OSError, RuntimeError, ValueError, AttributeError, TimeoutError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 sentry_sdk.capture_exception(e)
                 logger.warning("Modal app lookup failed, continuing without app: %s", e)
         timeout = int(self.settings.get("max_session_sec") or 3600)
@@ -167,7 +170,7 @@ class ModalProvider(SandboxProvider):
             rc = getattr(proc, "returncode", None)
             if rc is not None:
                 exit_code = int(rc)
-        except (OSError, RuntimeError, ValueError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.warning("Modal exec wait failed: %s", e)
         info = self._infos.get(session_id)

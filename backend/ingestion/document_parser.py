@@ -1,6 +1,7 @@
 """Shared document-to-markdown conversion with page markers for citations."""
 
 import logging
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import re
 
 import sentry_sdk
@@ -99,7 +100,7 @@ def convert_document_to_markdown(
             )
             if text.strip():
                 return text
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as err:
+        except SERVICE_BOUNDARY_ERRORS as err:
             logger.warning(
                 f"pypdf extraction failed for {source_path_or_url}, falling back to Docling: {err}"
             )
@@ -163,7 +164,7 @@ def extract_attachment_text(
         return convert_document_to_markdown(
             file_path, parser=parser, include_page_markers=False
         )
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as err:
+    except SERVICE_BOUNDARY_ERRORS as err:
         logger.warning(f"Could not convert attachment {filename}: {err}")
         return fallback
 

@@ -37,6 +37,7 @@ here rather than shared. Keep the two in sync: both fail closed.
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 import re
@@ -531,7 +532,7 @@ def vuln_report(
     if hasattr(graph_client, "active_suppressions"):
         try:
             suppressed_pairs = graph_client.active_suppressions(tenant_id)
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             logger.warning("Failed to load active suppressions: %s", exc)
     if suppressed_pairs:
         kept = [

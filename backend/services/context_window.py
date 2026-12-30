@@ -1,6 +1,7 @@
 """Model context-window resolution (runtime endpoint query + catalog/LiteLLM fallback)."""
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from functools import lru_cache
@@ -30,7 +31,7 @@ def context_window_tokens_for_model(
         )
         if catalog_window is not None and catalog_window > 0:
             return catalog_window
-    except (ImportError, OSError, RuntimeError, ValueError, KeyError) as exc:
+    except (ImportError, *SERVICE_BOUNDARY_ERRORS) as exc:
         logger.debug("Catalog context window lookup failed: %s", exc)
     try:
         import litellm

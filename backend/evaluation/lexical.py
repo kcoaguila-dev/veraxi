@@ -1,6 +1,7 @@
 """Centralized lexical and stop word utilities for multilingual grounding, entity filtering, and RAG."""
 
 import importlib
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import re
 from functools import lru_cache
@@ -151,7 +152,7 @@ def _load_spacy_lang_stopwords(lang_code: str) -> frozenset[str]:
         words = getattr(mod, "STOP_WORDS", None)
         if words:
             return frozenset(words)
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.debug(f"Could not load spaCy stop words for '{lang_code}': {exc}")
 
     # Fallback minimal English stop word list

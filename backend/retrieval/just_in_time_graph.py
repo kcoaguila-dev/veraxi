@@ -10,6 +10,7 @@ ground-truth Qdrant text chunks:
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from typing import Any
@@ -93,7 +94,7 @@ def build_lazy_graph_dossier(
                 entities_by_chunk[qid].append(
                     {"name": r.get("name"), "type": r.get("type")}
                 )
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.warning(f"Error querying Neo4j entity anchors: {e}")
         finally:
             neo4j.close()

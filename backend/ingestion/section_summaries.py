@@ -8,6 +8,7 @@ document's Neo4j entity nodes (preserving ADR-0002 bidirectional linking).
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from typing import Any
@@ -132,7 +133,7 @@ def generate_and_insert_section_summaries(
                 continue
             vec = embed_text(summary_text)
             s_vec = embed_text_sparse(summary_text)
-        except (OSError, RuntimeError, ValueError, KeyError, TimeoutError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning("Section summary skipped for %s (%s): %s", source, idx, exc)
             continue

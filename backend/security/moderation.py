@@ -1,4 +1,5 @@
 import logging
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import os
 
 import httpx
@@ -42,7 +43,7 @@ async def moderate_text(text: str, api_key: str | None = None) -> bool:
                     )
                 return is_flagged
 
-    except (httpx.HTTPError, ValueError, KeyError, OSError, RuntimeError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         logger.error(f"Error calling moderation API: {e}")
         # Fail open
         return False

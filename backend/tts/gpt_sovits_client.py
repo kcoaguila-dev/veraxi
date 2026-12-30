@@ -1,4 +1,5 @@
 import logging
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import httpx
 
@@ -57,7 +58,7 @@ class GPTSoVITSClient:
             if response.status_code == 404 and "ngrok" in response.text.lower():
                 raise Exception("Ngrok tunnel not found")  # noqa: TRY002
             return True
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.error(f"GPT-SoVITS connection failed: {e}")
             raise ConnectionError(f"Could not connect to GPT-SoVITS at {self.base_url}")
 

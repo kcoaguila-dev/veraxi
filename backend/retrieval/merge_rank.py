@@ -11,6 +11,7 @@ merge/ranking logic elsewhere.
 """
 
 from dataclasses import dataclass, field
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import os
 import threading
@@ -222,7 +223,7 @@ def _rerank_with_cross_encoder(
 
         head.sort(key=lambda r: r.fused_score, reverse=True)
         return [*head, *tail]
-    except (OSError, RuntimeError, ValueError, TypeError, ImportError) as err:
+    except (ImportError, *SERVICE_BOUNDARY_ERRORS) as err:
         sentry_sdk.capture_exception(err)
         logger.warning(
             "Cross-encoder reranking failed, falling back to RRF ranking: %s", err

@@ -1,6 +1,7 @@
 """Hybrid dynamic Fish Audio TTS model catalog (live OpenAPI + bundled snapshot)."""
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import asyncio
 import logging
@@ -123,7 +124,7 @@ def load_snapshot_catalog() -> dict[str, Any]:
             data = orjson.loads(_SNAPSHOT_PATH.read_bytes())
             if isinstance(data, dict) and data.get("models"):
                 return {**data, "source": "snapshot"}
-    except (OSError, ValueError, TypeError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.warning("Failed to load Fish Audio snapshot %s: %s", _SNAPSHOT_PATH, e)
     return dict(_EMERGENCY_CATALOG)
@@ -174,7 +175,7 @@ class FishAudioCatalogService:
                     )
                     resp.raise_for_status()
                 catalog = _parse_openapi_models(resp.json())
-            except (httpx.HTTPError, OSError, ValueError, KeyError, TypeError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 logger.warning(
                     "Fish Audio OpenAPI refresh failed, using bundled snapshot: %s", e
                 )

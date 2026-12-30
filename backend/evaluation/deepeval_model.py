@@ -7,6 +7,7 @@ stripping of ``<think>...</think>`` reasoning blocks and markdown code fences.
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 import os
@@ -112,7 +113,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
                 response_format=cast(Any, _schema_response_format(schema)),
                 temperature=0.0,
             )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             logger.debug("json_schema rejected (%s); falling back to json_object", exc)
             response = self.client.chat.completions.create(
                 model=self.model_name,
@@ -141,7 +142,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
                 response_format=cast(Any, _schema_response_format(schema)),
                 temperature=0.0,
             )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             logger.debug("async json_schema rejected (%s); falling back to json_object", exc)
             response = await self.async_client.chat.completions.create(
                 model=self.model_name,

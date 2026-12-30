@@ -6,6 +6,7 @@ without external API keys or heavy batch pipelines.
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import argparse
 import logging
@@ -108,7 +109,7 @@ def seed_database(tenant_id: str = "default", clean: bool = False) -> dict[str, 
     # 1. Verify connectivity
     try:
         neo4j.driver.verify_connectivity()
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         logger.error(
             "Could not connect to Neo4j. Ensure Docker stack is running ('make up'): %s",
             e,
@@ -144,7 +145,7 @@ def seed_database(tenant_id: str = "default", clean: bool = False) -> dict[str, 
                     )
                 ),
             )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.warning(
                 "Could not purge tenant points in Qdrant (will upsert): %s", e
             )
