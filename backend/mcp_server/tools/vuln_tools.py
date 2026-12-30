@@ -110,7 +110,7 @@ def vuln_report(
             include_reachability=include_reachability,
             code_client=code_client,
         )
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         sentry_sdk.capture_exception(e)
         logger.error("vuln_report failed: %s", e)
         return {

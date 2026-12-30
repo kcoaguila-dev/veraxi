@@ -131,7 +131,7 @@ async def _run_book_map_reduce(
         if hasattr(neo4j, "close"):
             try:
                 neo4j.close()
-            except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
                 logger.debug("Failed closing Neo4j client after map-reduce: %s", exc)
 
 
@@ -150,7 +150,7 @@ async def vector_specialist_node(state: DebateState):
             if mr_result is not None:
                 mapped_text, hits = mr_result
                 return {"vector_data": mapped_text, "vector_hits": hits}
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
             logger.warning(f"Map-reduce book summary failed, falling back to vector search: {e}")
 
     try:
@@ -177,7 +177,7 @@ async def vector_specialist_node(state: DebateState):
                 f"[Vector Source {i}: {source}{loc}] (chunk {hit.id}): {text}"
             )
         vector_data = "\n\n".join(snippets) if snippets else ""
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         logger.warning(f"Vector specialist search failed: {e}")
         hits = []
         vector_data = ""
@@ -239,7 +239,7 @@ async def graph_specialist_node(state: DebateState):
                 )
 
         graph_data = "\n".join(graph_snippets) if graph_snippets else ""
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         logger.warning(f"Graph specialist query failed: {e}")
         graph_hits = []
         graph_data = ""
@@ -277,7 +277,7 @@ async def web_specialist_node(state: DebateState):
             context.append(f"[Web Source {i}] ({res.get('url')}): {res.get('content')}")
         web_data = "\n\n".join(context) if context else ""
         web_status = outcome.status
-    except (OSError, RuntimeError, ValueError, TypeError) as e:
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         logger.warning(f"Web specialist search failed: {e}")
         web_data = ""
         web_status = "failed"
@@ -324,7 +324,7 @@ def _build_fused_evidence_section(
                 "### Fused Hybrid Evidence (RRF Ranked):\n"
                 + "\n\n".join(fused_snippets)
             )
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         logger.warning(f"Failed running merge_rank in synthesizer_node: {e}")
 
     return ""
@@ -431,7 +431,7 @@ async def skeptic_node(state: DebateState):
         from backend.mcp_server.tools.evaluate_grounding import mcp_evaluate_grounding
 
         grounding_score = float(mcp_evaluate_grounding(draft, research_data))
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         logger.warning(f"Grounding score evaluation failed: {e}")
 
     # 2. Qualitative critique
@@ -449,7 +449,7 @@ Writer's Draft:
         eval_result = await structured_llm.ainvoke(prompt)
         is_approved = eval_result.is_approved and (grounding_score >= 0.70)
         critique = eval_result.critique
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         import sentry_sdk
 
         sentry_sdk.capture_exception(e)

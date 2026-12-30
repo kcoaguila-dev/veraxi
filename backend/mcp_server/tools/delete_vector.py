@@ -23,7 +23,7 @@ def _cleanse_vector_from_neo4j(config, document_id: str, tenant_id: str) -> None
         """
         neo4j.execute_write(update_query, {"document_id": document_id, "tenant_id": tenant_id})
         neo4j.close()
-    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning(f"Could not purge vector point {document_id} from Neo4j nodes: {exc}")
 
@@ -45,7 +45,7 @@ def delete_vector(document_id: str, tenant_id: str) -> str:
     for col in collections:
         try:
             pts = qdrant.get_points(collection_name=col, point_ids=[document_id])
-        except Exception:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError):
             pts = []
         if pts:
             target_collection = col

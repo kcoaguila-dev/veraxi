@@ -1,6 +1,7 @@
 import logging
 import re
 import sentry_sdk
+from neo4j.exceptions import DriverError, Neo4jError
 
 from backend.config import get_config
 from backend.retrieval.merge_rank import GraphHit
@@ -73,7 +74,7 @@ def _hydrate_graph_hits_from_qdrant(
                             continue
                         if k not in h.payload or not h.payload[k]:
                             h.payload[k] = v
-    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning(f"Failed to hydrate graph hits from Qdrant payloads: {exc}")
 
@@ -381,7 +382,7 @@ def seed_graph_hits_from_vectors(
                 )
                 if id_hits:
                     return id_hits
-            except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+            except (DriverError, Neo4jError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
                 sentry_sdk.capture_exception(exc)
                 logger.warning(
                     "Batched node-ID graph traversal failed, falling back to entity names: %s",
@@ -408,7 +409,7 @@ def seed_graph_hits_from_vectors(
                 if h.id not in seen_ids:
                     seen_ids.add(h.id)
                     g_hits.append(h)
-        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+        except (DriverError, Neo4jError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning(f"Failed graph traversal for seed '{candidate}': {exc}")
 
@@ -424,7 +425,7 @@ def seed_graph_hits_from_vectors(
                 if h.id not in seen_ids:
                     seen_ids.add(h.id)
                     g_hits.append(h)
-        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+        except (DriverError, Neo4jError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning(
                 f"Fallback query_graph failed for query '{query_text}': {exc}"

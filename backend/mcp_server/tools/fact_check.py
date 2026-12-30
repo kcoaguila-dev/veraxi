@@ -1,6 +1,8 @@
 """Native fact-check proof engine for Veraxi MCP server."""
 
 import logging
+
+from neo4j.exceptions import DriverError, Neo4jError
 import re
 from typing import Any
 
@@ -139,7 +141,7 @@ def perform_fact_check(
     try:
         hits = _retrieve_fact_check_hits(claim, top_k, tenant_id)
         context, evidence_records = _extract_evidence_from_hits(claim, hits)
-    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+    except (DriverError, Neo4jError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
         logger.debug(f"Failed to retrieve vector context for fact check: {exc}")
 
     if not context or not evidence_records:
@@ -176,7 +178,7 @@ def perform_fact_check(
             method="deterministic",
             require_byok=True,
         )
-    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
         logger.debug(f"Deterministic grounding evaluation failed, using fallback: {exc}")
 
     if score is None:

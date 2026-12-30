@@ -63,7 +63,7 @@ def _scrub_entity_from_qdrant_points(
                 collection_name=config.qdrant_collection_name,
                 payload_by_point_id=updates_by_point_id,
             )
-    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning(
             f"Could not purge entity {names_to_scrub} from Qdrant payloads: {exc}"
