@@ -99,3 +99,52 @@ def test_mcp_web_search_outcome_returns_missing_key_for_unconfigured_provider(
     assert outcome.provider == "tavily"
     assert outcome.error_code == "missing_api_key"
     assert outcome.results == []
+
+
+def test_tool_registry_web_search_surfaces_missing_key_status(monkeypatch) -> None:
+    """MCP _handle_web_search returns structured outcome JSON on missing_key."""
+    import json
+
+    from backend.mcp_server.handlers.tool_registry import _handle_web_search
+
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    monkeypatch.setenv("ALLOW_SERVER_SEARCH_KEYS", "false")
+
+    content = _handle_web_search(
+        {
+            "query": "veraxi",
+            "_tool_settings": {"web_search": {"provider": "tavily"}},
+        },
+        tenant_id="tenant-a",
+    )
+    payload = json.loads(content[0].text)
+    assert payload["status"] == "missing_key"
+    assert payload["provider"] == "tavily"
+    assert payload["error_code"] == "missing_api_key"
+    assert payload["results"] == []
+
+
+def test_builtin_handler_web_search_surfaces_missing_key_diagnostic(monkeypatch) -> None:
+    """builtin_handlers._handle_web_search emits diagnostic hit on missing_key instead of empty."""
+    from backend.mcp_server.dispatch.builtin_handlers import (
+        ToolDispatchContext,
+        _handle_web_search,
+    )
+
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    monkeypatch.setenv("ALLOW_SERVER_SEARCH_KEYS", "false")
+
+    ctx = ToolDispatchContext(
+        tool_name="mcp_web_search",
+        tool_input={"query": "veraxi"},
+        tenant_id="tenant-a",
+        tool_settings={"web_search": {"enabled": True, "provider": "tavily"}},
+        settings={"web_search": {"enabled": True, "provider": "tavily"}},
+        config=None,
+        doc_tools_enabled=False,
+    )
+    hits, extra = _handle_web_search(ctx)
+    assert extra == []
+    assert len(hits) == 1
+    assert hits[0].payload["retrieval_status"] == "missing_key"
+    assert "missing_key" in hits[0].payload["text"]

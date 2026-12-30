@@ -600,15 +600,17 @@ def _handle_evaluate_grounding(args: dict, tenant_id: str) -> list[TextContent]:
 
 
 def _handle_web_search(args: dict, tenant_id: str) -> list[TextContent]:
-    from backend.mcp_server.tools.web_search import mcp_web_search
+    from backend.mcp_server.tools.web_search import mcp_web_search_outcome
 
     tool_settings = args.get("_tool_settings", {})
-    results = mcp_web_search(
+    outcome = mcp_web_search_outcome(
         args["query"],
         max_results=args.get("max_results", 3),
         tool_settings=tool_settings,
     )
-    return [TextContent(type="text", text=json.dumps(results))]
+    if outcome.status in ("missing_key", "degraded", "failed"):
+        return [TextContent(type="text", text=json.dumps(outcome.to_dict()))]
+    return [TextContent(type="text", text=json.dumps(outcome.results))]
 
 
 def _handle_dynamic_web_graph(args: dict, tenant_id: str) -> list[TextContent]:
