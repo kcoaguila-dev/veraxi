@@ -1,5 +1,5 @@
 from collections import OrderedDict
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS, STORAGE_IO_ERRORS
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import threading
 import uuid
@@ -205,7 +205,7 @@ class QdrantStorageClient:
         except ValueError as ve:
             if "Refusing to delete" in str(ve):
                 raise
-        except STORAGE_IO_ERRORS as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             import sentry_sdk
 
             sentry_sdk.capture_exception(e)
