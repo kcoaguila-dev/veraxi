@@ -95,7 +95,7 @@ async def _load_instruction_file(
                 return candidate, text
         except RepoFileError:
             continue
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             logger.debug("Instruction probe skipped for %s/%s: %s", repo_key, candidate, exc)
     return None
 
@@ -225,7 +225,7 @@ async def build_workspace_context_prompt(
                 config=config,
             )
             entries = listed.get("entries") or []
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             logger.debug("Root listing skipped for %s: %s", repo_key, exc)
 
     instruction = None

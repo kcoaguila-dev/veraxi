@@ -199,7 +199,7 @@ def _resolve_pdf_printed_page(pdf_path: str, canvas_page: int) -> str | None:
             lbl = reader.page_labels[idx]
             if lbl:
                 return str(lbl)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         logger.debug(f"Failed to resolve printed page label for {pdf_path}: {exc}")
     return None
 

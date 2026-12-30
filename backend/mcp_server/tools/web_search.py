@@ -132,7 +132,7 @@ def _enrich(results: list[dict], web_settings: dict) -> list[dict]:
                 urls_to_fetch, timeout_per_url=timeout_per_url
             )
             enriched.update(newly_fetched)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             # Never let scraping failures break the search result entirely.
             sentry_sdk.capture_exception(exc)
             logger.error("Scraper fetch_batch raised unexpectedly: %s", exc)

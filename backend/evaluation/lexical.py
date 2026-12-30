@@ -151,7 +151,7 @@ def _load_spacy_lang_stopwords(lang_code: str) -> frozenset[str]:
         words = getattr(mod, "STOP_WORDS", None)
         if words:
             return frozenset(words)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         logger.debug(f"Could not load spaCy stop words for '{lang_code}': {exc}")
 
     # Fallback minimal English stop word list

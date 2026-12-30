@@ -209,7 +209,7 @@ async def _execute_sandbox_tool(tc: dict, tenant_id: str, tool_settings: dict) -
     try:
         settings, _secrets, _row = manager.load_tenant_config(tenant_id)
         autonomy_mode = str(settings.get("autonomy_mode") or "auto_read_test")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         logger.error(f"Failed to load sandbox config for {tenant_id}: {e}")
         autonomy_mode = str((tool_settings or {}).get("sandbox_autonomy_mode") or "auto_read_test")
     # A per-request autonomy mode (ChatRequest.autonomy_mode, merged
@@ -223,7 +223,7 @@ async def _execute_sandbox_tool(tc: dict, tenant_id: str, tool_settings: dict) -
     if requires_approval(autonomy_mode, command, is_write=is_write) and not _tool_call_confirmed(tc, tool_settings):
         try:
             manager.record_approval_request("", {"tool_name": t_name, "args": t_input})
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             logger.debug(f"Failed to record sandbox approval request: {e}")
         return [SandboxApprovalHit(t_name, t_input, autonomy_mode)]
 
@@ -243,6 +243,6 @@ async def _execute_sandbox_tool(tc: dict, tenant_id: str, tool_settings: dict) -
             "session_id": info.session_id,
             "tool": t_name,
         })]
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         logger.error(f"Sandbox tool {t_name} failed: {e}")
         return [SandboxHit({"content": f"Sandbox error: {e}", "error": str(e), "tool": t_name, "sandbox_events": []})]

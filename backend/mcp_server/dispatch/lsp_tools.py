@@ -86,7 +86,7 @@ async def execute_lsp_tool(tool_name: str, args: dict | None, tenant_id: str) ->
             content=t_input.get("content"),
         )
         return {"status": "ok", "tool": tool_name, **res}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         return {
             "status": "lsp_error",
             "tool": tool_name,

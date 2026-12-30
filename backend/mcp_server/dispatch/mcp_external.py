@@ -52,7 +52,7 @@ def _tool_requires_confirmation(tool_name: str) -> bool:
 
         if github_requires(tool_name):
             return True
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         logger.error(f"GitHub confirmation registry unavailable: {e}")
     return False
 
@@ -150,7 +150,7 @@ async def _collect_worktree_diff(
             ]
         diff_text = diff_stdout.decode("utf-8") if diff_stdout else ""
         return ("\n\n[Git Worktree Diff]:\n" + diff_text) if diff_text else "", None
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         logger.error(f"Failed to get git diff: {e}")
         return "", [
             McpErrorHit(
@@ -195,7 +195,7 @@ async def _cleanup_worktree(
             stderr=asyncio.subprocess.PIPE,
         )
         await proc2.communicate()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         logger.error(f"Failed to cleanup git worktree: {e}")
 
 
@@ -230,7 +230,7 @@ async def _execute_mcp_tool(
                     spec, tenant_id or "", tool_name, tool_input
                 )
                 return [McpHit(result, "", server_name)], []
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             logger.error(f"Failed to execute MCP tool {tool_name}: {e}")
             return [McpErrorHit(e, server_name)], []
 
@@ -293,7 +293,7 @@ async def _execute_mcp_tool(
                         return diff_err, []
 
                 return [McpHit(result, diff_output, server_name)], []
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         logger.error(f"Failed to execute MCP tool {tool_name} on {url}: {e}")
 
         err_msg = str(e)

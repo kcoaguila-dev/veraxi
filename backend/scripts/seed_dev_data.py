@@ -108,7 +108,7 @@ def seed_database(tenant_id: str = "default", clean: bool = False) -> dict[str, 
     # 1. Verify connectivity
     try:
         neo4j.driver.verify_connectivity()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         logger.error(
             "Could not connect to Neo4j. Ensure Docker stack is running ('make up'): %s",
             e,
@@ -144,7 +144,7 @@ def seed_database(tenant_id: str = "default", clean: bool = False) -> dict[str, 
                     )
                 ),
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             logger.warning(
                 "Could not purge tenant points in Qdrant (will upsert): %s", e
             )

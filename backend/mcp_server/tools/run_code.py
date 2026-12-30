@@ -259,7 +259,7 @@ def execute_python_code(code: str, timeout: int = 10) -> dict[str, Any]:
             "stderr": f"Execution timed out after {timeout} seconds.\n{stderr_txt}",
             "exit_code": 124,
         }
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         return {
             "stdout": "",
             "stderr": f"Failed to execute code in sandbox: {e!s}",

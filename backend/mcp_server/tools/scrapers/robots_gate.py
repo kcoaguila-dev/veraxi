@@ -97,7 +97,7 @@ class RobotsGate:
                 if resp.status == 200:
                     text = resp.read().decode("utf-8", errors="replace")
                     cls._parse_robots_txt(text, rules)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             # If robots.txt fails or 404s, allow scraping with default pacing
             logger.debug("Domain %s robots.txt lookup skipped: %s", domain, exc)
 
@@ -151,6 +151,6 @@ class RobotsGate:
                 time.sleep(sleep_needed)
 
             return True
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             logger.debug("RobotsGate check_and_wait error for %s: %s", url, exc)
             return True

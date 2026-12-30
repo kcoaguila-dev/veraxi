@@ -60,7 +60,7 @@ def _fetch_one(url: str, timeout: float) -> tuple[str, str]:
                 return url, ""
             ScrapeCache.set(url, extracted)
         return url, extracted
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(exc)
         logger.warning("Trafilatura failed for %s: %s", url, exc)
         return url, ""
@@ -102,7 +102,7 @@ class TrafilaturaScraper:
                         logger.warning(
                             "Trafilatura timed out for %s", future_to_url.get(future)
                         )
-                    except Exception as exc:
+                    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
                         sentry_sdk.capture_exception(exc)
                         logger.warning("Trafilatura fetch_batch error: %s", exc)
             except FuturesTimeoutError:

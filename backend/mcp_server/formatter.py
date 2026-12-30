@@ -192,7 +192,7 @@ def _count_tokens(model_name: str | None, text: str) -> int:
 
     try:
         return int(litellm.token_counter(model=model_name or "gpt-4o", text=text))
-    except Exception:
+    except Exception:  # noqa: BLE001 — external SDK/IO boundary
         return int(litellm.token_counter(model="gpt-4o", text=text))
 
 
@@ -277,7 +277,7 @@ def count_context_segments(
             "tool_results": _count_tokens(model_name, "\n".join(tool_result_parts)),
             "messages": _count_tokens(model_name, "\n".join(dialogue_parts)),
         }
-    except Exception:
+    except Exception:  # noqa: BLE001 — external SDK/IO boundary
         return None
 
 
@@ -513,7 +513,7 @@ def extract_follow_up_questions(
                 loaded = json.loads(raw_body)
                 if isinstance(loaded, list):
                     parsed_items = [str(item).strip() for item in loaded]
-            except Exception:
+            except Exception:  # noqa: BLE001 — external SDK/IO boundary
                 parsed_items = []
         if not parsed_items:
             for line in raw_body.splitlines():

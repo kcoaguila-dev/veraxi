@@ -28,7 +28,7 @@ def generate_answer(query: str, context: str) -> str:
             temperature=0.0,
         )
         return response.choices[0].message.content or ""
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         return f"[Answer Generation Skipped: Missing LLM_API_KEY ({e!s})]"
 
 

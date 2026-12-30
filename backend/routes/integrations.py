@@ -62,7 +62,7 @@ def _invalidate_mcp_cache(row: dict | None) -> None:
             integration_id=str(row.get("id") or "") or None,
             tenant_id=str(row.get("tenant_id") or "") or None,
         )
-    except Exception as e:  # Cache invalidation must never fail a request.
+    except Exception as e:  # noqa: BLE001 — Cache invalidation must never fail a request.
         sentry_sdk.capture_exception(e)
         logger.warning("Failed to invalidate MCP manager cache: %s", e)
     url = (row.get("config") or {}).get("url")
@@ -72,7 +72,7 @@ def _invalidate_mcp_cache(row: dict | None) -> None:
         from backend.mcp_server.tool_dispatch import _MCP_TOOL_CACHE
 
         _MCP_TOOL_CACHE.pop(url, None)
-    except Exception as e:  # Cache invalidation must never fail a request.
+    except Exception as e:  # noqa: BLE001 — Cache invalidation must never fail a request.
         sentry_sdk.capture_exception(e)
         logger.warning("Failed to invalidate MCP tool cache for %s: %s", url, e)
 

@@ -73,7 +73,7 @@ def register_gdpr_routes(
                         await asyncio.gather(*(_fetch_thread_export(t) for t in threads))
                     )
             return export_data
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             logger.error("ERROR IN EXPORT_USER_DATA: %s", repr(e))
             sentry_sdk.capture_exception(e)
             raise HTTPException(status_code=500, detail="Failed to export data")
@@ -92,7 +92,7 @@ def register_gdpr_routes(
                     "MATCH (n) WHERE n.tenant_id = $tenant_id DETACH DELETE n",
                     {"tenant_id": tenant_id},
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
                 logger.error(f"Error deleting Neo4j data: {e}")
             # 2. Delete from Qdrant
             qdrant_client = QdrantStorageClient()
@@ -114,7 +114,7 @@ def register_gdpr_routes(
                     collection_name=qdrant_client.collection_name,
                     points_selector=selector,
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
                 logger.error(f"Error deleting Qdrant data: {e}")
             # 3. Delete from Redis & Postgres (Chat History)
             threads = await request.app.state.redis.smembers(
@@ -144,7 +144,7 @@ def register_gdpr_routes(
                             (tids,),
                         )
                         await conn.commit()
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
                     logger.error(f"Error deleting Postgres chat history: {e}")
 
             redis_keys = [
@@ -167,10 +167,10 @@ def register_gdpr_routes(
                 sb = get_supabase_client()
                 if sb:
                     await asyncio.to_thread(delete_tenant_github_app_data, sb, tenant_id)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
                 logger.error(f"Error deleting GitHub App data: {e}")
             return {"status": "success", "message": "All user data deleted"}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             logger.error("ERROR IN DELETE_USER_DATA: %s", repr(e))
             sentry_sdk.capture_exception(e)
             raise HTTPException(status_code=500, detail="Failed to delete data")

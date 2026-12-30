@@ -227,7 +227,7 @@ def _register_sandbox_test_route(
             if session_id:
                 try:
                     await mgr.stop_session(session_id)
-                except Exception as e:  # Teardown must not mask the result.
+                except Exception as e:  # noqa: BLE001 — Teardown must not mask the result.
                     sentry_sdk.capture_exception(e)
                     logger.warning("Sandbox test teardown failed: %s", e)
 
@@ -482,7 +482,7 @@ def _register_sandbox_ws_route(app_router, _get_supabase, _manager):
                 await provider.handle_message(tenant_id, raw)
         except WebSocketDisconnect:
             logger.info("veraxi-runner disconnected for tenant %s", tenant_id)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             sentry_sdk.capture_exception(e)
             logger.warning("Runner websocket error for tenant %s: %s", tenant_id, e)
         finally:

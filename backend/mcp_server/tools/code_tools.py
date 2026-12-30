@@ -182,7 +182,7 @@ def code_symbol(
 
     try:
         return symbol_lookup(name, tenant_id=tenant_id, client=client, repo=repo)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(e)
         logger.error("code_symbol failed for %s: %s", name, e)
         return {"query": name, "match_type": None, "matches": [], "error": str(e)}
@@ -202,7 +202,7 @@ def code_impact(
         return impact_analysis(
             symbol, tenant_id=tenant_id, max_depth=max_depth, client=client, repo=repo
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(e)
         logger.error("code_impact failed for %s: %s", symbol, e)
         return {
@@ -228,7 +228,7 @@ def code_overview(
         return repo_overview(
             tenant_id=tenant_id, path_prefix=path_prefix, client=client, repo=repo
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(e)
         logger.error("code_overview failed: %s", e)
         return {
@@ -254,7 +254,7 @@ def _resolve_repo_for_tenant(
 
     try:
         repos = list_indexed_repos(tenant_id=tenant_id)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(exc)
         logger.warning("Failed to list indexed repos for %s: %s", tenant_id, exc)
         return None, "No active repository specified."
@@ -286,7 +286,7 @@ async def code_list_files(
         )
     except RepoFileError as exc:
         return {"repo_key": resolved_repo, "path": path, "entries": [], "error": exc.detail}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(exc)
         logger.error("code_list_files failed for %s: %s", resolved_repo, exc)
         return {"repo_key": resolved_repo, "path": path, "entries": [], "error": str(exc)}
@@ -322,7 +322,7 @@ async def code_read_file(
         )
     except RepoFileError as exc:
         return {"repo_key": resolved_repo, "path": path, "error": exc.detail}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(exc)
         logger.error("code_read_file failed for %s/%s: %s", resolved_repo, path, exc)
         return {"repo_key": resolved_repo, "path": path, "error": str(exc)}

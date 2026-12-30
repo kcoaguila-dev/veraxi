@@ -340,6 +340,6 @@ async def get_valid_access_token(
         if redis_client is not None and lock_acquired:
             try:
                 await redis_client.delete(lock_key)
-            except Exception as e:  # Lock cleanup must not mask the result.
+            except Exception as e:  # noqa: BLE001 — Lock cleanup must not mask the result.
                 sentry_sdk.capture_exception(e)
                 logger.warning("Failed to release OAuth refresh lock: %s", e)
