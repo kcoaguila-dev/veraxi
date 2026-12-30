@@ -1,6 +1,7 @@
 """Read-only Live LSP tool definitions and runner sidecar execution."""
 
 from __future__ import annotations
+
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 LSP_TOOL_NAMES = {"lsp_definition", "lsp_references", "lsp_diagnostics"}

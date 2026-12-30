@@ -1,11 +1,10 @@
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from typing import Any
 
 import sentry_sdk
-
 from backend.config import get_config
 from backend.ingestion.chunk_embed import embed_text, embed_text_sparse
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.qdrant_client import QdrantStorageClient
 
 logger = logging.getLogger(__name__)

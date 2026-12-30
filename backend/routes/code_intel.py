@@ -20,7 +20,6 @@ outside the allowed roots are rejected before any filesystem walk.
 """
 
 import asyncio
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import hashlib
 import hmac
 import json
@@ -29,11 +28,6 @@ import os
 from typing import Any, Literal
 
 import sentry_sdk
-from fastapi import Depends, HTTPException, Request
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, ValidationError
-
-
 from backend.ingestion.code_graph import (
     MAX_INGEST_EDGES,
     MAX_INGEST_NODES,
@@ -65,6 +59,10 @@ from backend.retrieval.vuln_queries import (  # noqa: F401
     ignore_vuln_finding,
     vuln_report,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from fastapi import Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, ValidationError
 
 logger = logging.getLogger(__name__)
 

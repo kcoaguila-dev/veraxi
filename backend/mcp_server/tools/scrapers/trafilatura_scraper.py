@@ -12,17 +12,16 @@ Best for: news sites, blogs, documentation pages (SSR content).
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from concurrent.futures import TimeoutError as FuturesTimeoutError
 
 import sentry_sdk
-
 from backend.mcp_server.tools.scrapers.cache import ScrapeCache
 from backend.mcp_server.tools.scrapers.robots_gate import RobotsGate
 from backend.mcp_server.tools.scrapers.sanitizer import is_bot_challenge_or_boilerplate
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

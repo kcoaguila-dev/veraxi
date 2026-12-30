@@ -8,9 +8,9 @@ to improve engine retrieval veracity and avoid search-engine bot/spam rate limit
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 import logging
 import re
+from datetime import UTC, datetime
 
 logger = logging.getLogger(__name__)
 

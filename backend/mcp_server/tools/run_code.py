@@ -7,12 +7,13 @@ and arbitrary filesystem write operations.
 """
 
 import os
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import shutil
 import subprocess
 import sys
 import tempfile
 from typing import Any
+
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 # Harness executed inside the child process.
 # Keeps the harness self-contained so that no external packages are needed.

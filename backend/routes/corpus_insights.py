@@ -14,12 +14,11 @@ import json
 import logging
 
 import sentry_sdk
-from fastapi import Depends, HTTPException, Request
-from pydantic import BaseModel
-
 from backend.ingestion.dbt_lineage import parse_dbt_manifest, write_dbt_graph
 from backend.retrieval.corpus_briefing import build_briefing, render_briefing_markdown
 from backend.retrieval.dbt_queries import dataset_discovery
+from fastapi import Depends, HTTPException, Request
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 

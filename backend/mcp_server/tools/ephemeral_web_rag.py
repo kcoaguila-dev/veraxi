@@ -1,11 +1,9 @@
 import dataclasses
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import redis
-
 from backend.config import get_config
 from backend.ingestion.entity_resolution import normalize_name
 from backend.mcp_server.tools.ingest_document import mcp_ingest_document
@@ -19,6 +17,7 @@ from backend.mcp_server.tools.search_providers import get_search_provider
 from backend.mcp_server.tools.search_vectors import search_vectors
 from backend.retrieval.merge_rank import merge_rank
 from backend.retrieval.provenance import build_provenance
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 

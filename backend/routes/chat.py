@@ -1,7 +1,6 @@
 """Chat endpoints — conversations, threads, messages, and feedback."""
 
 import asyncio
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import json
 import logging
 import time
@@ -16,9 +15,10 @@ from backend.mcp_server.llm_loop import (
 )
 from backend.mcp_server.orchestrator import _get_workflow
 from backend.security.moderation import moderate_text
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from fastapi import APIRouter, Depends, HTTPException, Request
-from openai import OpenAIError
 from fastapi.responses import Response, StreamingResponse
+from openai import OpenAIError
 
 logger = logging.getLogger(__name__)
 

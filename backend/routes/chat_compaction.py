@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import HTTPException
-
 from backend.routes.chat_history import (
     _attach_activity_backup,
     _load_thread_activity_entries,
@@ -13,6 +11,7 @@ from backend.routes.chat_history import (
     _trim_activities_after_compact,
 )
 from backend.routes.chat_schemas import ClearToolResultsRequest, CompactApplyRequest
+from fastapi import HTTPException
 
 
 async def _apply_compaction_tx(

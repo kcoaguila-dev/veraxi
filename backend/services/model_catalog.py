@@ -7,19 +7,19 @@ classifies dated snapshots / deprecated models as ``is_legacy=True``.
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
-from dataclasses import asdict, dataclass
 import logging
 import os
-from pathlib import Path
 import re
 import threading
 import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 import httpx
 import orjson
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

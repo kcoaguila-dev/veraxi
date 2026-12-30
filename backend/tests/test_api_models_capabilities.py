@@ -1,10 +1,9 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from fastapi.testclient import TestClient
-
 from backend.api_gateway import app
 from backend.mcp_server.orchestrator import _create_chat_llm
 from backend.thinking_policy import _local_probe_cache
+from fastapi.testclient import TestClient
 
 
 def _mock_response(status_code: int, payload: dict):

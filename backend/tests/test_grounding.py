@@ -1,9 +1,8 @@
 import json
 from unittest.mock import MagicMock, patch
 
-from openai import OpenAIError
-
 from backend.evaluation.grounding import evaluate_groundedness
+from openai import OpenAIError
 
 
 @patch("backend.evaluation.grounding.get_config")
@@ -165,6 +164,7 @@ def test_deterministic_grounding_multi_clause_negation_does_not_falsely_penalize
 
 def test_config_fail_fast_on_dimension_mismatch():
     import os
+
     import pytest
     from backend.config import Config
 
@@ -189,7 +189,7 @@ def test_config_fail_fast_on_dimension_mismatch():
 
 
 def test_multilingual_stopwords_forensic_keeplist():
-    from backend.evaluation.lexical import get_stopwords, MULTILINGUAL_NEGATIONS
+    from backend.evaluation.lexical import MULTILINGUAL_NEGATIONS, get_stopwords
 
     for lang in ("en", "de", "fr", "es", "ru"):
         stops = get_stopwords(language=lang, include_negations=False)
@@ -227,6 +227,7 @@ def test_cjk_grounding_tokenization():
 
 def test_config_fail_fast_on_negative_or_zero_dimension():
     import os
+
     import pytest
     from backend.config import Config
 
@@ -248,6 +249,7 @@ def test_config_fail_fast_on_negative_or_zero_dimension():
 
 def test_matryoshka_dimensions_wired_to_api_client():
     from unittest.mock import MagicMock, patch
+
     from backend.ingestion.chunk_embed import _DenseEmbeddingAdapter
 
     mock_cfg = MagicMock()
@@ -277,7 +279,10 @@ def test_matryoshka_dimensions_wired_to_api_client():
 
 
 def test_extract_fast_custom_stopwords_no_global_mutation():
-    from backend.ingestion.extract import extract_entities_and_relations_fast, _load_spacy_model
+    from backend.ingestion.extract import (
+        _load_spacy_model,
+        extract_entities_and_relations_fast,
+    )
 
     nlp = _load_spacy_model("en")
     initial_stops = set(nlp.Defaults.stop_words)

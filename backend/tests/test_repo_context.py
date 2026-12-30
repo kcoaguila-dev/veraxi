@@ -6,7 +6,6 @@ import json
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from backend.services import repo_context, repo_files
 
 

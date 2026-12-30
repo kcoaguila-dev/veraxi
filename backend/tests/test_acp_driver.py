@@ -4,7 +4,6 @@ import asyncio
 import sys
 
 import pytest
-
 from backend.acp.driver import LocalAcpDriver, build_scrubbed_env
 
 _MOCK_ACP_SCRIPT = """

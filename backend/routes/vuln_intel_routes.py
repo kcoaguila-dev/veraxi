@@ -5,11 +5,10 @@ import logging
 from datetime import UTC, datetime
 
 import sentry_sdk
-from fastapi import Depends, HTTPException, Request
-
 from backend.ingestion.dependencies import extract_dependencies_from_repo
 from backend.services.pr_review import ReviewRequest, run_structured_review
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from fastapi import Depends, HTTPException, Request
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +44,7 @@ def _register_vuln_sync_and_report_routes(app_router, infra_dep, ingest_limit, _
             dependencies = payload.dependencies
         elif payload.sbom_json is not None:
             import json
+
             from backend.ingestion.dependencies import parse_sbom_json_text
 
             dependencies = parse_sbom_json_text(

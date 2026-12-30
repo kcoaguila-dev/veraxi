@@ -8,14 +8,13 @@ document's Neo4j entity nodes (preserving ADR-0002 bidirectional linking).
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from typing import Any
 
 import sentry_sdk
-
 from backend.ingestion.chunk_embed import embed_text, embed_text_sparse
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

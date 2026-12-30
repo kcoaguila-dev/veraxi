@@ -26,7 +26,6 @@ import re
 import httpx
 import sentry_sdk
 import yaml
-
 from backend.security.ssrf import validate_external_url
 from backend.services import integration_store as store
 

@@ -14,8 +14,6 @@ import asyncio
 import sys
 import time
 
-from langchain_core.messages import HumanMessage
-
 from backend.mcp_server.orchestrator import _create_chat_llm
 from backend.mcp_server.think_parser import ThinkTagStreamParser
 from backend.thinking_policy import (
@@ -23,6 +21,7 @@ from backend.thinking_policy import (
     probe_local_runtime,
     resolve_thinking_capability,
 )
+from langchain_core.messages import HumanMessage
 
 
 async def _run(model: str, level: str | None, base_url: str | None, api_key: str | None) -> int:

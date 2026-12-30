@@ -7,9 +7,6 @@ import uuid
 from typing import Any
 
 import sentry_sdk
-from fastapi import Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, Response
-
 from backend.routes.chat_history import (
     _extract_messages_from_state,
     _prepare_duplicated_messages,
@@ -17,6 +14,8 @@ from backend.routes.chat_history import (
 from backend.routes.chat_metadata import _build_thread_list
 from backend.routes.chat_schemas import TitleRequest
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from fastapi import Depends, HTTPException, Request
+from fastapi.responses import JSONResponse, Response
 
 logger = logging.getLogger(__name__)
 

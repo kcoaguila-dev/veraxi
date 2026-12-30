@@ -1,9 +1,7 @@
+import re
 from typing import Any
 
-import re
-
 import numpy as np
-
 from backend.ingestion.chunk_embed import embed_text, get_embedding_model
 from backend.storage.entity_keys import (
     GENERIC_SUFFIXES,  # noqa: F401

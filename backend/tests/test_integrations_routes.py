@@ -9,11 +9,10 @@ patched at the routes seam.
 import uuid
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
 from backend.routes import integrations as integrations_routes
 from backend.security.token_vault import decrypt_secrets
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 
 class _FakeResponse:
@@ -236,6 +235,7 @@ class TestNoSupabase:
 class TestOAuthCallbackHtml:
     def test_callback_returns_self_closing_html_without_query_redirect(self, monkeypatch):
         from types import SimpleNamespace
+
         from backend.routes import integrations_oauth
         from backend.services import oauth_service
 
@@ -262,6 +262,7 @@ class TestOAuthCallbackHtml:
 
     def test_callback_error_returns_html_without_oauth_error_query(self):
         from types import SimpleNamespace
+
         from backend.routes import integrations_oauth
 
         app = FastAPI()
@@ -279,6 +280,7 @@ class TestOAuthCallbackHtml:
 
     def test_callback_xss_payload_in_error_and_provider_is_neutralized(self):
         from types import SimpleNamespace
+
         from backend.routes import integrations_oauth
 
         app = FastAPI()

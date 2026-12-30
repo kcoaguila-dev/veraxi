@@ -13,9 +13,10 @@ import os
 import re
 import sys
 import urllib.error
-from html.parser import HTMLParser
 import urllib.parse
 import urllib.request
+from html.parser import HTMLParser
+
 from veraxi.cli.config import load_cli_config, set_config_value
 
 SUPPORTED_PROVIDERS = {

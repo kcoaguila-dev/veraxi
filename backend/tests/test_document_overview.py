@@ -332,7 +332,10 @@ def test_format_overview_markdown_multi_source_and_clean():
 
 
 def test_page_aware_index_cutoff_and_prose_and_entity_denoising():
-    from backend.retrieval.document_overview import _is_clean_entity_name, _is_clean_prose
+    from backend.retrieval.document_overview import (
+        _is_clean_entity_name,
+        _is_clean_prose,
+    )
 
     assert _is_clean_prose("var' © hat") is False
     assert _is_clean_prose("---|---") is False

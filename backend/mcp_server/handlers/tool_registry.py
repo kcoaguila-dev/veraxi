@@ -1,12 +1,9 @@
 import dataclasses
-from backend.storage.errors import STORAGE_IO_ERRORS
 import glob
 import json
 import logging
 import os
 import re
-
-from mcp.types import TextContent
 
 from backend.config import get_config
 from backend.mcp_server.handlers.tool_schemas import REGISTERED_TOOLS
@@ -26,8 +23,10 @@ from backend.mcp_server.tools.run_analytics import run_community_detection
 from backend.mcp_server.tools.search_vectors import search_vectors
 from backend.mcp_server.tools.update_document import update_document_metadata
 from backend.mcp_server.tools.update_entity import update_entity
+from backend.storage.errors import STORAGE_IO_ERRORS
 from backend.storage.graph_operations import insert_graph_nodes
 from backend.storage.quota import check_tenant_hard_cap
+from mcp.types import TextContent
 
 __all__ = ["REGISTERED_TOOLS", "TOOL_HANDLERS"]
 
@@ -723,8 +722,8 @@ def _handle_purge_noisy_relationships(args: dict, tenant_id: str) -> list[TextCo
 
 
 def _handle_fact_check(args: dict, tenant_id: str) -> list[TextContent]:
-    from contextlib import redirect_stderr, redirect_stdout
     import io
+    from contextlib import redirect_stderr, redirect_stdout
 
     # Support legacy test mocks patching backend.cli.check.run_check without
     # creating a static mcp_server -> cli layer dependency.

@@ -182,8 +182,8 @@ def run_check(
     # 2. Retrieve knowledge base evidence if no explicit context was given
     if not context:
         try:
-            from backend.mcp_server.tools.search_vectors import search_vectors
             from backend.ingestion.document_parser import extract_verbatim_quote
+            from backend.mcp_server.tools.search_vectors import search_vectors
 
             hits = search_vectors(
                 query_text=text[:400], limit=top_k, tenant_id=tenant_id

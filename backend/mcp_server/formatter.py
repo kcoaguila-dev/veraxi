@@ -1,13 +1,12 @@
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import re
 from collections.abc import Sequence
 from functools import lru_cache
 from typing import Any
 
-from langchain_core.messages import BaseMessage, SystemMessage
-
 from backend.prompts import CHAT_SYSTEM_PROMPT
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from langchain_core.messages import BaseMessage, SystemMessage
 
 logger = logging.getLogger(__name__)
 

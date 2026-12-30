@@ -1,9 +1,10 @@
 # backend/tts/voices.py
 
 import json
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import os
+
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

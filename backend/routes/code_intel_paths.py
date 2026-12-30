@@ -1,6 +1,7 @@
 """Fail-closed repository and code-file path validation (os.scandir-based)."""
 
 import os
+
 from fastapi import HTTPException
 
 

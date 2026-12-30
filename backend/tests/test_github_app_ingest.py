@@ -9,7 +9,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
-
 from backend.services import github_app_ingest as gh_ingest
 from backend.tests.test_code_freshness import ModelNeo4jClient
 from backend.tests.test_oauth_service import _FakeTable

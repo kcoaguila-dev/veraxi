@@ -11,7 +11,6 @@ Single source of truth for:
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 import time
@@ -22,6 +21,7 @@ from urllib.parse import urlparse
 
 import httpx
 import litellm
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

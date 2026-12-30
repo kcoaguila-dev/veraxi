@@ -11,10 +11,9 @@ when the operator has filled in per-model pricing in
 
 import logging
 
+from backend.mcp_server.formatter import estimate_deep_usage
 from fastapi import Depends
 from pydantic import BaseModel
-
-from backend.mcp_server.formatter import estimate_deep_usage
 
 logger = logging.getLogger(__name__)
 

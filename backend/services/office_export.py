@@ -31,7 +31,8 @@ from openpyxl.utils import get_column_letter
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
-from pptx.util import Inches, Pt as PptxPt
+from pptx.util import Inches
+from pptx.util import Pt as PptxPt
 
 # ---------------------------------------------------------------------------
 # Shared Markdown parsing

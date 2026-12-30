@@ -1,6 +1,7 @@
-import logging
 import json
+import logging
 import sys
+
 from veraxi.cli.utils import get_utc_now, resolve_project_scope
 
 _get_utc_now = get_utc_now

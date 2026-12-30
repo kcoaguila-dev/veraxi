@@ -1,9 +1,8 @@
-from concurrent.futures import ThreadPoolExecutor
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
-from datetime import UTC, datetime
 import hashlib
 import logging
 import threading
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from typing import Any
 
 from backend.config import get_config
@@ -21,6 +20,7 @@ from backend.ingestion.graph_write import (
     _alias_matches_chunk,
     write_to_graph,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 

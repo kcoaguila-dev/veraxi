@@ -16,17 +16,17 @@ from backend.ingestion.code_graph import (
     CodeNode,
 )
 from backend.ingestion.code_graph_dart import (
-    _DartFileContext,
     _dart_collect_calls_in_children,
     _dart_extract_directive,
+    _DartFileContext,
 )
 from backend.ingestion.code_graph_ts_go import (
     _GoFileContext,
     _GoPendingCall,
-    _TsJsFileContext,
-    _TsJsPendingCall,
     _ts_extract_export_stmt,
     _ts_extract_import_stmt,
+    _TsJsFileContext,
+    _TsJsPendingCall,
 )
 
 if TYPE_CHECKING:

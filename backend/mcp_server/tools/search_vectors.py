@@ -1,11 +1,11 @@
-from concurrent.futures import ThreadPoolExecutor
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
-import sentry_sdk
+from concurrent.futures import ThreadPoolExecutor
 
+import sentry_sdk
 from backend.config import get_config
 from backend.ingestion.chunk_embed import embed_code_text, embed_text, embed_text_sparse
 from backend.retrieval.merge_rank import VectorHit
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.qdrant_client import QdrantStorageClient
 from backend.storage.scope import scope_filter_values
 

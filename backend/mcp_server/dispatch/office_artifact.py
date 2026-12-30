@@ -1,13 +1,13 @@
 """Deterministic office artifact validation and block builder."""
 
 from __future__ import annotations
-from backend.storage.errors import STORAGE_IO_ERRORS
 
 import json
 import logging
 from typing import Any
 
 import sentry_sdk
+from backend.storage.errors import STORAGE_IO_ERRORS
 
 logger = logging.getLogger(__name__)
 

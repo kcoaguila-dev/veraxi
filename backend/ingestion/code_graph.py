@@ -455,11 +455,10 @@ def _module_qualified_name(relative_path: str) -> str:
 
 
 from backend.ingestion.code_graph_python import (  # noqa: F401
-    _PythonFileParser,
     _parse_python_file,
     _pre_scan_python,
+    _PythonFileParser,
 )
-
 
 # ---------------------------------------------------------------------------
 
@@ -541,9 +540,6 @@ _TS_CALL_TYPES = {
 # Language parsers & resolvers (extracted into cohesive submodules)
 # ---------------------------------------------------------------------------
 from backend.ingestion.code_graph_dart import (  # noqa: F401
-    _DartDirective,
-    _DartFileContext,
-    _DartPendingCall,
     _dart_collect_calls_in_children,
     _dart_extract_directive,
     _dart_find_method,
@@ -551,6 +547,9 @@ from backend.ingestion.code_graph_dart import (  # noqa: F401
     _dart_reachable_files,
     _dart_resolve_call,
     _dart_selector_member,
+    _DartDirective,
+    _DartFileContext,
+    _DartPendingCall,
     _discover_dart_package_roots,
     _resolve_dart_builder,
     _resolve_dart_uri,
@@ -572,14 +571,10 @@ from backend.ingestion.code_graph_treesitter import (  # noqa: F401
     _ts_node_text,
 )
 from backend.ingestion.code_graph_ts_go import (  # noqa: F401
-    _GoFileContext,
-    _GoPendingCall,
-    _TsJsFileContext,
-    _TsJsImport,
-    _TsJsPendingCall,
-    _TsJsReexport,
     _discover_go_module_prefix,
     _discover_tsconfig_paths,
+    _GoFileContext,
+    _GoPendingCall,
     _probe_ts_candidate,
     _resolve_go_builder,
     _resolve_ts_builder,
@@ -590,8 +585,11 @@ from backend.ingestion.code_graph_ts_go import (  # noqa: F401
     _ts_find_method,
     _ts_lookup_exported,
     _ts_resolve_symbol_in_ctx,
+    _TsJsFileContext,
+    _TsJsImport,
+    _TsJsPendingCall,
+    _TsJsReexport,
 )
-
 
 # ---------------------------------------------------------------------------
 # Repo walking / public parse entry point
@@ -830,6 +828,16 @@ def _load_config() -> Any:
 # ---------------------------------------------------------------------------
 # Neo4j writers & incremental updates (extracted into cohesive submodules)
 # ---------------------------------------------------------------------------
+from backend.ingestion.code_graph_incremental import (  # noqa: F401
+    _delete_nodes_for_paths,
+    _delete_orphan_placeholders,
+    apply_incremental_files,
+    delete_repo_code_graph,
+    load_stored_code_graph,
+    plan_incremental_update,
+    update_code_graph_incremental,
+    update_repo_code_graph,
+)
 from backend.ingestion.code_graph_writer import (  # noqa: F401
     MAX_INGEST_EDGES,
     MAX_INGEST_NODES,
@@ -846,17 +854,6 @@ from backend.ingestion.code_graph_writer import (  # noqa: F401
     write_repo_code_graph,
     write_repo_code_graph_with_key,
 )
-from backend.ingestion.code_graph_incremental import (  # noqa: F401
-    _delete_nodes_for_paths,
-    _delete_orphan_placeholders,
-    apply_incremental_files,
-    delete_repo_code_graph,
-    load_stored_code_graph,
-    plan_incremental_update,
-    update_code_graph_incremental,
-    update_repo_code_graph,
-)
-
 
 __all__ = [
     "EDGE_TYPES",

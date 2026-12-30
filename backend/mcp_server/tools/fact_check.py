@@ -1,8 +1,6 @@
 """Native fact-check proof engine for Veraxi MCP server."""
 
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
-
 import re
 from typing import Any
 
@@ -17,6 +15,7 @@ from backend.ingestion.document_parser import extract_verbatim_quote
 from backend.mcp_server.tools.query_graph import query_graph
 from backend.mcp_server.tools.search_vectors import search_vectors
 from backend.retrieval.merge_rank import merge_rank
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

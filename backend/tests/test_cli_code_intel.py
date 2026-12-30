@@ -3,7 +3,12 @@ import json
 from unittest.mock import patch
 
 import pytest
-from veraxi.cli.code_intel import run_vuln_report, run_vuln_sync, run_xray_index, run_xray_symbol
+from veraxi.cli.code_intel import (
+    run_vuln_report,
+    run_vuln_sync,
+    run_xray_index,
+    run_xray_symbol,
+)
 
 PATCH_TARGET = "veraxi.cli.http_client.api_request"
 
@@ -510,6 +515,7 @@ def test_xray_index_generate_scip_dart_missing_tools_exit_1(tmp_path, monkeypatc
 def test_xray_index_generate_scip_incremental_skips_when_head_matches_clean(tmp_path, monkeypatch, capsys):
     import subprocess as sp
     from unittest.mock import patch
+
     from veraxi.cli import code_intel as cli_mod
     from veraxi.cli.code_intel import run_xray_index_generate_scip
 
@@ -543,6 +549,7 @@ def test_xray_index_generate_scip_incremental_skips_when_head_matches_clean(tmp_
 def test_xray_index_generate_scip_incremental_skips_when_only_docs_changed(tmp_path, monkeypatch, capsys):
     import subprocess as sp
     from unittest.mock import patch
+
     from veraxi.cli import code_intel as cli_mod
     from veraxi.cli.code_intel import run_xray_index_generate_scip
 
@@ -577,6 +584,7 @@ def test_xray_index_generate_scip_incremental_skips_when_only_docs_changed(tmp_p
 def test_xray_index_generate_scip_incremental_runs_when_code_changed(tmp_path, monkeypatch):
     import subprocess as sp
     from unittest.mock import patch
+
     from veraxi.cli import code_intel as cli_mod
     from veraxi.cli.code_intel import run_xray_index_generate_scip
 
@@ -624,6 +632,7 @@ def test_xray_index_generate_scip_incremental_runs_when_code_changed(tmp_path, m
 def test_xray_index_generate_scip_typescript_auto_detect(tmp_path, monkeypatch):
     import subprocess as sp
     from unittest.mock import patch
+
     from veraxi.cli import code_intel as cli_mod
     from veraxi.cli.code_intel import run_xray_index_generate_scip
 
@@ -662,6 +671,7 @@ def test_xray_index_generate_scip_typescript_auto_detect(tmp_path, monkeypatch):
 def test_xray_index_generate_scip_go_auto_detect(tmp_path, monkeypatch):
     import subprocess as sp
     from unittest.mock import patch
+
     from veraxi.cli import code_intel as cli_mod
     from veraxi.cli.code_intel import run_xray_index_generate_scip
 

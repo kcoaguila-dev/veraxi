@@ -15,18 +15,17 @@ tenant — guests included — may use it.
 """
 
 import json
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import re
 import uuid
 from datetime import UTC, datetime
 
 import sentry_sdk
+from backend.mcp_server.llm_loop import run_single_completion
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
-
-from backend.mcp_server.llm_loop import run_single_completion
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +38,7 @@ GUEST_TENANT_ID = "local_guest"
 
 ARTIFACT_KEY_PREFIX = "published_artifact:"
 from backend.services.artifact_limits import MAX_CODE_CHARS, MAX_TITLE_CHARS
+
 VALID_ARTIFACT_KINDS = {"html", "svg", "mermaid", "react", "markdown", "code"}
 
 # Artifact-work sync limits: a state holds at most this many versions,

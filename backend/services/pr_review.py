@@ -7,7 +7,6 @@ against linter findings via :func:`dedupe_review_comments`.
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import json
 import logging
@@ -15,8 +14,6 @@ from collections.abc import Callable, Sequence
 from typing import Any, Literal, cast
 
 import sentry_sdk
-from pydantic import BaseModel, Field
-
 from backend.ingestion.lint_findings import (
     build_sarif_payload,
     collect_lint_findings,
@@ -25,6 +22,8 @@ from backend.ingestion.lint_findings import (
 )
 from backend.ingestion.sarif import parse_sarif_payload, write_sarif_findings
 from backend.retrieval.vuln_queries import audit_diff_files
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 

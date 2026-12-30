@@ -1,9 +1,8 @@
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import httpx
-
 from backend.config import get_config
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

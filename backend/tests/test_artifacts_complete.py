@@ -14,8 +14,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi.testclient import TestClient
-
 from backend.api_gateway import app, get_tenant_id, verify_infrastructure_access
 from backend.config import get_config
 from backend.mcp_server.llm_loop import run_single_completion
@@ -24,6 +22,7 @@ from backend.routes.artifacts import (
     MAX_COMPLETE_SYSTEM_CHARS,
     _build_artifact_document,
 )
+from fastapi.testclient import TestClient
 
 OWNER_TENANT = "owner-tenant"
 

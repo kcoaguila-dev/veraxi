@@ -5,14 +5,13 @@ history payload, the saved-activity fallback, and the import round-trip."""
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage
-
 from backend.mcp_server.orchestrator import _extract_think_block, call_model
 from backend.routes.chat import (
     ImportedMessage,
     _extract_messages_from_state,
     _to_imported_langchain_messages,
 )
+from langchain_core.messages import AIMessage, HumanMessage
 
 
 @pytest.fixture

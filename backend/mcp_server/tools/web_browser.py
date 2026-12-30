@@ -10,12 +10,12 @@ chat model; build_browser_llm() below performs that mapping from the same
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from typing import Any
 
 from backend import context as byod_context
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -30,9 +30,8 @@ def build_browser_llm(model_name: str, api_key: str | None, base_url: str | None
     pointed at it unchanged. Without a base URL, the native provider client
     for the model's provider is used with the bare model name.
     """
-    from browser_use.llm import ChatAnthropic, ChatGoogle, ChatOpenAI
-
     from backend.mcp_server.orchestrator import normalize_litellm_model
+    from browser_use.llm import ChatAnthropic, ChatGoogle, ChatOpenAI
 
     normalized_model, final_base_url = normalize_litellm_model(model_name, base_url)
 

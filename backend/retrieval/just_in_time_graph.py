@@ -10,14 +10,14 @@ ground-truth Qdrant text chunks:
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from typing import Any
 
 from backend.config import get_config
-from backend.storage.embeddings import embed_text, embed_text_sparse
 from backend.retrieval.provenance import build_provenance
+from backend.storage.embeddings import embed_text, embed_text_sparse
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.graph_operations import (
     insert_graph_nodes,
     purge_cooccurrence_relationships,

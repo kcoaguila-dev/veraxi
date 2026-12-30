@@ -138,9 +138,8 @@ def test_run_ingestion_does_not_prune_old_version_if_new_write_fails(monkeypatch
     from types import SimpleNamespace
     from unittest.mock import MagicMock
 
-    import pytest
-
     import backend.ingestion.__main__ as ing_mod
+    import pytest
 
     fake_qdrant = MagicMock()
     fake_qdrant.has_file_hash.return_value = False

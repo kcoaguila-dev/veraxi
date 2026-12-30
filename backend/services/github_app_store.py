@@ -13,7 +13,6 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import sentry_sdk
-
 from backend.security.token_vault import decrypt_secrets, encrypt_secrets
 
 logger = logging.getLogger(__name__)

@@ -5,8 +5,6 @@ import glob
 import hashlib
 import ipaddress
 import logging
-
-import httpx
 import os
 import re
 import shutil
@@ -15,11 +13,12 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import emoji
+import httpx
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

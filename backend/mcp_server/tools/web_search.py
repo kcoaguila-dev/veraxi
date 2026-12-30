@@ -15,12 +15,10 @@ Do not use bare numbers (like [1]) as citations.
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 
 import sentry_sdk
-
 from backend.mcp_server.tools.query_optimizer import (
     inject_temporal_context,
     optimize_search_query,
@@ -29,6 +27,7 @@ from backend.mcp_server.tools.scrapers import build_scraper
 from backend.mcp_server.tools.scrapers.cache import ScrapeCache
 from backend.mcp_server.tools.search_outcome import SearchOutcome
 from backend.mcp_server.tools.search_providers import get_search_provider
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

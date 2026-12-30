@@ -1,7 +1,6 @@
 """Ingestion endpoints — text, file upload, URL, schema management, and memory."""
 
 import asyncio
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import json
 import logging
 import os
@@ -11,13 +10,11 @@ from typing import Any
 
 import magic
 import sentry_sdk
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from pydantic import BaseModel
-
 from backend.config import get_config
 from backend.ingestion.document_parser import (
     convert_document_to_markdown as _convert_document_to_markdown,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 from backend.storage.quota import check_tenant_hard_cap
@@ -25,6 +22,8 @@ from backend.storage.source_registry import (
     delete_tenant_source,
     list_tenant_sources,
 )
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
@@ -80,9 +79,8 @@ async def _ensure_schema_exists(redis, tenant_id: str, sample_text: str):
         f"No schema found for tenant {tenant_id}. Auto-generating from ingested content..."
     )
     config = get_config()
-    from openai import AsyncOpenAI
-
     from backend.prompts import get_auto_ontology_prompt
+    from openai import AsyncOpenAI
 
     client = AsyncOpenAI(**config.get_llm_client_args())
     try:
@@ -573,9 +571,8 @@ def _register_ingestion_status_and_schema_routes(
                 status_code=400, detail="Description exceeds maximum allowed length"
             )
         config = get_config()
-        from openai import AsyncOpenAI
-
         from backend.prompts import get_auto_ontology_prompt
+        from openai import AsyncOpenAI
 
         client = AsyncOpenAI(**config.get_llm_client_args())
         try:

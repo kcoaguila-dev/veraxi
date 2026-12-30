@@ -263,7 +263,8 @@ def test_format_reranker_document_enriches_graph_hit():
 def test_get_cross_encoder_thread_safe_single_instantiation():
     import concurrent.futures
     import time
-    from unittest.mock import patch, MagicMock
+    from unittest.mock import MagicMock, patch
+
     from backend.retrieval.merge_rank import _get_cross_encoder
 
     _get_cross_encoder.cache_clear()
@@ -286,7 +287,8 @@ def test_get_cross_encoder_thread_safe_single_instantiation():
 
 def test_cross_encoder_partial_failure_preserves_original_scores():
     from unittest.mock import patch
-    from backend.retrieval.merge_rank import merge_rank, VectorHit
+
+    from backend.retrieval.merge_rank import VectorHit, merge_rank
 
     hits = [
         VectorHit(id="doc_a", score=0.9, payload={"text": "document a"}),

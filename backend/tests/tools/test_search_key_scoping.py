@@ -5,7 +5,6 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import pytest
-
 from backend.config import get_config
 from backend.mcp_server.tools.scrapers import JinaScraper, build_scraper
 from backend.mcp_server.tools.search_providers import (

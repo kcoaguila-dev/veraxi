@@ -1,9 +1,8 @@
 from typing import Any
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import sentry_sdk
-
 from backend.config import get_config
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 

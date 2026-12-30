@@ -34,7 +34,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
 from backend.ingestion.code_graph import (
     INDEX_META_LABEL,
     git_changed_paths,
@@ -590,10 +589,9 @@ def test_freshness_omits_stale_when_head_uncheckable(tmp_path):
 
 
 def _webhook_client(monkeypatch, update_calls):
+    from backend.routes import code_intel as routes
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-
-    from backend.routes import code_intel as routes
 
     monkeypatch.setattr(routes, "_default_neo4j_client", lambda: object())
     monkeypatch.setattr(

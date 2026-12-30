@@ -7,7 +7,6 @@ Transports are patched at the manager's seams (``_open_session`` /
 import re
 
 import pytest
-
 from backend.security.ssrf import SsrfBlockedError
 from backend.services import mcp_client_manager as mgr
 

@@ -10,7 +10,6 @@ Prevents IP blacklisting and rate-limit penalties by:
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 import threading
@@ -20,6 +19,7 @@ import urllib.request
 from typing import Any, ClassVar
 
 from backend.mcp_server.tools.scrapers.headers import get_browser_headers
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

@@ -3,8 +3,6 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi.testclient import TestClient
-
 from backend import context as byod_context
 from backend.api_gateway import app
 from backend.config import get_config
@@ -15,6 +13,7 @@ from backend.security.ssrf import (
 )
 from backend.storage import neo4j_client as neo4j_mod
 from backend.storage import qdrant_client as qdrant_mod
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

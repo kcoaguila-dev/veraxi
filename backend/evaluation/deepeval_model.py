@@ -7,12 +7,13 @@ stripping of ``<think>...</think>`` reasoning blocks and markdown code fences.
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 import os
 import re
 from typing import Any, cast
+
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 try:
     from deepeval.models.base_model import DeepEvalBaseLLM
@@ -21,10 +22,9 @@ except ImportError:  # pragma: no cover - optional eval dependency in slim CI
     class DeepEvalBaseLLM:  # type: ignore[no-redef]
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             pass
+from backend.config import get_config
 from openai import AsyncOpenAI, OpenAI
 from pydantic import BaseModel
-
-from backend.config import get_config
 
 logger = logging.getLogger(__name__)
 

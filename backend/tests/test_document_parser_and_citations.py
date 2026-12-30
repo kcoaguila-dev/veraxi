@@ -1,7 +1,6 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from backend.ingestion.document_parser import (
     convert_document_to_markdown,
     extract_attachment_text,

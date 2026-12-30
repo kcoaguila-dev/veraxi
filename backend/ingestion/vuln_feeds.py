@@ -10,7 +10,6 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
-
 from backend.ingestion.vuln_intel import (
     EPSS_API_URL,
     KEV_JSON_URL,

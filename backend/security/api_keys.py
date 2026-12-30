@@ -10,13 +10,13 @@ Rules:
 """
 
 import hashlib
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import secrets
 import time
 from datetime import UTC
 from unittest.mock import Mock
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from fastapi import HTTPException
 from supabase import Client
 

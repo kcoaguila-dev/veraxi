@@ -1,11 +1,11 @@
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import re
-import sentry_sdk
 
+import sentry_sdk
 from backend.config import get_config
 from backend.retrieval.merge_rank import GraphHit
 from backend.retrieval.provenance import build_graph_path
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.scope import scope_filter_values
 

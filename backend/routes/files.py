@@ -1,7 +1,6 @@
 """File attachment endpoints — upload, list, delete."""
 
 import asyncio
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import hashlib
 import json
 import logging
@@ -9,14 +8,15 @@ import os
 import re
 import uuid
 from pathlib import Path
+from urllib.parse import quote as url_quote
 
 import magic
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
-from urllib.parse import quote as url_quote
 
 _optional_bearer = HTTPBearer(auto_error=False)
 

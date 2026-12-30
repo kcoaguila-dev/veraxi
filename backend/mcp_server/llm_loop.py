@@ -5,15 +5,6 @@ import uuid
 from collections.abc import AsyncGenerator
 from typing import Any
 
-from langchain_core.messages import (
-    AIMessageChunk,
-    BaseMessage,
-    HumanMessage,
-    SystemMessage,
-)
-from langgraph.checkpoint.memory import MemorySaver
-from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-
 from backend.config import get_config
 from backend.mcp_server.formatter import (
     _extract_metrics_from_state,
@@ -33,6 +24,14 @@ from backend.mcp_server.think_parser import (
     ThinkTagStreamParser,
 )
 from backend.prompts import TITLE_GENERATION_PROMPT
+from langchain_core.messages import (
+    AIMessageChunk,
+    BaseMessage,
+    HumanMessage,
+    SystemMessage,
+)
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 logger = logging.getLogger(__name__)
 

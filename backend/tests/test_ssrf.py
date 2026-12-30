@@ -6,7 +6,6 @@ private address) can be simulated exactly.
 """
 
 import pytest
-
 from backend.security import ssrf
 from backend.security.ssrf import SsrfBlockedError, validate_external_url
 

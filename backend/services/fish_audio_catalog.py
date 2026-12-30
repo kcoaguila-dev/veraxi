@@ -1,7 +1,6 @@
 """Hybrid dynamic Fish Audio TTS model catalog (live OpenAPI + bundled snapshot)."""
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import asyncio
 import logging
@@ -13,6 +12,7 @@ from typing import Any
 import httpx
 import orjson
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

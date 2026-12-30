@@ -1,11 +1,10 @@
-import logging
 import datetime
 import json
+import logging
 import os
 import re
 import sys
 import uuid
-
 
 from veraxi.cli.utils import get_utc_now, render_progress_bar, resolve_project_scope
 

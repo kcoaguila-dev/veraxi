@@ -5,7 +5,6 @@ so no new dependencies are required. Tokens and private keys are never logged.
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import asyncio
 import io
@@ -21,6 +20,7 @@ from typing import Any
 import httpx
 import jwt
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

@@ -4,11 +4,10 @@ import asyncio
 import logging
 
 import sentry_sdk
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
-
 from backend.security.api_keys import clear_api_key_cache, generate_api_key
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 

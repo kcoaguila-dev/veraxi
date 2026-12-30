@@ -37,12 +37,13 @@ here rather than shared. Keep the two in sync: both fail closed.
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol, runtime_checkable
+
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

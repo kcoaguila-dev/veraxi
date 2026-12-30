@@ -12,12 +12,6 @@ import io
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from docx import Document
-from fastapi.testclient import TestClient
-from openpyxl import load_workbook
-from pptx import Presentation
-from pptx.util import Inches
-
 from backend.api_gateway import app, get_tenant_id, verify_infrastructure_access
 from backend.routes.artifacts import MAX_CODE_CHARS, _safe_export_filename
 from backend.services.office_export import (
@@ -25,6 +19,11 @@ from backend.services.office_export import (
     _blocking_url_fetcher,
     export_pdf,
 )
+from docx import Document
+from fastapi.testclient import TestClient
+from openpyxl import load_workbook
+from pptx import Presentation
+from pptx.util import Inches
 
 OWNER_TENANT = "owner-tenant"
 GUEST_TENANT = "local_guest"

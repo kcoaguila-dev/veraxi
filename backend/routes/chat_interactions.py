@@ -4,8 +4,6 @@ import logging
 from typing import Any
 
 import sentry_sdk
-from fastapi import Depends, HTTPException, Request
-
 from backend.routes.chat_compaction import (
     _apply_compaction_tx,
     _clear_tool_results_tx,
@@ -18,6 +16,7 @@ from backend.routes.chat_schemas import (
     EditRequest,
     FeedbackRequest,
 )
+from fastapi import Depends, HTTPException, Request
 
 logger = logging.getLogger(__name__)
 

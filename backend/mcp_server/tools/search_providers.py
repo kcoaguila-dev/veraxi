@@ -8,7 +8,6 @@ Includes resilient multi-endpoint resolution and fallback chains inspired by AI_
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import json
 import logging
@@ -20,13 +19,7 @@ import urllib.request
 from abc import ABC, abstractmethod
 
 import sentry_sdk
-
 from backend.config import get_config
-from backend.security.ssrf import (
-    SsrfBlockedError,
-    fetch_external_url_safe,
-    validate_external_url,
-)
 from backend.mcp_server.tools.scrapers.headers import get_browser_headers
 from backend.mcp_server.tools.scrapers.sanitizer import (
     apply_authority_weights,
@@ -38,6 +31,12 @@ from backend.mcp_server.tools.search_outcome import (
     missing_key_outcome,
     outcome_from_results,
 )
+from backend.security.ssrf import (
+    SsrfBlockedError,
+    fetch_external_url_safe,
+    validate_external_url,
+)
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

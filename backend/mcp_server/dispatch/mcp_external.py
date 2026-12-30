@@ -1,7 +1,6 @@
 """External MCP server tool execution and confirmation gating."""
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import asyncio
 import copy
@@ -13,6 +12,7 @@ import tempfile
 import uuid
 from typing import Any
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from mcp import ClientSession
 from mcp.client.sse import sse_client
 

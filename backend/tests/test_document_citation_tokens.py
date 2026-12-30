@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
-
 from backend.security.scoped_tokens import (
     ScopedTokenError,
     mint_document_citation_token,
@@ -12,6 +10,7 @@ from backend.security.scoped_tokens import (
     verify_document_citation_token,
     verify_mcp_scoped_token,
 )
+from fastapi.testclient import TestClient
 
 
 def test_document_citation_token_roundtrip_and_domain_separation(tmp_path):

@@ -3,11 +3,10 @@
 from types import SimpleNamespace
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
 from backend.mcp_server.tools import github_tools
 from backend.routes import chat as chat_routes
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 
 class _FakeLimiter:

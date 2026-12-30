@@ -7,14 +7,13 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from fastapi import APIRouter, FastAPI
-from fastapi.testclient import TestClient
-
 from backend.routes.chat import (
     _notify_thread_message_mutation,
     notify_sync_event,
     register_chat_routes,
 )
+from fastapi import APIRouter, FastAPI
+from fastapi.testclient import TestClient
 
 
 class _FakeRedis:

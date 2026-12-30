@@ -20,7 +20,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import sentry_sdk
-
 from backend.acp.protocol import (
     AcpTurnAdapter,
     build_initialize_params,

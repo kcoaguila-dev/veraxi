@@ -161,6 +161,7 @@ def test_chunk_text_prefers_sentence_boundaries():
 
 def test_write_to_graph_word_boundary_linking_prevents_substring_false_positives():
     from unittest.mock import MagicMock
+
     from backend.ingestion.graph_write import IngestionPayload, write_to_graph
 
     mock_neo4j = MagicMock()

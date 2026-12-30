@@ -1,6 +1,7 @@
-import logging
 import json
+import logging
 import sys
+
 from veraxi.cli.cluster import get_cluster_repos
 from veraxi.cli.utils import resolve_project_scope as _resolve_project_scope
 

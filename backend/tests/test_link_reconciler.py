@@ -91,6 +91,7 @@ def test_reconciler_detects_orphan_points_orphan_nodes_and_dangling_refs() -> No
 
 def test_repair_refuses_stale_report_and_respects_dry_run_and_cap() -> None:
     import time
+
     import pytest
     from backend.services.link_reconciler import (
         LinkReconciliationReport,
@@ -180,6 +181,7 @@ def test_worker_registers_nightly_link_reconciler_cron() -> None:
 
 def test_nightly_reconciler_iterates_all_distinct_tenants(monkeypatch) -> None:
     import asyncio
+
     from backend import worker
 
     class _MultiTenantNeo4j:

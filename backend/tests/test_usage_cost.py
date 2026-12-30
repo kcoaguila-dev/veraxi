@@ -3,7 +3,6 @@
 from types import SimpleNamespace
 
 import pytest
-
 from backend.mcp_server import formatter
 from backend.mcp_server.formatter import (
     context_window_tokens_for_model,

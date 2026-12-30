@@ -48,7 +48,6 @@ Graph model:
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 import re
@@ -56,6 +55,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -501,8 +501,8 @@ def write_vuln_records_batch(
 
 
 from backend.ingestion.vuln_feeds import (  # noqa: F401
-    _collect_cve_ids,
     _collect_cpe_matches,
+    _collect_cve_ids,
     _default_nvd_params,
     _english_description,
     _extract_affected,
@@ -561,6 +561,7 @@ def index_vuln_vectors(
     if not records:
         return 0
     import uuid
+
     from backend.config import get_config
     from backend.ingestion.chunk_embed import embed_text, embed_text_sparse
 

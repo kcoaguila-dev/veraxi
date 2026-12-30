@@ -1,7 +1,6 @@
 """Built-in Python tool handlers dispatched from ``tool_dispatch._execute_single_tool``."""
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import asyncio
 import logging
@@ -16,6 +15,7 @@ from backend.mcp_server.dispatch.tool_catalog import (
     _has_active_repo_context,
     _resolve_active_repo,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

@@ -7,19 +7,18 @@ record created by the authenticated ``start`` endpoint.
 """
 
 import asyncio
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS, STORAGE_IO_ERRORS
 import html
 import json
 import logging
 from urllib.parse import urlparse
 
 import sentry_sdk
+from backend.services import integration_store as store
+from backend.services import oauth_service
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS, STORAGE_IO_ERRORS
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
-
-from backend.services import integration_store as store
-from backend.services import oauth_service
 
 logger = logging.getLogger(__name__)
 

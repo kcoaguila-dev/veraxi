@@ -10,10 +10,9 @@ import uuid
 from typing import Any
 
 import sentry_sdk
-from langchain_core.messages import AIMessage, HumanMessage
-
 from backend.routes.chat_schemas import ImportedMessage
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from langchain_core.messages import AIMessage, HumanMessage
 
 logger = logging.getLogger(__name__)
 

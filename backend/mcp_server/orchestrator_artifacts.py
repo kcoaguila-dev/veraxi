@@ -1,12 +1,9 @@
 """Deterministic office artifact envelope extraction, slide parsing, and delivery helpers."""
 
 import json
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import re
 from collections.abc import Sequence
 from typing import Any
-
-from langchain_core.messages import AIMessage, BaseMessage
 
 from backend.mcp_server.orchestrator import (
     _OFFICE_ARTIFACT_FORMATS,
@@ -15,6 +12,9 @@ from backend.mcp_server.orchestrator import (
     _current_turn_messages,
     _latest_human_text,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from langchain_core.messages import AIMessage, BaseMessage
+
 
 def _detect_office_artifact_intent(messages: Sequence[BaseMessage]) -> str | None:
     """Return ``"pptx"`` when the latest user message asks for slides.

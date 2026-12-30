@@ -8,7 +8,6 @@ client that records the parameterized calls it receives.
 from pathlib import Path
 
 import pytest
-
 from backend.ingestion.code_graph import parse_repo, write_code_graph
 
 FIXTURE_FILES = {

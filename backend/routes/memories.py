@@ -15,10 +15,9 @@ integration routes scope by tenant alone.
 import asyncio
 import logging
 
+from backend.services import memory_store as store
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel
-
-from backend.services import memory_store as store
 
 logger = logging.getLogger(__name__)
 

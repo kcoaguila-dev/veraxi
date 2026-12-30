@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-
 from backend.ingestion.chunk_embed import _DenseEmbeddingAdapter
 
 

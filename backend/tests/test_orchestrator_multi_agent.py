@@ -1,8 +1,6 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from langchain_core.messages import AIMessage
-
 from backend.mcp_server.orchestrator_multi_agent import (
     SkepticEvaluation,
     debate_router,
@@ -15,6 +13,7 @@ from backend.mcp_server.orchestrator_multi_agent import (
     writer_node,
 )
 from backend.retrieval.merge_rank import VectorHit
+from langchain_core.messages import AIMessage
 
 
 @pytest.mark.asyncio

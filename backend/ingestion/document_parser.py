@@ -1,10 +1,10 @@
 """Shared document-to-markdown conversion with page markers for citations."""
 
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import re
 
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -106,13 +106,12 @@ def convert_document_to_markdown(
             )
 
     try:
+        from backend.config import get_config
         from docling.datamodel.pipeline_options import (
             PdfPipelineOptions,
             RapidOcrOptions,
         )
         from docling.document_converter import DocumentConverter, PdfFormatOption
-
-        from backend.config import get_config
 
         cfg = get_config()
         eff_ocr = cfg.docling_ocr_enabled if do_ocr is None else do_ocr

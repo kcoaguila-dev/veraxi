@@ -1,16 +1,31 @@
-import logging
 import argparse
+import logging
 import os
 import sys
+
 from veraxi.cli.auth import resolve_credentials, run_login, run_logout, run_whoami
 from veraxi.cli.chat import run_interactive_chat
 from veraxi.cli.check import run_check
 from veraxi.cli.client_configs import CLIENT_PATH_RESOLVERS, update_mcp_config
 from veraxi.cli.cluster import run_cluster
+from veraxi.cli.code_intel import (
+    run_vuln_attack_sync,
+    run_vuln_recon,
+    run_vuln_report,
+    run_vuln_sarif,
+    run_vuln_sync,
+    run_xray_impact,
+    run_xray_index,
+    run_xray_index_generate_scip,
+    run_xray_index_scip,
+    run_xray_symbol,
+)
 from veraxi.cli.completion import run_completion
 from veraxi.cli.config import load_cli_config, run_config
 from veraxi.cli.context import run_context
+from veraxi.cli.corpus import run_briefing, run_dbt_lineage, run_dbt_upload
 from veraxi.cli.doctor import check_endpoint, run_doctor
+from veraxi.cli.evals import run_eval_ablation
 from veraxi.cli.hook import run_hook
 from veraxi.cli.impact import run_impact
 from veraxi.cli.ingest import run_ingest
@@ -24,7 +39,6 @@ from veraxi.cli.memories import (
     run_memories_list,
     run_memories_stats,
 )
-from veraxi.cli.models import run_models_list, run_models_set
 from veraxi.cli.memory import (
     run_memory_audit,
     run_memory_export,
@@ -36,15 +50,13 @@ from veraxi.cli.memory import (
     run_reopen,
     run_resolve,
 )
+from veraxi.cli.models import run_models_list, run_models_set
 from veraxi.cli.query import run_query
 from veraxi.cli.review import run_review
 from veraxi.cli.rules import run_rules_lint, run_rules_sync
 from veraxi.cli.schema import run_schema
 from veraxi.cli.stats import run_stats
 from veraxi.cli.trace import run_trace
-from veraxi.cli.code_intel import run_vuln_attack_sync, run_vuln_recon, run_vuln_report, run_vuln_sarif, run_vuln_sync, run_xray_impact, run_xray_index, run_xray_index_generate_scip, run_xray_index_scip, run_xray_symbol
-from veraxi.cli.corpus import run_briefing, run_dbt_lineage, run_dbt_upload
-from veraxi.cli.evals import run_eval_ablation
 from veraxi.cli.web import run_web
 
 

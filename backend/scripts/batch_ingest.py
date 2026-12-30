@@ -1,22 +1,23 @@
 import argparse
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import hashlib
 import logging
 import os
 import sys
 from typing import Any
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+
 # Add backend directory to Python path if run from scripts folder
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from backend.config import get_config
 from backend.ingestion.__main__ import run_ingestion
-from backend.storage.qdrant_client import QdrantStorageClient
 from backend.ingestion.vision import (
     NoOpVisionCaptioner,
     VisionCaptioner,
     get_vision_captioner,
 )
+from backend.storage.qdrant_client import QdrantStorageClient
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -204,10 +205,9 @@ def extract_text(
             target_path = temp_symlink
 
         try:
+            from backend.ingestion.vision import should_escalate_to_vlm
             from docling.datamodel.pipeline_options import PdfPipelineOptions
             from docling.document_converter import DocumentConverter, PdfFormatOption
-
-            from backend.ingestion.vision import should_escalate_to_vlm
 
             logger.info(
                 "Parsing PDF with Docling AI models & TableFormer (high-fidelity layout & financial tables)..."
@@ -264,9 +264,8 @@ def _purge_replaced_document_from_neo4j(
 ) -> None:
     """Purges replaced document chunk references from Neo4j, paginating all point IDs."""
     try:
-        from qdrant_client.http import models
-
         from backend.storage.neo4j_client import Neo4jStorageClient
+        from qdrant_client.http import models
 
         scroll_filter = models.Filter(
             must=[

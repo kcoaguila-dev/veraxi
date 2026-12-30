@@ -4,8 +4,12 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-
-from backend.sandbox.base import ExecEvent, SandboxError, SandboxProvider, SandboxSessionInfo
+from backend.sandbox.base import (
+    ExecEvent,
+    SandboxError,
+    SandboxProvider,
+    SandboxSessionInfo,
+)
 from backend.sandbox.manager import SandboxManager
 from backend.sandbox.policy import (
     classify_command,

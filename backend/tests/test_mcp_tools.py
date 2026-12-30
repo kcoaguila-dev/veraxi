@@ -874,7 +874,9 @@ def test_update_entity_strips_reserved_properties(mock_neo4j_cls):
 
 @patch("backend.mcp_server.handlers.tool_registry.run_community_detection")
 def test_handle_run_community_detection_passes_tenant_id(mock_rcd):
-    from backend.mcp_server.handlers.tool_registry import _handle_run_community_detection
+    from backend.mcp_server.handlers.tool_registry import (
+        _handle_run_community_detection,
+    )
 
     mock_rcd.return_value = [{"community": "1", "size": 3}]
     res = _handle_run_community_detection({"min_size": 3}, tenant_id="my-tenant")

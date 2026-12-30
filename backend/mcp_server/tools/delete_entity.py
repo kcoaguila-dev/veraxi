@@ -1,8 +1,8 @@
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
-import sentry_sdk
 
+import sentry_sdk
 from backend.config import get_config
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 
 logger = logging.getLogger(__name__)

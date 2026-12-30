@@ -1,7 +1,8 @@
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import os
 import time
+
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

@@ -11,10 +11,10 @@ the CVE is in CISA KEV, and a conservative ``match_status`` of
 """
 
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from typing import Any
 
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
