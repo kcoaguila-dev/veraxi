@@ -405,7 +405,7 @@ async def _diagnose_404_client_id(
         probe = await client.get(
             f"{GITHUB_API_BASE}/app", headers=_gh_headers(fallback_jwt)
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         return False, f"GitHub App credential check failed: {exc}"
     if probe.status_code == 200:
         return (
@@ -424,7 +424,7 @@ async def verify_app_credentials(config: Any) -> tuple[bool, str]:
         return False, "GitHub App is not configured"
     try:
         app_jwt = mint_app_jwt(config)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         return False, f"Failed to mint GitHub App JWT: {exc}"
 
     try:
@@ -437,7 +437,7 @@ async def verify_app_credentials(config: Any) -> tuple[bool, str]:
             if resp.status_code != 200:
                 return False, f"GitHub /app verification returned HTTP {resp.status_code}"
             info = resp.json()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         return False, f"GitHub /app verification failed: {exc}"
 
     actual_slug = str(info.get("slug") or "")
@@ -487,7 +487,7 @@ async def get_installation_token(
         if redis_client is not None and lock_acquired:
             try:
                 await redis_client.delete(lock_key)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
                 sentry_sdk.capture_exception(exc)
 
 

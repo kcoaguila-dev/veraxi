@@ -137,7 +137,7 @@ async def _valid_user_token(
         if redis_client is not None:
             try:
                 await redis_client.delete(lock_key)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
                 sentry_sdk.capture_exception(exc)
                 logger.warning("Failed to release GitHub App refresh lock: %s", exc)
 
@@ -188,7 +188,7 @@ async def _collect_installation_repos(
             gh_repos = await gh_client.list_user_installation_repos(
                 user_token, inst_id
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             sentry_sdk.capture_exception(exc)
             logger.warning(
                 "Failed listing GitHub App repos for installation %s: %s",
@@ -270,7 +270,7 @@ async def _dispatch_repo_purges(
                 [[tid, repo] for tid, repo in targets],
             )
             return "queued"
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             sentry_sdk.capture_exception(exc)
             logger.warning("Failed to enqueue repo purge, falling back inline: %s", exc)
     for tid, repo in targets:
@@ -385,7 +385,7 @@ async def _handle_push_event(
                 branch,
             )
             return {"status": "queued", "repo": repo_full_name, "after": after_sha}
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             sentry_sdk.capture_exception(exc)
             logger.warning("Failed to enqueue push sync, falling back inline: %s", exc)
 
@@ -628,7 +628,7 @@ def _register_github_app_repo_routes(
                         "repo_full_name": payload.repo_full_name,
                     },
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
                 sentry_sdk.capture_exception(exc)
                 logger.warning(
                     "ARQ enqueue failed for GitHub App index, running inline: %s",
@@ -684,7 +684,7 @@ async def _read_job_snapshot(
                     else str(prog_raw)
                 )
                 progress = json.loads(prog_str)
-    except Exception:
+    except Exception:  # noqa: BLE001 — external SDK/IO boundary
         progress = None
 
     if status.value == "complete" and info is not None:

@@ -102,7 +102,7 @@ async def _ensure_schema_exists(redis, tenant_id: str, sample_text: str):
         content = response.choices[0].message.content
         await redis.set(f"tenant:{tenant_id}:schema", content)
         logger.info(f"Auto-generated and saved schema for tenant {tenant_id}.")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         logger.error(f"Failed to auto-generate schema: {e}")
 
 
@@ -215,7 +215,7 @@ async def _run_inline_ingestion_task(redis, job_id: str, *args) -> None:
         else:
             payload = {"status": "complete", "result": result}
         await redis.setex(key, 3600, json.dumps(payload))
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001 — external SDK/IO boundary
         logger.error(f"Inline ingestion job {job_id} failed: {err}")
         await redis.setex(key, 3600, json.dumps({"status": "error", "error": str(err)}))
     finally:
@@ -299,7 +299,7 @@ def _register_ingestion_data_routes(
                 ingest_request.language,
                 ingest_request.custom_stop_words,
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             sentry_sdk.capture_exception(e)
             logger.error(f"Error during ingestion: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -328,7 +328,7 @@ def _register_ingestion_data_routes(
                 None,
                 model_name,
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             sentry_sdk.capture_exception(e)
             logger.error(f"Error during memory ingestion: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -407,7 +407,7 @@ def _register_ingestion_data_routes(
             )
         except HTTPException:
             raise
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             sentry_sdk.capture_exception(e)
             logger.error(f"Error during file ingestion: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -486,7 +486,7 @@ def _register_ingestion_url_route(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except HTTPException:
             raise
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             sentry_sdk.capture_exception(e)
             logger.error(f"Error during URL ingestion: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -589,7 +589,7 @@ def _register_ingestion_status_and_schema_routes(
                 temperature=data.temperature,
             )
             return json.loads(response.choices[0].message.content or "{}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             sentry_sdk.capture_exception(e)
             raise HTTPException(
                 status_code=500, detail=f"Failed to generate valid schema: {e!s}"

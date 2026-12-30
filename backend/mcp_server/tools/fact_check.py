@@ -139,7 +139,7 @@ def perform_fact_check(
     try:
         hits = _retrieve_fact_check_hits(claim, top_k, tenant_id)
         context, evidence_records = _extract_evidence_from_hits(claim, hits)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         logger.debug(f"Failed to retrieve vector context for fact check: {exc}")
 
     if not context or not evidence_records:
@@ -176,7 +176,7 @@ def perform_fact_check(
             method="deterministic",
             require_byok=True,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         logger.debug(f"Deterministic grounding evaluation failed, using fallback: {exc}")
 
     if score is None:

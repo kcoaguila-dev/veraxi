@@ -53,7 +53,7 @@ def code_budget_for_model(
             from backend.models_config import DEFAULT_PROVIDER_MODELS
 
             is_groq = model_name in DEFAULT_PROVIDER_MODELS.get("groq", [])
-        except Exception:
+        except Exception:  # noqa: BLE001 — external SDK/IO boundary
             is_groq = False
     if is_groq:
         return _TIGHT_INSTRUCTION_MAX_CHARS, _TIGHT_READ_MAX_CHARS
@@ -64,7 +64,7 @@ def code_budget_for_model(
             window = resolve_context_window_tokens(model_name, base_url)
             if window is not None and window <= 16_384:
                 return _TIGHT_INSTRUCTION_MAX_CHARS, _TIGHT_READ_MAX_CHARS
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             logger.debug("Context window lookup skipped for %s: %s", model_name, exc)
     return DEFAULT_INSTRUCTION_MAX_CHARS, DEFAULT_READ_MAX_CHARS
 
@@ -292,7 +292,7 @@ def _default_supabase():
         from backend.storage.runtime_clients import get_supabase_client
 
         return get_supabase_client()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(exc)
         return None
 
@@ -302,7 +302,7 @@ def _default_redis():
         from backend.storage.runtime_clients import get_runtime_redis
 
         return get_runtime_redis()
-    except Exception:
+    except Exception:  # noqa: BLE001 — external SDK/IO boundary
         return None
 
 
@@ -322,7 +322,7 @@ async def verify_tenant_repo_access(
     try:
         client = neo4j_client or _default_neo4j_client()
         meta = await asyncio.to_thread(read_index_meta, client, tenant_id, repo_key=repo_key)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         logger.debug("Neo4j index_meta check skipped for %s: %s", repo_key, exc)
 
     gh_row: dict[str, Any] | None = None
@@ -332,7 +332,7 @@ async def verify_tenant_repo_access(
             from backend.services import github_app_store as gh_store
 
             gh_row = await asyncio.to_thread(gh_store.get_repo, sb, tenant_id, repo_key)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             logger.debug("GitHub App store check skipped for %s: %s", repo_key, exc)
 
     if meta is None and gh_row is None:
@@ -369,7 +369,7 @@ async def _fetch_github_app_file(
             if cached:
                 text = cached.decode("utf-8") if isinstance(cached, bytes) else str(cached)
                 return text, ref
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             logger.debug("Redis file cache read skipped: %s", exc)
 
     cfg = config or get_config()
@@ -386,7 +386,7 @@ async def _fetch_github_app_file(
     if content is not None and redis_client is not None:
         try:
             await redis_client.setex(cache_key, _FILE_CACHE_TTL_SEC, content)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             logger.debug("Redis file cache write skipped: %s", exc)
     return content, ref
 
@@ -425,7 +425,7 @@ async def _fetch_github_oauth_file(
             if data.get("encoding") == "base64" and raw:
                 return base64.b64decode(raw).decode("utf-8", errors="replace")
             return raw if isinstance(raw, str) else None
-    except Exception:
+    except Exception:  # noqa: BLE001 — external SDK/IO boundary
         return None
 
 
@@ -647,7 +647,7 @@ async def _get_cached_github_tree(
                 parsed = json.loads(raw)
                 if isinstance(parsed, list):
                     return parsed
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             logger.debug("Redis tree cache read skipped: %s", exc)
 
     cfg = config or get_config()
@@ -658,7 +658,7 @@ async def _get_cached_github_tree(
     if redis_client is not None and tree:
         try:
             await redis_client.setex(cache_key, _TREE_CACHE_TTL_SEC, json.dumps(tree))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             logger.debug("Redis tree cache write skipped: %s", exc)
     return tree
 

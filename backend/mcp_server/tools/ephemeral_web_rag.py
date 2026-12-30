@@ -151,7 +151,7 @@ def mcp_ephemeral_web_rag(
             schema_data = r.get(f"tenant:{tenant_id}:schema")
             if schema_data is not None:
                 r.set(f"tenant:{ephemeral_tenant_id}:schema", schema_data)  # type: ignore[arg-type]
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             logger.warning(f"Could not clone schema for ephemeral tenant: {e}")
 
     ingestion_results: list[dict] = []
@@ -203,7 +203,7 @@ def mcp_ephemeral_web_rag(
                 g_hits = _fallback_ephemeral_graph_hits(
                     query, ephemeral_tenant_id, config
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
                 logger.warning(
                     f"Error resolving entity anchors for ephemeral graph query: {e}"
                 )
@@ -254,7 +254,7 @@ def mcp_ephemeral_web_rag(
             r.delete(f"tenant:{ephemeral_tenant_id}:schema")
 
             logger.info(f"Successfully wiped ephemeral tenant: {ephemeral_tenant_id}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             logger.error(f"Failed to wipe ephemeral tenant {ephemeral_tenant_id}: {e}")
             import sentry_sdk
 

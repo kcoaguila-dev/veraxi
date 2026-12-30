@@ -223,7 +223,7 @@ def _default_ai_reviewer(
         parsed = json.loads(raw_content)
         comments = parsed.get("comments") if isinstance(parsed, dict) else []
         return [c for c in (comments or []) if isinstance(c, dict)]
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         logger.warning("Structured AI review failed: %s", exc)
         sentry_sdk.capture_exception(exc)
         return []

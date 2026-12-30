@@ -206,7 +206,7 @@ def _live_osv_report(
     records = fetch_osv_for_packages(dependencies)
     try:
         apply_kev(records, fetch_kev_records())
-    except Exception as exc:  # KEV is enrichment only
+    except Exception as exc:  # noqa: BLE001 — KEV is enrichment only
         logger.warning("KEV enrichment for live OSV report failed: %s", exc)
     cve_ids = [
         cid
@@ -217,7 +217,7 @@ def _live_osv_report(
     if cve_ids:
         try:
             apply_epss(records, fetch_epss_scores(cve_ids))
-        except Exception as exc:  # EPSS is enrichment only
+        except Exception as exc:  # noqa: BLE001 — EPSS is enrichment only
             logger.warning("EPSS enrichment for live OSV report failed: %s", exc)
     index: dict[str, list[dict]] = {}
     for record in records:
@@ -321,7 +321,7 @@ def _sync_vuln_intel(tenant_id: str) -> dict:
         from backend.storage.qdrant_client import QdrantStorageClient
 
         qdrant_client = QdrantStorageClient.from_config(get_config())
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         logger.warning(
             "Qdrant unavailable during vuln sync; skipping vector indexing: %s", exc
         )
@@ -392,7 +392,7 @@ def _filter_incomplete_github_app_repos(
         from backend.services import github_app_store as gh_store
 
         gh_rows = gh_store.list_repos(sb, tenant_id)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         logger.debug("Skipping GitHub App status filter: %s", exc)
         return repos
     incomplete = {
@@ -551,7 +551,7 @@ def _register_code_intel_webhook_route(app_router):
                     tenant_id="default",
                     client=client,
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
                 sentry_sdk.capture_exception(e)
                 return JSONResponse(
                     status_code=202,
@@ -582,7 +582,7 @@ def _register_code_intel_webhook_route(app_router):
                     tenant_id=tenant_id,
                     client=client,
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
                 sentry_sdk.capture_exception(e)
                 updates[tenant_id] = {"error": "update failed"}
         return {

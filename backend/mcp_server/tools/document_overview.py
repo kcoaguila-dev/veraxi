@@ -85,7 +85,7 @@ def document_overview(
             neo4j_client=neo4j_client,
             focus=focus,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(exc)
         logger.error("document_overview failed: %s", exc)
         return {"tenant_id": tenant_id, "sources": [], "error": str(exc)}, []

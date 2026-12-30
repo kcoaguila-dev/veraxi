@@ -227,7 +227,7 @@ def _default_supabase():
         from backend.storage.runtime_clients import get_supabase_client
 
         return get_supabase_client()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(e)
         return None
 
@@ -254,7 +254,7 @@ async def get_openapi_tools(tenant_id: str | None, tool_settings: dict | None = 
         return []
     try:
         rows = await asyncio.to_thread(_openapi_rows, sb, tenant_id, tool_settings)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(e)
         logger.error("Failed to load OpenAPI integrations for tenant %s: %s", tenant_id, e)
         return []
@@ -295,7 +295,7 @@ async def openapi_requires_confirmation(tenant_id: str, tool_name: str) -> bool:
         found = await asyncio.to_thread(
             _find_operation, sb, tenant_id, slug, operation_id
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(e)
         return True  # Unverifiable mutating state: fail closed to the gate.
     if not found:
@@ -341,7 +341,7 @@ async def execute_openapi_tool(tool_name: str, tool_input: dict, tenant_id: str)
         found = await asyncio.to_thread(
             _find_operation, sb, tenant_id, slug, operation_id
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(e)
         return f"OpenAPI tool {tool_name} failed: {e}"
     if not found:
@@ -381,7 +381,7 @@ async def _execute_operation(row: dict, op: dict, args: dict) -> str:
             json=body or None,
             headers=headers or None,
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(e)
         logger.error("OpenAPI call failed for %s %s: %s", op["method"], url, e)
         return f"OpenAPI call failed: {e}"

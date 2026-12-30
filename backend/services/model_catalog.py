@@ -342,7 +342,7 @@ class ModelCatalogService:
                 return None
             parsed = self._parse_upstream_payload(raw)
             return parsed if parsed else None
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
             logger.warning("Remote model catalog fetch failed (%s); using snapshot", exc)
             return None
 

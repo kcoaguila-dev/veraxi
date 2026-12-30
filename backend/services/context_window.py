@@ -30,13 +30,13 @@ def context_window_tokens_for_model(
         )
         if catalog_window is not None and catalog_window > 0:
             return catalog_window
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
         logger.debug("Catalog context window lookup failed: %s", exc)
     try:
         import litellm
 
         info = litellm.get_model_info(model_name)
-    except Exception:
+    except Exception:  # noqa: BLE001 — external SDK/IO boundary
         return None
     if not isinstance(info, dict):
         return None
@@ -56,7 +56,7 @@ def _http_get_json(url: str) -> Any:
         if response.status_code != 200:
             return None
         return response.json()
-    except Exception:
+    except Exception:  # noqa: BLE001 — external SDK/IO boundary
         return None
 
 
@@ -69,7 +69,7 @@ def _http_post_json(url: str, payload: dict) -> Any:
         if response.status_code != 200:
             return None
         return response.json()
-    except Exception:
+    except Exception:  # noqa: BLE001 — external SDK/IO boundary
         return None
 
 

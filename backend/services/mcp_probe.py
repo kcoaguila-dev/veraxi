@@ -58,7 +58,7 @@ async def probe_mcp_tools(url: str, headers: dict, transport: str = "auto") -> l
                 _list_tools_with_transport(url, headers, candidate),
                 timeout=DISCOVERY_TIMEOUT_SECONDS,
             )
-        except Exception as e:  # fallback/reporting boundary
+        except Exception as e:  # noqa: BLE001 — fallback/reporting boundary
             last_error = e
             logger.warning("MCP probe via %s failed for %s: %s", candidate, url, e)
     if last_error is not None:

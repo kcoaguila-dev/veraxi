@@ -59,7 +59,7 @@ def dataset_discovery(
 
     try:
         return _dataset_discovery(query, tenant_id=tenant_id, client=client)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
         sentry_sdk.capture_exception(e)
         logger.error("dataset_discovery failed for %s: %s", query, e)
         return {"query": query, "matches": [], "error": str(e)}

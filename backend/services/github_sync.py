@@ -233,7 +233,7 @@ async def run_sync_for_integration(
                     sb, tenant_id, row, repo, include_issues=include_issues, schema=schema
                 )
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
             sentry_sdk.capture_exception(e)
             logger.error("GitHub sync failed for %s: %s", repo, e)
             results.append({"status": "error", "repo": repo, "message": str(e)})

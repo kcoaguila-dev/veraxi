@@ -104,7 +104,7 @@ def _register_vuln_sync_and_report_routes(app_router, infra_dep, ingest_limit, _
                 )
                 live_report["feed_synced_at"] = ci._last_vuln_sync_at.get(tenant_id)
                 return live_report
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
                 # Live fallback is optional: a failed OSV lookup
                 # returns the (empty) graph report, not a 500.
                 logger.warning("Live OSV fallback failed: %s", e)
@@ -200,7 +200,7 @@ def _register_vuln_review_and_sarif_routes(app_router, infra_dep, ingest_limit, 
                     from backend.storage.qdrant_client import QdrantStorageClient
 
                     qdrant_client = QdrantStorageClient.from_config(get_config())
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
                     logger.warning("Qdrant unavailable during review: %s", exc)
             result = run_structured_review(
                 payload,
@@ -240,7 +240,7 @@ def _register_vuln_review_and_sarif_routes(app_router, infra_dep, ingest_limit, 
                 from backend.storage.qdrant_client import QdrantStorageClient
 
                 qdrant_client = QdrantStorageClient.from_config(get_config())
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
                 logger.warning("Qdrant unavailable during SARIF ingest: %s", exc)
             return write_sarif_findings(
                 ci._default_neo4j_client(),
@@ -280,7 +280,7 @@ def _register_vuln_recon_route(app_router, infra_dep, ingest_limit, _get_supabas
                 from backend.storage.qdrant_client import QdrantStorageClient
 
                 qdrant_client = QdrantStorageClient.from_config(get_config())
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
                 logger.warning("Qdrant unavailable during recon ingest: %s", exc)
             return write_recon_findings(
                 ci._default_neo4j_client(),
@@ -333,7 +333,7 @@ def _register_vuln_attack_and_alert_routes(app_router, infra_dep, ingest_limit, 
                 from backend.storage.qdrant_client import QdrantStorageClient
 
                 qdrant_client = QdrantStorageClient.from_config(get_config())
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
                 logger.warning("Qdrant unavailable during ATT&CK sync: %s", exc)
             return write_attack_intel(
                 ci._default_neo4j_client(),
@@ -369,7 +369,7 @@ def _register_vuln_attack_and_alert_routes(app_router, infra_dep, ingest_limit, 
                 from backend.storage.qdrant_client import QdrantStorageClient
 
                 qdrant_client = QdrantStorageClient.from_config(get_config())
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
                 logger.warning("Qdrant unavailable during alert ingest: %s", exc)
             return write_security_alerts(
                 ci._default_neo4j_client(),
