@@ -1,3 +1,4 @@
+import logging
 import argparse
 import os
 import sys
@@ -67,18 +68,16 @@ def _resolve_tenant_id(tenant_arg: str | None) -> str:
         file_tenant = load_cli_config().get("tenant_id")
         if file_tenant:
             return str(file_tenant)
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     try:
         from backend.config import get_config
 
         cfg = get_config()
         if cfg.admin_tenant_ids:
             return cfg.admin_tenant_ids[0]
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     return "default"
 
 

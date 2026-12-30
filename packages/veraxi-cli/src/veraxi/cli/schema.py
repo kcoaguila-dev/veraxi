@@ -1,3 +1,4 @@
+import logging
 import json
 import urllib.error
 import urllib.request
@@ -17,9 +18,8 @@ def run_schema(
     try:
         from backend.mcp_server.tools.get_schema import get_graph_schema
         schema_data = get_graph_schema()
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     if schema_data is None:
         base_endpoint = endpoint.replace("/sse", "")
         req = urllib.request.Request(f"{base_endpoint}/api/admin/schema")

@@ -70,7 +70,7 @@ jobs:
           python -m spacy download en_core_web_sm || true
 
       - name: Lint with ruff
-        run: ruff check .
+        run: ruff check . ../packages/veraxi-cli/src
 
       - name: Enforce architecture boundaries with import-linter
         run: lint-imports

@@ -1,3 +1,4 @@
+import logging
 import asyncio
 import json
 import os
@@ -371,18 +372,16 @@ def run_agent_stream(
 
         return asyncio.run(_local_runner())
 
-    except (ImportError, RuntimeError, Exception):
+    except (OSError, RuntimeError, ValueError) as _exc:
         # If local runner fails or lacks LLM credentials, fall back to remote HTTP SSE or run_query
-        pass
-
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # 2. Try remote SSE streaming over HTTP
     try:
         import urllib.request
         import urllib.error
 
         base = endpoint.rstrip("/")
-        if base.endswith("/sse"):
-            base = base[:-4]
+        base = base.removesuffix("/sse")
         chat_url = f"{base}/api/chat"
 
         payload = {
@@ -422,7 +421,8 @@ def run_agent_stream(
                     break
                 try:
                     event = json.loads(data_str)
-                except Exception:
+                except (OSError, RuntimeError, ValueError) as _exc:
+                    logging.getLogger(__name__).debug("CLI skip: %s", _exc)
                     continue
                 _render_event(event, state)
 

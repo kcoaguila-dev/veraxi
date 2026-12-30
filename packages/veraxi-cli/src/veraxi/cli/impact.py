@@ -1,3 +1,4 @@
+import logging
 import json
 import os
 import re
@@ -82,9 +83,9 @@ def _local_static_impact_scan(target: str, root_dir: str | None = None) -> list[
                             })
                             seen_files.add(rel_path)
                             break
-            except Exception:
+            except (OSError, RuntimeError, ValueError) as _exc:
+                logging.getLogger(__name__).debug("CLI skip: %s", _exc)
                 continue
-
     return dependents
 
 
@@ -158,18 +159,15 @@ def run_impact(
                     "relation": rels[0] if rels else "DEPENDS_ON",
                     "filepath": None,
                 })
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # 2. Fallback to Local Static AST Scan if Graph has no nodes
     if not dependents:
         dependents = _local_static_impact_scan(target, root_dir=root_dir)
 
     # 3. Categorize and compute risk level
     total = len(dependents)
-    if total == 0:
-        risk_level = "LOW"
-    elif total <= 2:
+    if total == 0 or total <= 2:
         risk_level = "LOW"
     elif total <= 5:
         risk_level = "MEDIUM"

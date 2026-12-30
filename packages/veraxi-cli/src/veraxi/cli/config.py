@@ -7,6 +7,7 @@ manage API keys, default models, retrieval parameters, and endpoints.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sys
 from pathlib import Path
@@ -37,9 +38,8 @@ def load_cli_config() -> dict[str, Any]:
                 data = json.load(f)
                 if isinstance(data, dict):
                     config.update(data)
-        except Exception:
-            pass
-
+        except (OSError, RuntimeError, ValueError) as _exc:
+            logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     return config
 
 
@@ -91,8 +91,8 @@ def unset_config_value(key: str) -> bool:
             del data[key]
             save_cli_config(data)
             return True
-    except Exception:
-        pass
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     return False
 
 
