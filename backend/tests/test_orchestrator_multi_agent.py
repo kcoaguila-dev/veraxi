@@ -71,12 +71,14 @@ async def test_graph_specialist_node():
 
 @pytest.mark.asyncio
 async def test_web_specialist_node():
+    from backend.mcp_server.tools.search_outcome import outcome_from_results
+
     mock_web_results = [
         {"url": "https://example.com/bsm", "content": "BSM formula breakdown."}
     ]
     with patch(
-        "backend.mcp_server.orchestrator_multi_agent.mcp_web_search",
-        return_value=mock_web_results,
+        "backend.mcp_server.orchestrator_multi_agent.mcp_web_search_outcome",
+        return_value=outcome_from_results(mock_web_results, provider="tavily"),
     ):
         state = {
             "query": "BSM formula",
@@ -247,8 +249,10 @@ async def test_full_mcp_agentic_debate_workflow():
             "backend.storage.neo4j_client.Neo4jStorageClient.from_config"
         ) as mock_neo4j,
         patch(
-            "backend.mcp_server.orchestrator_multi_agent.mcp_web_search",
-            return_value=[],
+            "backend.mcp_server.orchestrator_multi_agent.mcp_web_search_outcome",
+            return_value=__import__(
+                "backend.mcp_server.tools.search_outcome", fromlist=["outcome_from_results"]
+            ).outcome_from_results([], provider="tavily"),
         ),
         patch(
             "backend.mcp_server.tools.evaluate_grounding.mcp_evaluate_grounding",

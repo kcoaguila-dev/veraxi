@@ -121,13 +121,37 @@ def mcp_ephemeral_web_rag(
         optimized_q = optimize_search_query(query)
         search_q = inject_temporal_context(optimized_q if optimized_q else query)
         provider = get_search_provider(web_settings)
-        raw_results = provider.search(
+        outcome = provider.search_outcome(
             search_q, language="en", max_results=max_results, web_settings=web_settings
         )
 
+        if outcome.status in {"missing_key", "degraded", "failed"}:
+            detail = f"Web search {outcome.status} ({outcome.error_code or outcome.provider})."
+            logger.warning(
+                "Ephemeral web RAG search %s (%s): %s",
+                outcome.status,
+                outcome.provider,
+                detail,
+            )
+            return {
+                "error": detail,
+                "status": outcome.status,
+                "provider": outcome.provider,
+                "error_code": outcome.error_code,
+                "query": query,
+                "results": [],
+            }
+
+        raw_results = outcome.results
         if not raw_results:
             logger.warning(f"No results found for query: {query}")
-            return {"error": "No search results found.", "query": query, "results": []}
+            return {
+                "error": "No search results found.",
+                "status": outcome.status,
+                "provider": outcome.provider,
+                "query": query,
+                "results": [],
+            }
 
         urls = [res.get("url") for res in raw_results if res.get("url")]
 
