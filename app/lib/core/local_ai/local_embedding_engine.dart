@@ -7,7 +7,9 @@ import 'dart:math' as math;
 /// offline without requiring a discontinued native TFLite runtime.
 class LocalEmbeddingEngine {
   static const int dimensions = 384;
-  static final RegExp _tokenPattern = RegExp(r'[a-z0-9]+');
+  static final RegExp _tokenPattern = RegExp(r'[\p{L}\p{N}]+', unicode: true);
+  static final RegExp _cjkPattern =
+      RegExp(r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]');
 
   bool _isLoaded = true;
 
@@ -25,7 +27,14 @@ class LocalEmbeddingEngine {
 
     for (final token in tokens) {
       _accumulate(vec, 'w:$token', 2.0);
-      if (token.length >= 3) {
+      if (_cjkPattern.hasMatch(token)) {
+        for (var i = 0; i < token.length; i++) {
+          _accumulate(vec, 'c:${token[i]}', 1.5);
+          if (i + 1 < token.length) {
+            _accumulate(vec, 'b:${token.substring(i, i + 2)}', 1.5);
+          }
+        }
+      } else if (token.length >= 3) {
         for (var i = 0; i <= token.length - 3; i++) {
           _accumulate(vec, 'g:${token.substring(i, i + 3)}', 1.0);
         }
