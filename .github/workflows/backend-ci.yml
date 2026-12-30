@@ -120,7 +120,7 @@ jobs:
       - name: Verify uv.lock matches pyproject.toml
         run: |
           pip install --quiet uv
-          cd backend && uv lock --check
+          uv lock --check
 
       - name: Container Security Scan with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
