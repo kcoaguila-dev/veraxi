@@ -46,7 +46,7 @@ def _sync_vectors_to_neo4j(
             qdrant_client.delete_points(
                 collection_name=collection_name, point_ids=point_ids
             )
-        except Exception as rb_exc:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as rb_exc:
             sentry_sdk.capture_exception(rb_exc)
             logger.error(f"Compensating rollback failed: {rb_exc}")
         raise

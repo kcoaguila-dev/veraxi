@@ -110,7 +110,7 @@ def search_vectors(
             hits.extend(code_hits)
             hits.sort(key=lambda h: h.score, reverse=True)
             hits = hits[:limit]
-        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
             sentry_sdk.capture_exception(exc)
             logger.debug("Optional code collection search skipped: %s", exc)
 

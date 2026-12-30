@@ -171,7 +171,7 @@ def _default_supabase():
         from backend.storage.runtime_clients import get_supabase_client
 
         return get_supabase_client()
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         sentry_sdk.capture_exception(e)
         return None
 
@@ -202,7 +202,7 @@ async def get_github_tools(tenant_id: str | None, tool_settings: dict | None = N
         row = await asyncio.to_thread(
             store.get_integration_by_provider, sb, tenant_id, "github"
         )
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         sentry_sdk.capture_exception(e)
         logger.error("Failed to check GitHub integration for tenant %s: %s", tenant_id, e)
         return []
@@ -256,7 +256,7 @@ async def _resolve_github_app_token(
         return await gh_client.get_installation_token(
             get_config(), None, int(row["installation_id"])
         )
-    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+    except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
         # Log only the exception type: the exception string comes from the
         # GitHub App token path and may embed credential-related detail.
         logger.debug(
@@ -297,7 +297,7 @@ async def execute_github_tool(
     except httpx.HTTPStatusError as e:
         sentry_sdk.capture_exception(e)
         return f"GitHub API error ({e.response.status_code}) for {tool_name}."
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         sentry_sdk.capture_exception(e)
         logger.error("GitHub tool %s failed: %s", tool_name, e)
         return f"GitHub tool {tool_name} failed: {e}"

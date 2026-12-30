@@ -310,10 +310,10 @@ def test_execute_single_tool(mock_config):
         assert v_hits[0].payload["stdout"] == "42"
 
         # Test error
-        mock_post.side_effect = Exception("error")
+        mock_post.side_effect = OSError("error")
         with patch(
             "backend.mcp_server.tools.run_code.execute_python_code",
-            side_effect=Exception("sandbox error"),
+            side_effect=RuntimeError("sandbox error"),
         ):
             v_hits, g_hits = _execute_single_tool(
                 "run_python_code", {"code": "print(42)"}, "test_tenant"

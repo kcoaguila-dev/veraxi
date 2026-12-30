@@ -63,7 +63,7 @@ async def _collect_connector_tools(
 
             mod = importlib.import_module(loader_path)
             tools.extend(await getattr(mod, fn_name)(tenant_id, tool_settings))
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
             logger.error(f"Failed to fetch {label} tools: {e}")
     return tools
 

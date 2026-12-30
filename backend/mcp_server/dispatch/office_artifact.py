@@ -119,7 +119,7 @@ def _build_office_artifact(tool_input: dict) -> dict:
             }
     except ValueError as e:
         return {"error": f"Invalid document spec: {e}"}
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"create_office_artifact failed to build {fmt}: {e}")
         return {"error": f"Could not build the document: {e}"}

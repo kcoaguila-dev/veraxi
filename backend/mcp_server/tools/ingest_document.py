@@ -122,7 +122,7 @@ def mcp_ingest_document(
             "error": f"HTTP Error during ingestion: {e!s}",
             "details": response_text,
         }
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         return {"error": f"Unexpected error: {e!s}"}
 
 
@@ -151,5 +151,5 @@ def mcp_get_ingest_status(tenant_id: str, job_id: str) -> dict[str, Any]:
             return response.json()
     except httpx.HTTPError as e:
         return {"error": f"HTTP Error checking status: {e!s}"}
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         return {"error": f"Unexpected error: {e!s}"}

@@ -146,7 +146,7 @@ def test_searxng_no_fallback_on_failure():
             "backend.security.ssrf.validate_external_url",
             side_effect=lambda u, **kw: u,
         ),
-            patch("urllib.request.urlopen", side_effect=Exception("SearXNG down")),
+            patch("urllib.request.urlopen", side_effect=OSError("SearXNG down")),
             patch.object(DuckDuckGoProvider, "search") as mock_ddg,
         ):
             res = provider.search("test", "en", 1, mock_settings)

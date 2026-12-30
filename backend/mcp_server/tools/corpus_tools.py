@@ -69,7 +69,7 @@ def corpus_briefing(
         if include_markdown:
             briefing["markdown"] = render_briefing_markdown(briefing)
         return briefing
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         sentry_sdk.capture_exception(e)
         logger.error("corpus_briefing failed: %s", e)
         return {
