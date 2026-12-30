@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:veraxi_app/core/services/file_picker_service.dart';
+import 'package:veraxi_app/features/knowledge_hub/view_models/knowledge_hub_view_model.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
 
@@ -146,18 +146,17 @@ class _AgentSkillsViewState extends ConsumerState<AgentSkillsView> {
   }
 
   Future<void> _handleUploadSkill() async {
-    final result = await ref.read(filePickerServiceProvider).pickFiles(
-      allowedExtensions: const ['md', 'txt'],
-      withData: false,
-    );
-    if (result.isNotEmpty) {
-      // In a real implementation we would read the file
+    final picked =
+        await ref.read(knowledgeHubViewModelProvider.notifier).pickSkillFile();
+    if (picked != null) {
       setState(() {
         _skills.add({
           'id': DateTime.now().millisecondsSinceEpoch.toString(),
-          'name': result.first.name.replaceAll(RegExp(r'\.(md|txt)$'), ''),
+          'name': picked.name.replaceAll(RegExp(r'\.(md|txt)$'), ''),
           'description': 'Uploaded via file',
-          'instructions': 'Imported instructions...', // Placeholder
+          'instructions': picked.text.trim().isNotEmpty
+              ? picked.text.trim()
+              : 'Uploaded from ${picked.name}',
           'enabled': true,
         });
       });

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import '../../../core/providers/indexed_sources_provider.dart';
 import '../data/knowledge_hub_repository.dart';
@@ -364,5 +365,42 @@ class KnowledgeHubViewModel extends StateNotifier<KnowledgeHubState> {
       state = state.copyWith(isIngesting: false, error: e.toString());
       rethrow;
     }
+  }
+
+  /// Pick a Markdown or text skill file via [FilePickerService] so views
+  /// perform no direct file I/O.
+  Future<PickedTextFile?> pickSkillFile({
+    FilePickerService filePicker = const PlatformFilePickerService(),
+  }) {
+    return filePicker.pickTextFile(
+      allowedExtensions: const ['md', 'txt'],
+    );
+  }
+
+  /// Pick a document for Knowledge Hub ingestion via [FilePickerService].
+  Future<PickedFile?> pickDocumentForIngestion({
+    FilePickerService filePicker = const PlatformFilePickerService(),
+  }) async {
+    final picked = await filePicker.pickFiles(
+      allowedExtensions: const [
+        'pdf',
+        'txt',
+        'md',
+        'csv',
+        'html',
+        'doc',
+        'docx',
+        'ppt',
+        'pptx',
+        'xls',
+        'xlsx',
+        'png',
+        'jpg',
+        'jpeg',
+        'tiff',
+        'bmp',
+      ],
+    );
+    return picked.isEmpty ? null : picked.first;
   }
 }

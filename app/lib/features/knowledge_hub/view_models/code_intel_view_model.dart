@@ -574,6 +574,14 @@ class CodeIntelViewModel extends StateNotifier<CodeIntelState> {
     setSbomFromText(picked.text, fileName: picked.name);
   }
 
+  /// Pick a security-feed artifact (SARIF/Recon/ATT&CK/SOC) via [FilePickerService].
+  Future<String?> pickSecurityFeedText(List<String> extensions) async {
+    final picked = await _filePicker.pickTextFile(
+      allowedExtensions: extensions,
+    );
+    return picked?.text;
+  }
+
   /// Store an uploaded SBOM parsed from [text] (CycloneDX or SPDX JSON).
   /// Invalid JSON is reported through [CodeIntelState.vulnError] and
   /// leaves any previous SBOM untouched.

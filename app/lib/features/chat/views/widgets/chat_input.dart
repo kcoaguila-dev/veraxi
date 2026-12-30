@@ -4,7 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
-import 'package:veraxi_app/core/services/file_picker_service.dart';
+import 'package:veraxi_app/core/models/picked_file.dart';
+import 'package:veraxi_app/features/chat/view_models/chat_view_model.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:super_clipboard/super_clipboard.dart';
@@ -604,27 +605,7 @@ class _ChatInputState extends State<ChatInput> {
       return;
     }
     try {
-      final result = await const PlatformFilePickerService().pickFiles(
-        allowMultiple: true,
-        allowedExtensions: const [
-          'pdf',
-          'txt',
-          'md',
-          'csv',
-          'html',
-          'doc',
-          'docx',
-          'ppt',
-          'pptx',
-          'xls',
-          'xlsx',
-          'png',
-          'jpg',
-          'jpeg',
-          'webp',
-          'gif',
-        ],
-      );
+      final result = await ChatViewModel.pickChatAttachments();
 
       if (result.isNotEmpty) {
         _addAttachments(result);
