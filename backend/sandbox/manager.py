@@ -101,7 +101,7 @@ class SandboxManager:
             return False
         try:
             _settings, secrets, _row = self.load_tenant_config(tenant_id)
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as e:
             sentry_sdk.capture_exception(e)
             return False
         stored = secrets.get("runner_token")
@@ -151,7 +151,7 @@ class SandboxManager:
                 "git_branch": info.git_branch,
                 "last_active_at": info.last_active_at.isoformat(),
             })
-        except Exception as e:  # Persistence must not kill a live session.
+        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as e:  # Persistence must not kill a live session.
             sentry_sdk.capture_exception(e)
             logger.warning("Failed to persist sandbox session %s: %s", info.session_id, e)
 
@@ -165,7 +165,7 @@ class SandboxManager:
                 "status": info.status,
                 "last_active_at": info.last_active_at.isoformat(),
             })
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as e:
             sentry_sdk.capture_exception(e)
             logger.warning("Failed to update sandbox session %s: %s", info.session_id, e)
 
@@ -239,7 +239,7 @@ class SandboxManager:
         }
         try:
             await provider.stop_session(session_id)
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.warning("Provider stop failed for %s: %s", session_id, e)
         info.status = "stopped"
@@ -256,7 +256,7 @@ class SandboxManager:
             try:
                 settings, _secrets, _row = self.load_tenant_config(info.tenant_id)
                 idle = int(settings.get("idle_timeout_sec") or 900)
-            except Exception as e:
+            except (OSError, RuntimeError, ValueError, KeyError, TypeError) as e:
                 sentry_sdk.capture_exception(e)
                 idle = 900
             last = info.last_active_at
@@ -297,7 +297,7 @@ def get_default_manager() -> SandboxManager:
             from backend.storage.runtime_clients import get_supabase_client
 
             supabase = get_supabase_client()
-        except Exception as e:
+        except (ImportError, OSError, RuntimeError, ValueError) as e:
             sentry_sdk.capture_exception(e)
             logger.debug("Default sandbox manager without Supabase: %s", e)
         _default_manager = SandboxManager(supabase=supabase)
@@ -306,7 +306,7 @@ def get_default_manager() -> SandboxManager:
             from backend.storage.runtime_clients import get_supabase_client
 
             _default_manager.set_supabase(get_supabase_client())
-        except Exception as e:
+        except (ImportError, OSError, RuntimeError, ValueError) as e:
             logger.debug("Sandbox manager Supabase refresh skipped: %s", e)
     return _default_manager
 

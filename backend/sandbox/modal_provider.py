@@ -86,7 +86,7 @@ class ModalProvider(SandboxProvider):
                 return image_cls.debian_slim()
             if hasattr(image_cls, "from_registry"):
                 return image_cls.from_registry(resolve_image(preset, "docker"))
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, AttributeError) as e:
             sentry_sdk.capture_exception(e)
             logger.warning("Modal image build fell back to preset ref: %s", e)
         return resolve_image(preset, "modal")
@@ -104,7 +104,7 @@ class ModalProvider(SandboxProvider):
         if app_cls is not None and hasattr(app_cls, "lookup"):
             try:
                 app = await _maybe_await(app_cls.lookup("veraxi-sandbox", create_if_missing=True))
-            except Exception as e:
+            except (OSError, RuntimeError, ValueError, AttributeError, TimeoutError) as e:
                 sentry_sdk.capture_exception(e)
                 logger.warning("Modal app lookup failed, continuing without app: %s", e)
         timeout = int(self.settings.get("max_session_sec") or 3600)
@@ -149,7 +149,7 @@ class ModalProvider(SandboxProvider):
         full_cmd = f"cd {shlex.quote(cwd)} && {cmd}" if cwd else cmd
         try:
             proc = await _maybe_await(sandbox.exec("bash", "-lc", full_cmd))
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             yield ExecEvent(kind="stderr", data=str(e))
             yield ExecEvent(kind="exit", data="", exit_code=1)
@@ -167,7 +167,7 @@ class ModalProvider(SandboxProvider):
             rc = getattr(proc, "returncode", None)
             if rc is not None:
                 exit_code = int(rc)
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.warning("Modal exec wait failed: %s", e)
         info = self._infos.get(session_id)

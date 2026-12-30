@@ -40,7 +40,7 @@ async def _load_and_consume_byod_override(
         delete_fn = getattr(redis, "delete", None)
         if callable(delete_fn):
             await delete_fn(byod_ref)
-    except Exception as exc:
+    except (OSError, RuntimeError, ValueError, TimeoutError) as exc:
         logger.debug("Failed deleting consumed BYOD ref %s: %s", byod_ref, exc)
     if not raw:
         return None
@@ -80,7 +80,7 @@ async def process_ingestion_task(
     if byod_ref is not None:
         try:
             byod_payload = await _load_and_consume_byod_override(redis, byod_ref)
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError, KeyError, TimeoutError) as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("Failed decrypting BYOD config for tenant %s", tenant_id)
             byod_payload = None
@@ -270,7 +270,7 @@ async def sync_github_app_push_task(
                     head_sha=head_sha,
                     branch=branch,
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — ARQ per-tenant job boundary (reports to Sentry)
                 sentry_sdk.capture_exception(exc)
                 results[tenant_id] = {"status": "error", "message": str(exc)}
         return {"status": "ok", "repo": repo_full_name, "results": results}
@@ -278,7 +278,7 @@ async def sync_github_app_push_task(
         if redis is not None:
             try:
                 await redis.delete(lock_key)
-            except Exception as exc:
+            except (OSError, RuntimeError, TimeoutError) as exc:
                 sentry_sdk.capture_exception(exc)
 
 
@@ -295,7 +295,7 @@ async def purge_github_app_repos_task(ctx, targets: list[list[str]]):
         try:
             await purge_github_app_repo(tenant_id, repo_full_name)
             purged += 1
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — ARQ per-repo purge boundary (reports to Sentry)
             sentry_sdk.capture_exception(exc)
             errors.append(f"{tenant_id}/{repo_full_name}: {exc}")
     return {"status": "ok" if not errors else "partial", "purged": purged, "errors": errors}
@@ -311,7 +311,7 @@ def _sync_public_vuln_intel() -> dict:
     qdrant = None
     try:
         qdrant = QdrantStorageClient.from_config(cfg)
-    except Exception as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         logger.warning("Qdrant unavailable for public vuln sync: %s", exc)
     try:
         return fetch_and_write_vuln_intel(
@@ -328,7 +328,7 @@ async def sync_public_vuln_intel_task(ctx):
         result = await loop.run_in_executor(None, _sync_public_vuln_intel)
         logger.info("Public vuln intel sync completed: %s", result)
         return {"status": "ok", **result}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — ARQ cron job top-level boundary (reports to Sentry)
         sentry_sdk.capture_exception(exc)
         logger.error("Public vuln intel sync failed: %s", exc)
         return {"status": "error", "message": str(exc)}
@@ -348,7 +348,7 @@ def _sync_public_attack_intel() -> dict:
     qdrant = None
     try:
         qdrant = QdrantStorageClient.from_config(cfg)
-    except Exception as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         logger.warning("Qdrant unavailable for public ATT&CK sync: %s", exc)
     try:
         bundle = fetch_attack_stix()
@@ -367,7 +367,7 @@ async def sync_public_attack_intel_task(ctx):
         result = await loop.run_in_executor(None, _sync_public_attack_intel)
         logger.info("Public ATT&CK intel sync completed: %s", result)
         return {"status": "ok", **result}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — ARQ cron job top-level boundary (reports to Sentry)
         sentry_sdk.capture_exception(exc)
         logger.error("Public ATT&CK intel sync failed: %s", exc)
         return {"status": "error", "message": str(exc)}
