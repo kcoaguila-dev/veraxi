@@ -80,7 +80,7 @@ class _StreamableHttpApp:
             if inspect.iscoroutine(res):
                 return await res
             return res
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             logger.debug(f"Tenant resolution error on /mcp: {e}")
             return None
 
@@ -207,7 +207,7 @@ def register_mcp_transport_routes(
                         dummy_req = Request(scope)
                         res = get_tenant_id(dummy_req, creds)
                         tenant_id = await res if inspect.isawaitable(res) else res
-                except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+                except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
                     logger.debug(f"Tenant resolution failed for /messages: {e}")
 
                 if not tenant_id:

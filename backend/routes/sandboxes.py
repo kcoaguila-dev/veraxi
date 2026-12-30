@@ -482,7 +482,7 @@ def _register_sandbox_ws_route(app_router, _get_supabase, _manager):
                 await provider.handle_message(tenant_id, raw)
         except WebSocketDisconnect:
             logger.info("veraxi-runner disconnected for tenant %s", tenant_id)
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.warning("Runner websocket error for tenant %s: %s", tenant_id, e)
         finally:

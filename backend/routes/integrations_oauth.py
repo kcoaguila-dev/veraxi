@@ -218,7 +218,7 @@ async def _handle_oauth_callback(
     except ValueError as e:
         logger.warning("OAuth callback rejected for %s: %s", provider, e)
         return _oauth_callback_html(app_base, provider, "error", "oauth_failed")
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, KeyError, TypeError, TimeoutError) as e:
         sentry_sdk.capture_exception(e)
         return _oauth_callback_html(app_base, provider, "error", "oauth_failed")
     return _oauth_callback_html(app_base, provider, "connected")
@@ -292,7 +292,7 @@ def register_oauth_routes(app_router, get_tenant_id, _get_supabase, config=None)
                         payload.include_issues,
                     )
                     return {"status": "queued", "repos": payload.repos}
-                except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+                except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
                     sentry_sdk.capture_exception(e)
                     logger.warning(
                         "ARQ enqueue failed, falling back to inline sync: %s", e

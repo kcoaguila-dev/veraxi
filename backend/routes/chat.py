@@ -16,6 +16,7 @@ from backend.mcp_server.llm_loop import (
 from backend.mcp_server.orchestrator import _get_workflow
 from backend.security.moderation import moderate_text
 from fastapi import APIRouter, Depends, HTTPException, Request
+from openai import OpenAIError
 from fastapi.responses import Response, StreamingResponse
 
 logger = logging.getLogger(__name__)
@@ -83,7 +84,7 @@ async def _generate_and_save_title(
             redis, tenant_id, "thread_renamed", {"thread_id": thread_id, "title": title}
         )
         return title
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OpenAIError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"Error generating title for thread {thread_id}: {e}")
         return None
@@ -188,7 +189,7 @@ async def _stream_events(
                 title = await asyncio.wait_for(title_task, timeout=10.0)
                 if title:
                     yield f"data: {json.dumps({'event': 'metadata', 'data': {'thread_title': title}})}\n\n"
-            except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+            except (OpenAIError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
                 logger.error(f"Error waiting for title task: {e}")
         _complete_activity(activity)
         files_changed = await _collect_turn_files_changed(
@@ -255,7 +256,7 @@ async def _notify_thread_message_mutation(
             event_type,
             {"thread_id": thread_id},
         )
-    except Exception as sync_err:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as sync_err:
         logger.debug(f"Thread message mutation sync notify failed: {sync_err}")
 
 
@@ -268,7 +269,7 @@ async def notify_sync_event(
     try:
         new_ver = await redis_client.incr(f"tenant:{tenant_id}:threads_version")
         version_str = str(new_ver)
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (AttributeError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
         logger.debug(f"Failed to increment threads_version: {e}")
 
     payload = {
@@ -280,7 +281,7 @@ async def notify_sync_event(
         await redis_client.publish(
             f"tenant:{tenant_id}:sync_events", json.dumps(payload)
         )
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (AttributeError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
         logger.error(f"Failed to publish sync event: {e}")
 
 
@@ -308,7 +309,7 @@ async def _delete_postgres_checkpoints(thread_ids: list[str]) -> None:
                 "DELETE FROM checkpoint_blobs WHERE thread_id = ANY(%s)", (thread_ids,)
             )
             await conn.commit()
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
         logger.debug(
             f"Failed to delete Postgres checkpoints for threads {thread_ids}: {e}"
         )
@@ -566,18 +567,18 @@ def _register_chat_sync_route(app_router, get_tenant_id, config):
                         last_ping = time.monotonic()
             except asyncio.CancelledError:
                 pass
-            except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
                 logger.error(f"SSE error: {e}")
             finally:
                 try:
                     await pubsub.unsubscribe(f"tenant:{tenant_id}:sync_events")
-                except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+                except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as exc:
                     logger.debug("SSE pubsub unsubscribe failed: %s", exc)
                 aclose = getattr(pubsub, "aclose", None)
                 if callable(aclose):
                     try:
                         await aclose()
-                    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+                    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as exc:
                         logger.debug("SSE pubsub aclose failed: %s", exc)
 
         return StreamingResponse(
