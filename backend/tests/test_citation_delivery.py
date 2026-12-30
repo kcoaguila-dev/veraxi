@@ -2,15 +2,15 @@
 
 import os
 import urllib.parse
-import pytest
-from fastapi.testclient import TestClient
 
+import pytest
 from backend.api_gateway import app
 from backend.config import get_config
 from backend.mcp_server.handlers.tool_registry import (
     _format_mcp_proof_card,
     _resolve_pdf_path,
 )
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

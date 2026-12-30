@@ -1,7 +1,6 @@
 """Tests for the user-memory store (migration 007 / Phase 5)."""
 
 import pytest
-
 from backend.services import memory_store as store
 from test_sandbox_manager import FakeSupabase
 

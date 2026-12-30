@@ -1,7 +1,6 @@
 """Tool schema registration and active-repository scoping for LangGraph agents."""
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from typing import Any
@@ -9,6 +8,7 @@ from typing import Any
 from backend.config import get_config
 from backend.mcp_server.dispatch.lsp_tools import _lsp_tool_definitions
 from backend.mcp_server.dispatch.sandbox_tools import _sandbox_tool_definitions
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

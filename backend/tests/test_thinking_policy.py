@@ -2,8 +2,6 @@ from unittest.mock import AsyncMock, patch
 
 import litellm
 import pytest
-from langchain_core.messages import HumanMessage
-
 from backend.mcp_server.orchestrator import _create_chat_llm
 from backend.thinking_policy import (
     LocalRuntimeProbe,
@@ -13,6 +11,7 @@ from backend.thinking_policy import (
     clamp_thinking_level,
     resolve_thinking_capability,
 )
+from langchain_core.messages import HumanMessage
 
 
 @pytest.mark.parametrize(

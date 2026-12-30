@@ -1,6 +1,6 @@
-import logging
 import asyncio
 import json
+import logging
 import os
 import sys
 
@@ -377,8 +377,8 @@ def run_agent_stream(
         logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # 2. Try remote SSE streaming over HTTP
     try:
-        import urllib.request
         import urllib.error
+        import urllib.request
 
         base = endpoint.rstrip("/")
         base = base.removesuffix("/sse")

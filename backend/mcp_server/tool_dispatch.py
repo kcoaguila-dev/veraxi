@@ -16,8 +16,8 @@ from backend.mcp_server.dispatch.office_artifact import (  # noqa: F401
     _build_office_artifact,
 )
 from backend.mcp_server.dispatch.tool_catalog import (  # noqa: F401
-    PLAN_MUTATING_TOOL_NAMES,
     _MCP_TOOL_CACHE,
+    PLAN_MUTATING_TOOL_NAMES,
     _has_active_repo_context,
     _resolve_active_repo,
     _tool_name_of,
@@ -94,7 +94,6 @@ from backend.mcp_server.dispatch.sandbox_tools import (  # noqa: F401
     _sandbox_tool_definitions,
     set_sandbox_manager,
 )
-
 
 
 async def _dispatch_single_tool(

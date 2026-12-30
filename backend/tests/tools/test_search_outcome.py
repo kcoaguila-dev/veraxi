@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from email.message import Message
 import io
 import urllib.error
+from email.message import Message
 
 from backend.mcp_server.tools.search_outcome import (
     classify_search_exception,

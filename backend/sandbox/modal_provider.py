@@ -10,12 +10,9 @@ the SDK client; they are never placed in the sandbox environment.
 
 import inspect
 import logging
-
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import shlex
 
 import sentry_sdk
-
 from backend.sandbox.base import (
     ExecEvent,
     SandboxError,
@@ -23,6 +20,7 @@ from backend.sandbox.base import (
     SandboxSessionInfo,
     resolve_image,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

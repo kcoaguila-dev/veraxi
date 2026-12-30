@@ -9,10 +9,9 @@ so no live Redis is needed.
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi.testclient import TestClient
-
 from backend.api_gateway import app, get_tenant_id, verify_infrastructure_access
 from backend.routes.artifacts import PUBLIC_PAGE_CSP
+from fastapi.testclient import TestClient
 
 OWNER_TENANT = "owner-tenant"
 OTHER_TENANT = "other-tenant"

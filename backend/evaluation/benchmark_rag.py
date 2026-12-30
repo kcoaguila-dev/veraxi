@@ -15,7 +15,6 @@ checkpointed stages:
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import argparse
 import asyncio
@@ -34,9 +33,6 @@ from pathlib import Path
 from typing import Any
 
 import sentry_sdk
-from dotenv import load_dotenv
-from openai import AsyncOpenAI
-
 from backend.config import get_config
 from backend.evaluation.deepeval_model import (
     OpenAIDeepEvalModel,
@@ -51,6 +47,9 @@ from backend.retrieval.merge_rank import (
     merge_rank,
 )
 from backend.retrieval.provenance import format_graph_path
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from dotenv import load_dotenv
+from openai import AsyncOpenAI
 
 load_dotenv("backend/.env")
 

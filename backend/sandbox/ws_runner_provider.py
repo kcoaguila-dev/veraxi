@@ -14,8 +14,12 @@ import logging
 import uuid
 
 import sentry_sdk
-
-from backend.sandbox.base import ExecEvent, SandboxError, SandboxProvider, SandboxSessionInfo
+from backend.sandbox.base import (
+    ExecEvent,
+    SandboxError,
+    SandboxProvider,
+    SandboxSessionInfo,
+)
 
 logger = logging.getLogger(__name__)
 

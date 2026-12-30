@@ -6,7 +6,6 @@ provides shared auth dependencies.
 """
 
 import asyncio
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import hmac
 import logging
 import os
@@ -17,16 +16,6 @@ import jwt
 import sentry_sdk
 from arq import create_pool
 from arq.connections import RedisSettings
-from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jwt import PyJWKClient
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
-from supabase import Client
-from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
-
 from backend import context as byod_context
 from backend.config import get_config
 from backend.mcp_server.llm_loop import (
@@ -37,8 +26,18 @@ from backend.mcp_server.llm_loop import (
 from backend.models_config import DEFAULT_PROVIDER_MODELS
 from backend.security.api_keys import resolve_api_key
 from backend.security.moderation import moderate_text
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jwt import PyJWKClient
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
+from supabase import Client
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 # ---------------------------------------------------------------------------
 # Logging & Sentry
@@ -167,7 +166,6 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 
 
-from fastapi.responses import JSONResponse
 from backend.security.byod_verify import (
     ByodVerificationError,
     verify_byod_endpoints,
@@ -177,6 +175,7 @@ from backend.security.ssrf import (
     validate_byod_neo4j_uri,
     validate_byod_qdrant_url,
 )
+from fastapi.responses import JSONResponse
 
 
 class ByodContextMiddleware:

@@ -6,15 +6,14 @@ import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
 from backend.ingestion.lint_findings import parse_lint_sarif
 from backend.routes.code_intel import register_code_intel_routes
 from backend.services.pr_review import (
     ReviewRequest,
     run_structured_review,
 )
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 
 def _sample_ruff_sarif() -> dict:

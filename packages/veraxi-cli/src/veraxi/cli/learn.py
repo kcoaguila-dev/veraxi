@@ -1,12 +1,12 @@
-import logging
 import json
+import logging
 import re
 import subprocess
 import sys
+
 from veraxi.cli.memory import run_remember
 from veraxi.cli.rules import run_rules_sync
 from veraxi.cli.utils import resolve_project_scope
-
 
 SKIP_PREFIXES = (
     "chore", "docs", "doc", "ci", "style", "test", "tests",

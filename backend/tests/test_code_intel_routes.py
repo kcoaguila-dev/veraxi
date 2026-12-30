@@ -10,10 +10,9 @@ import os
 from typing import ClassVar
 
 import pytest
+from backend.routes import code_intel as routes
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from backend.routes import code_intel as routes
 
 
 @pytest.fixture()

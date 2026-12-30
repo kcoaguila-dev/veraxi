@@ -14,11 +14,11 @@ expired tokens refresh transparently.
 """
 
 import base64
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 
 import httpx
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

@@ -5,8 +5,6 @@ import json
 import re
 
 from backend.routes.artifacts import (
-    PUBLIC_AI_STUB_SCRIPT,
-    PUBLIC_STORAGE_SHIM_SCRIPT,
     _BRACES_PATTERN,
     _DEFAULT_DECL_PATTERN,
     _DEFAULT_NAME_PATTERN,
@@ -15,6 +13,8 @@ from backend.routes.artifacts import (
     _IMPORT_MAPPED_PACKAGES,
     _IMPORT_STATEMENT_PATTERN,
     _MANUAL_HOOKS_PATTERN,
+    PUBLIC_AI_STUB_SCRIPT,
+    PUBLIC_STORAGE_SHIM_SCRIPT,
     _inject_public_shim,
     _normalize_kind,
 )

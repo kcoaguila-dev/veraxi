@@ -3,7 +3,6 @@ from typing import Any
 from backend.config import get_config
 from backend.storage.neo4j_client import Neo4jStorageClient
 
-
 RESERVED_ENTITY_PROPS = {
     "id",
     "tenant_id",

@@ -7,7 +7,6 @@ MockTransport), no database (writer tests use a recording client).
 
 import httpx
 import pytest
-
 from backend.ingestion.dependencies import (
     extract_dependencies_from_repo,
     parse_package_json_text,
@@ -638,7 +637,10 @@ def test_osv_kev_enrichment_matches_cve_alias_of_ghsa():
 
 
 def test_osv_writer_keys_packages_by_ecosystem_and_name():
-    from backend.ingestion.vuln_intel import fetch_osv_for_packages, write_vuln_records_batch
+    from backend.ingestion.vuln_intel import (
+        fetch_osv_for_packages,
+        write_vuln_records_batch,
+    )
 
     packages = [
         {"name": "requests", "version": "2.31.0", "ecosystem": "pypi"},
@@ -752,6 +754,7 @@ def test_index_vuln_vectors_links_qdrant_point_ids(monkeypatch):
 
 def test_parse_cyclonedx_and_spdx_sbom(tmp_path):
     import json
+
     from backend.ingestion.dependencies import (
         extract_dependencies_from_repo,
         parse_sbom_json_text,
@@ -960,6 +963,7 @@ def test_parse_and_write_mitre_attack_stix(monkeypatch):
 
 def test_parse_and_write_nuclei_recon_findings(monkeypatch):
     import json
+
     from backend.ingestion.recon import parse_nuclei_output, write_recon_findings
 
     monkeypatch.setattr("backend.ingestion.chunk_embed.embed_text", lambda text: [0.1, 0.2])
@@ -1054,6 +1058,7 @@ def test_parse_and_write_soc_alerts_and_security_benchmark(monkeypatch):
 
 def test_worker_scheduled_sync_gating_and_public_cron(monkeypatch):
     import asyncio
+
     from backend import worker
 
     assert worker.should_run_scheduled_tenant_sync("free", 0) is False

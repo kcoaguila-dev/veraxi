@@ -1,5 +1,4 @@
 import asyncio
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import hmac
 import os
 import signal
@@ -7,6 +6,7 @@ import sys
 import tempfile
 from collections.abc import Callable
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 

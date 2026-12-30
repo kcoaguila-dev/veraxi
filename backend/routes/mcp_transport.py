@@ -2,14 +2,13 @@
 
 import logging
 
+from backend.mcp_server.context import tenant_context
+from backend.mcp_server.server import mcp_server
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from fastapi import Depends, Request
 from mcp.server.sse import SseServerTransport
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from starlette.responses import Response
-
-from backend.mcp_server.context import tenant_context
-from backend.mcp_server.server import mcp_server
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

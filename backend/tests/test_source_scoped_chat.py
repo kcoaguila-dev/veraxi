@@ -6,8 +6,6 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from langchain_core.messages import AIMessage, HumanMessage
-
 from backend.mcp_server.orchestrator import (
     _can_bind_tools_this_step,
     evaluate_context,
@@ -20,6 +18,7 @@ from backend.services.repo_context import (
     build_selected_sources_prompt,
 )
 from backend.storage.scope import has_selected_doc_sources, scope_filter_values
+from langchain_core.messages import AIMessage, HumanMessage
 
 
 def test_scope_filter_values_extracts_doc_ids():

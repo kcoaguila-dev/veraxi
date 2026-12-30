@@ -1,7 +1,6 @@
 """GitHub App routes: IDOR-proof installation OAuth, repo picker, indexing, and webhooks."""
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import asyncio
 import hashlib
@@ -11,10 +10,6 @@ import logging
 from typing import Any
 
 import sentry_sdk
-from fastapi import Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, Field
-
 from backend.routes.integrations_oauth import _oauth_callback_html
 from backend.services import github_app_client as gh_client
 from backend.services import github_app_store as gh_store
@@ -22,6 +17,10 @@ from backend.services.github_app_ingest import (
     index_github_app_repo,
     purge_github_app_repo,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from fastapi import Depends, HTTPException, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 

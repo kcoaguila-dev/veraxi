@@ -7,7 +7,6 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import httpx
-
 from backend.services.model_catalog import (
     CatalogModel,
     ModelCatalogService,

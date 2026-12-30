@@ -7,7 +7,6 @@ and deletes the temporary directory immediately in ``finally:``.
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import asyncio
 import json
@@ -21,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 _orjson: Any = None
 try:
@@ -53,12 +53,12 @@ from backend.ingestion.code_graph import (
     write_index_meta,
     write_repo_code_graph_with_key,
 )
-from backend.ingestion.merkle import compute_repo_merkle, diff_merkle_hashes
 from backend.ingestion.dependencies import (
     extract_dependencies_from_file,
     extract_dependencies_from_repo,
     is_dependency_manifest_path,
 )
+from backend.ingestion.merkle import compute_repo_merkle, diff_merkle_hashes
 from backend.services import github_app_client as gh_client
 from backend.services import github_app_store as gh_store
 

@@ -30,7 +30,6 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import sentry_sdk
-
 from backend.services import integration_store as store
 
 logger = logging.getLogger(__name__)

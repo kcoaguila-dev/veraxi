@@ -18,7 +18,6 @@ import logging
 from datetime import UTC, datetime
 
 import sentry_sdk
-
 from backend.security.token_vault import decrypt_secrets, encrypt_secrets
 
 logger = logging.getLogger(__name__)

@@ -11,7 +11,6 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-
 from backend.ingestion.code_graph import CodeGraph, parse_repo
 from backend.retrieval.code_queries import (
     Neo4jCodeGraphClient,
@@ -679,6 +678,7 @@ def test_query_graph_source_ids_only_scope_excludes_code_nodes():
 @pytest.mark.asyncio
 async def test_code_list_files_and_read_file_auto_select_single_repo():
     from unittest.mock import AsyncMock, patch
+
     from backend.mcp_server.tools.code_tools import code_list_files, code_read_file
 
     with (
@@ -707,6 +707,7 @@ async def test_code_list_files_and_read_file_auto_select_single_repo():
 @pytest.mark.asyncio
 async def test_code_list_files_hints_available_repos_when_multiple_indexed():
     from unittest.mock import patch
+
     from backend.mcp_server.tools.code_tools import code_list_files
 
     with patch(

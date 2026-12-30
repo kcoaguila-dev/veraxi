@@ -7,16 +7,15 @@ import sys
 
 import httpx
 import sentry_sdk
-from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
-
 from backend.config import get_config
 from backend.models_config import DEFAULT_PROVIDER_MODELS
 from backend.security.ssrf import SsrfBlockedError, validate_external_url
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 from backend.storage.source_registry import list_tenant_sources
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
@@ -426,6 +425,7 @@ def _register_admin_integrity_routes(app_router, verify_infrastructure_access):
         tenant_id: str = Depends(verify_infrastructure_access),
     ):
         import asyncio
+
         from backend.services.link_reconciler import reconcile_tenant_links
 
         cfg = get_config()

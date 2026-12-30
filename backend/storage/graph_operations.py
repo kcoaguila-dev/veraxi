@@ -1,9 +1,7 @@
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from typing import Any
 
 import sentry_sdk
-
 from backend.config import get_config
 from backend.storage.entity_keys import (
     acronym_of,
@@ -11,6 +9,7 @@ from backend.storage.entity_keys import (
     normalize_name,
     strip_generic_suffix,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 
 logger = logging.getLogger(__name__)

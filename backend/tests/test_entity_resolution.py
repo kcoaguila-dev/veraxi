@@ -1,13 +1,12 @@
 import pytest
-
 from backend.config import get_config
 from backend.ingestion.entity_resolution import (
-    resolve_entities,
-    normalize_name,
-    strip_generic_suffix,
     acronym_of,
-    is_acronym_match,
     entity_key,
+    is_acronym_match,
+    normalize_name,
+    resolve_entities,
+    strip_generic_suffix,
 )
 
 

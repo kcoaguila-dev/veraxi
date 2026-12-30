@@ -12,7 +12,6 @@ import asyncio
 from typing import Any, ClassVar
 
 import pytest
-
 from backend.mcp_server.tools import web_browser
 
 

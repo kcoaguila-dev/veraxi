@@ -7,16 +7,15 @@ and Neo4j ``qdrant_point_ids``) with zero extra LLM calls.
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 import re
 from typing import Any
 
 import sentry_sdk
-
 from backend.config import get_config
 from backend.retrieval.merge_rank import VectorHit
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 

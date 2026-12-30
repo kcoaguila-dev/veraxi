@@ -14,15 +14,14 @@ whose blob SHA is unchanged are skipped.
 """
 
 import asyncio
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import base64
 import logging
 from datetime import UTC, datetime
 
 import httpx
 import sentry_sdk
-
 from backend.services import integration_store as store
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

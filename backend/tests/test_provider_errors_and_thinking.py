@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import litellm
-
 from backend.routes.chat import _friendly_provider_error
 from backend.thinking_policy import resolve_thinking_capability
 
@@ -98,9 +97,8 @@ def test_data_driven_thinking_capabilities_across_all_providers():
 
 
 def test_extract_messages_restores_persisted_error_on_reload():
-    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-
     from backend.routes.chat import _extract_messages_from_state
+    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
     raw = [
         HumanMessage(content="do a summary of the book"),

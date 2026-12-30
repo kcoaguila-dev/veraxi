@@ -9,13 +9,12 @@ import json
 import uuid
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
 from backend.routes import integrations_openapi
 from backend.security import ssrf
 from backend.services import integration_store as store
 from backend.services import openapi_importer
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 SPEC = {
     "openapi": "3.0.0",

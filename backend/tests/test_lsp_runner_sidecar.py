@@ -125,7 +125,11 @@ class _FakeLspProcess:
 
 
 def test_lsp_language_mapping_and_path_confinement(tmp_path):
-    from veraxi_runner.lsp_sidecar import LspSidecarManager, command_for_language, language_for_path
+    from veraxi_runner.lsp_sidecar import (
+        LspSidecarManager,
+        command_for_language,
+        language_for_path,
+    )
 
     assert language_for_path("src/app.py") == "python"
     assert language_for_path("lib/main.dart") == "dart"

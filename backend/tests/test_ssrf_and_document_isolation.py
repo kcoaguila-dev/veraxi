@@ -7,9 +7,8 @@ from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
-
 from backend.security.ssrf import SsrfBlockedError, fetch_external_url_safe
+from fastapi.testclient import TestClient
 
 
 def test_fetch_external_url_safe_blocks_redirect_to_internal_ip():

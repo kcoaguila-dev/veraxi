@@ -14,13 +14,12 @@ import json
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi.testclient import TestClient
-from openpyxl import load_workbook
-from pptx import Presentation
-
 from backend.api_gateway import app, get_tenant_id, verify_infrastructure_access
 from backend.mcp_server.tool_dispatch import _execute_single_tool, get_tools
 from backend.routes.artifacts import MAX_CODE_CHARS
+from fastapi.testclient import TestClient
+from openpyxl import load_workbook
+from pptx import Presentation
 
 OWNER_TENANT = "owner-tenant"
 
@@ -357,14 +356,13 @@ def test_title_too_long_fails_closed():
 
 from unittest.mock import MagicMock
 
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-
 from backend.mcp_server.orchestrator import (
     _detect_office_artifact_intent,
     _ensure_office_artifact_blocks,
     _parse_markdown_slides,
     call_model,
 )
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 
 @pytest.fixture

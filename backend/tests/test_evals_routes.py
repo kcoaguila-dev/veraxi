@@ -5,10 +5,9 @@ rankings are keyed by config name, then by query text.
 """
 
 import pytest
+from backend.routes import evals as routes
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from backend.routes import evals as routes
 
 CASES = [
     {

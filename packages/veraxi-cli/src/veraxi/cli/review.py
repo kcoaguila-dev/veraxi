@@ -2,6 +2,7 @@ import json
 import shutil
 import subprocess
 import sys
+
 from veraxi.cli.query import run_query
 from veraxi.cli.rules import _get_active_rules, audit_diff_against_rules
 from veraxi.cli.utils import resolve_project_scope

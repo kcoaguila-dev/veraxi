@@ -1,11 +1,12 @@
 """Model context-window resolution (runtime endpoint query + catalog/LiteLLM fallback)."""
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from functools import lru_cache
 from typing import Any
+
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

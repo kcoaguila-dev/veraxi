@@ -1,7 +1,8 @@
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import os
 import sys
+
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 # Add backend directory to Python path if run from scripts folder
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

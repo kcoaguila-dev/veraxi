@@ -1,14 +1,13 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import litellm
 import pytest
-
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from backend.mcp_server.orchestrator import (
     _create_chat_llm,
     call_model,
     normalize_litellm_model,
 )
-import litellm
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 
 @pytest.fixture

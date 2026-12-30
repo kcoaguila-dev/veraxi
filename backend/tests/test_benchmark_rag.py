@@ -7,12 +7,6 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from pydantic import BaseModel
-
-from backend.evaluation.deepeval_model import (
-    OpenAIDeepEvalModel,
-    strip_think_and_fences,
-)
 from backend.evaluation.benchmark_rag import (
     aggregate_results,
     compute_retrieval_metrics,
@@ -23,6 +17,11 @@ from backend.evaluation.benchmark_rag import (
     run_judge_stage,
     run_retrieve_stage,
 )
+from backend.evaluation.deepeval_model import (
+    OpenAIDeepEvalModel,
+    strip_think_and_fences,
+)
+from pydantic import BaseModel
 
 
 class _DummyJudgeSchema(BaseModel):

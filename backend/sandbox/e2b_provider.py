@@ -11,8 +11,12 @@ import logging
 import shlex
 
 import sentry_sdk
-
-from backend.sandbox.base import ExecEvent, SandboxError, SandboxProvider, SandboxSessionInfo
+from backend.sandbox.base import (
+    ExecEvent,
+    SandboxError,
+    SandboxProvider,
+    SandboxSessionInfo,
+)
 from backend.sandbox.modal_provider import _maybe_await, _secret
 
 logger = logging.getLogger(__name__)

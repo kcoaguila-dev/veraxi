@@ -6,9 +6,8 @@ import uuid
 
 import psycopg
 import pytest
-from psycopg import errors
-
 from backend.tests.db.conftest import apply_sql_file, list_migration_files
+from psycopg import errors
 
 BACKEND_ONLY_TABLES = (
     "api_keys",

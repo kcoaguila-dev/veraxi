@@ -5,12 +5,11 @@ import datetime
 import logging
 
 import sentry_sdk
-from fastapi import APIRouter, Depends, HTTPException, Request
-
 from backend.config import get_config
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 logger = logging.getLogger(__name__)
 
@@ -162,8 +161,10 @@ def register_gdpr_routes(
             )
             # 4. Delete GitHub App installation/repo bindings from Supabase
             try:
+                from backend.services.github_app_store import (
+                    delete_tenant_github_app_data,
+                )
                 from backend.storage.runtime_clients import get_supabase_client
-                from backend.services.github_app_store import delete_tenant_github_app_data
 
                 sb = get_supabase_client()
                 if sb:

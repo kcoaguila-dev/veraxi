@@ -1,8 +1,9 @@
-import logging
 import json
+import logging
 import os
 import re
 import sys
+
 from veraxi.cli.utils import resolve_project_scope as _resolve_project_scope
 
 

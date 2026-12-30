@@ -19,10 +19,9 @@ from typing import Any
 from urllib.parse import urlparse
 
 import httpx
-
 from backend.services.model_catalog import (
-    CatalogModel,
     LEGACY_TO_CANONICAL_PROVIDER_KEY,
+    CatalogModel,
     ModelCatalogService,
     get_model_catalog_service,
     is_chat_model_entry,

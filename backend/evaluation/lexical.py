@@ -1,10 +1,11 @@
 """Centralized lexical and stop word utilities for multilingual grounding, entity filtering, and RAG."""
 
 import importlib
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import re
 from functools import lru_cache
+
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

@@ -1,5 +1,5 @@
-import logging
 import json
+import logging
 
 
 def run_stats(
@@ -21,8 +21,8 @@ def run_stats(
         logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     if stats_data is None:
         # Query remote endpoint
-        import urllib.request
         import urllib.error
+        import urllib.request
 
         # Ensure base URL format
         base_endpoint = endpoint.replace("/sse", "")

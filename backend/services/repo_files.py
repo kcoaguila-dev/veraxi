@@ -7,7 +7,6 @@ pinned-SHA fetching live in one place.
 """
 
 from __future__ import annotations
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import asyncio
 import base64
@@ -18,6 +17,7 @@ import os
 from typing import Any
 
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -407,7 +407,6 @@ async def _fetch_github_oauth_file(
         return None
     try:
         import httpx
-
         from backend.config import get_config
         from backend.services.oauth_service import get_valid_access_token
 

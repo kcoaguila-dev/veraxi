@@ -17,9 +17,6 @@ import logging
 import time
 
 import sentry_sdk
-from fastapi import Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel
-
 from backend.sandbox.base import normalize_settings
 from backend.sandbox.git_diff import (
     GitError,
@@ -37,6 +34,8 @@ from backend.sandbox.manager import SandboxManager
 from backend.sandbox.ws_runner_provider import GLOBAL_REGISTRY, WsRunnerProvider
 from backend.services import sandbox_store as store
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from fastapi import Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 

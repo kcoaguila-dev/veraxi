@@ -1,13 +1,10 @@
 import json
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import os
 import re
 from functools import lru_cache
 
 import sentry_sdk
-from openai import OpenAI, OpenAIError
-
 from backend.config import get_config
 from backend.evaluation.lexical import (
     _CJK_RE,
@@ -15,10 +12,16 @@ from backend.evaluation.lexical import (
     MULTILINGUAL_NEGATIONS,
     get_stopwords,
     is_meaningful_token,
-    normalize_numbers as _normalize_numbers,
     pretokenize_cjk,
+)
+from backend.evaluation.lexical import (
+    normalize_numbers as _normalize_numbers,
+)
+from backend.evaluation.lexical import (
     stem_word as _stem,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from openai import OpenAI, OpenAIError
 
 logger = logging.getLogger(__name__)
 

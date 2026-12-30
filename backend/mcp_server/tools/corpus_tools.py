@@ -8,10 +8,10 @@ returned dict also carries a ``markdown`` rendering.
 """
 
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from typing import Any
 
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

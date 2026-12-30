@@ -26,17 +26,16 @@ Design rules (from the rival/OSS review, 2026-11-20):
 from __future__ import annotations
 
 import logging
-from datetime import datetime, UTC
 from collections.abc import Sequence
+from datetime import UTC, datetime
 
+from backend.mcp_server.formatter import _segment_text, count_context_segments
 from langchain_core.messages import (
     BaseMessage,
     HumanMessage,
     SystemMessage,
     ToolMessage,
 )
-
-from backend.mcp_server.formatter import _segment_text, count_context_segments
 
 logger = logging.getLogger(__name__)
 

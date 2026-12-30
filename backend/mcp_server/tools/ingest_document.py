@@ -1,10 +1,9 @@
 import os
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from typing import Any
 
 import httpx
-
 from backend.config import get_config
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 
 def mcp_ingest_document(

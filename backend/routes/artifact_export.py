@@ -2,8 +2,6 @@
 
 import json
 import re
-from fastapi import HTTPException
-from pydantic import BaseModel
 
 from backend.routes.artifacts import EXPORT_CONTENT_TYPES, MAX_TITLE_CHARS
 from backend.services.office_export import (
@@ -13,6 +11,9 @@ from backend.services.office_export import (
     export_xlsx,
     spec_to_markdown,
 )
+from fastapi import HTTPException
+from pydantic import BaseModel
+
 
 class ExportArtifactRequest(BaseModel):
     """Body of POST /api/artifacts/export.

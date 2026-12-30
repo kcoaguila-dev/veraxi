@@ -8,10 +8,10 @@ other tools in this package construct their storage clients per call.
 """
 
 import logging
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from typing import Any
 
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 

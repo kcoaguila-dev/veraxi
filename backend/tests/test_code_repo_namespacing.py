@@ -27,8 +27,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from test_code_freshness import ModelNeo4jClient, _commit, _git, _write
-
 from backend.ingestion.code_graph import (
     CodeEdge,
     CodeGraph,
@@ -44,6 +42,7 @@ from backend.ingestion.code_graph import (
 )
 from backend.retrieval.code_queries import impact_analysis, repo_overview, symbol_lookup
 from backend.retrieval.vuln_queries import attach_code_reachability
+from test_code_freshness import ModelNeo4jClient, _commit, _git, _write
 
 TENANT = "tenant-multi"
 
@@ -420,10 +419,9 @@ def _advance_origin(remote) -> str:
 
 
 def _route_client(monkeypatch, model, roots):
+    from backend.routes import code_intel as routes
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-
-    from backend.routes import code_intel as routes
 
     monkeypatch.setattr(routes, "_default_neo4j_client", lambda: model)
     monkeypatch.setattr(routes, "_allowed_roots", lambda: [str(roots)])

@@ -1,11 +1,10 @@
 """Route tests for /api/v1/memories/* with a mocked Supabase client."""
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
 from backend.routes import memories as memory_routes
 from backend.routes import usage as usage_routes
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from test_sandbox_manager import FakeSupabase
 
 

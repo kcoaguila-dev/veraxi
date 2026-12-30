@@ -39,6 +39,7 @@ def test_execute_tools_internal_blocks_egress_after_private_and_untrusted_in_hos
 ) -> None:
     import asyncio
     from types import SimpleNamespace
+
     from backend.mcp_server import tool_dispatch
 
     dispatched: list[str] = []
