@@ -6,6 +6,7 @@ import logging
 import uuid
 from typing import Any
 
+import psycopg
 import sentry_sdk
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
@@ -551,7 +552,7 @@ def _register_chat_thread_lifecycle_routes(app_router, get_tenant_id, chat_mod):
                                 {"configurable": {"thread_id": new_thread_id}},
                                 {"messages": copied_messages},
                             )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except (psycopg.Error, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error duplicating LangGraph state: {e}")
         return {"status": "ok", "new_thread_id": new_thread_id}
