@@ -87,7 +87,7 @@ def _call_llm_with_retry(client, model: str, prompt: str) -> str | None:
                 temperature=0.0,
             )
             return response.choices[0].message.content
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
             if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
                 delay = RETRY_BASE_DELAY_S * (attempt + 1)
                 print(
@@ -123,7 +123,7 @@ def _evaluate_correctness(
         )
         metric.measure(test_case)
         return metric.score
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
         print(f"  Evaluation failed: {e}")
         return None
 
