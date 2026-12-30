@@ -14,6 +14,7 @@ import httpx
 import psycopg
 from neo4j.exceptions import DriverError, Neo4jError
 from qdrant_client.http.exceptions import ApiException as QdrantApiException
+from qdrant_client.http.exceptions import UnexpectedResponse as QdrantUnexpectedResponse
 
 # Database and cache I/O boundaries
 NEO4J_ERRORS: tuple[type[BaseException], ...] = (
@@ -51,6 +52,7 @@ SERVICE_BOUNDARY_ERRORS: tuple[type[BaseException], ...] = (
     Neo4jError,
     psycopg.Error,
     QdrantApiException,
+    QdrantUnexpectedResponse,
     OSError,
     TimeoutError,
     RuntimeError,
