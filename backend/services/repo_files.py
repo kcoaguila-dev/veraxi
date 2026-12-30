@@ -328,7 +328,7 @@ async def verify_tenant_repo_access(
 
     gh_row: dict[str, Any] | None = None
     sb = supabase if supabase is not None else _default_supabase()
-    if sb is not None:
+    if sb and hasattr(sb, "table"):
         try:
             from backend.services import github_app_store as gh_store
 
