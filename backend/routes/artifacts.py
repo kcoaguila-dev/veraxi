@@ -540,7 +540,7 @@ def _register_artifact_publish_routes(app_router, get_tenant_id, limiter, config
             await store.set(_artifact_key(artifact_id), json.dumps(record))
         except HTTPException:
             raise
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error publishing artifact: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -628,7 +628,7 @@ def _register_artifact_completion_routes(app_router, get_tenant_id, limiter, con
         # the tenant identity is what gets billed/rate-limited.
         try:
             body = await request.json()
-        except Exception:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError):
             raise HTTPException(
                 status_code=400, detail="request body must be valid JSON"
             )
@@ -664,7 +664,7 @@ def _register_artifact_completion_routes(app_router, get_tenant_id, limiter, con
             await store.delete(_artifact_key(artifact_id))
         except HTTPException:
             raise
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error deleting artifact: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -685,7 +685,7 @@ def _register_artifact_work_routes(app_router, get_tenant_id, limiter, config):
         # guest identity the same way, so every tenant may sync.
         try:
             body = await request.json()
-        except Exception:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError):
             raise HTTPException(
                 status_code=400, detail="request body must be valid JSON"
             )
@@ -699,7 +699,7 @@ def _register_artifact_work_routes(app_router, get_tenant_id, limiter, config):
             )
         except HTTPException:
             raise
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error saving artifact work: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -714,7 +714,7 @@ def _register_artifact_work_routes(app_router, get_tenant_id, limiter, config):
         try:
             store = _get_store(request)
             raw_entries = await store.hgetall(_work_key(tenant_id, thread_id))
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error loading artifact work: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -752,7 +752,7 @@ def _register_artifact_storage_routes(app_router, get_tenant_id, limiter, config
             raw_entries = await store.hgetall(_storage_key(tenant_id, scope_id))
         except HTTPException:
             raise
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error loading artifact storage: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -777,7 +777,7 @@ def _register_artifact_storage_write_routes(app_router, get_tenant_id, limiter, 
         _validate_scope_id(scope_id)
         try:
             body = await request.json()
-        except Exception:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError):
             raise HTTPException(
                 status_code=400, detail="request body must be valid JSON"
             )
@@ -824,7 +824,7 @@ def _register_artifact_storage_write_routes(app_router, get_tenant_id, limiter, 
             await store.hset(storage_key, key, value)
         except HTTPException:
             raise
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error saving artifact storage: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -841,7 +841,7 @@ def _register_artifact_storage_write_routes(app_router, get_tenant_id, limiter, 
         try:
             store = _get_store(request)
             await store.hdel(_storage_key(tenant_id, scope_id), key)
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error deleting artifact storage: {e}")
             raise HTTPException(status_code=500, detail=str(e))

@@ -43,7 +43,7 @@ def register_api_key_routes(app_router, get_tenant_id, _get_supabase):
 
             response = await asyncio.to_thread(_query)
             return {"api_keys": response.data or []}
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error listing API keys for tenant {tenant_id}: {e}")
             raise HTTPException(status_code=500, detail="Failed to list API keys")
@@ -83,7 +83,7 @@ def register_api_key_routes(app_router, get_tenant_id, _get_supabase):
                 "key_prefix": key_prefix,
                 "created_at": response.data[0]["created_at"],
             }
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error creating API key for tenant {tenant_id}: {e}")
             raise HTTPException(status_code=500, detail="Failed to create API key")
@@ -115,7 +115,7 @@ def register_api_key_routes(app_router, get_tenant_id, _get_supabase):
             return {"status": "revoked"}
         except HTTPException:
             raise
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error revoking API key {key_id}: {e}")
             raise HTTPException(status_code=500, detail="Failed to revoke API key")
