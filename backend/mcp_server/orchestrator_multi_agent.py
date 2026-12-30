@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from backend.config import get_config
 from backend.mcp_server.orchestrator import _create_chat_llm
-from backend.mcp_server.tools.web_search import mcp_web_search
+from backend.mcp_server.tools.web_search import mcp_web_search_outcome
 from backend.storage.scope import has_selected_doc_sources, scope_filter_values
 
 logger = logging.getLogger(__name__)
@@ -37,6 +37,7 @@ class DebateState(TypedDict, total=False):
     vector_data: str
     graph_data: str
     web_data: str
+    web_search_status: str
     research_data: str
     draft: str
     critique: str
@@ -258,16 +259,30 @@ async def web_specialist_node(state: DebateState):
     logger.info(f"Multi-Agent: Web Specialist searching for '{query}'...")
 
     try:
-        results = mcp_web_search(query, tool_settings=tool_settings)
+        outcome = mcp_web_search_outcome(query, tool_settings=tool_settings)
+        if outcome.status in {"missing_key", "degraded", "failed"}:
+            detail = outcome.error_code or outcome.status
+            logger.warning(
+                "Web specialist search %s (%s): %s",
+                outcome.status,
+                outcome.provider,
+                detail,
+            )
+            return {
+                "web_data": f"[Web Search {outcome.status.upper()} ({outcome.provider}): {detail}]",
+                "web_search_status": outcome.status,
+            }
         context = []
-        for i, res in enumerate(results[:5], 1):
+        for i, res in enumerate(outcome.results[:5], 1):
             context.append(f"[Web Source {i}] ({res.get('url')}): {res.get('content')}")
         web_data = "\n\n".join(context) if context else ""
+        web_status = outcome.status
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         logger.warning(f"Web specialist search failed: {e}")
         web_data = ""
+        web_status = "failed"
 
-    return {"web_data": web_data}
+    return {"web_data": web_data, "web_search_status": web_status}
 
 
 def _build_fused_evidence_section(

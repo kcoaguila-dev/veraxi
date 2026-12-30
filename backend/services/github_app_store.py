@@ -356,6 +356,6 @@ def delete_tenant_github_app_data(sb: Any, tenant_id: str) -> None:
     try:
         sb.table(REPOS_TABLE).delete().eq("tenant_id", tenant_id).execute()
         sb.table(INSTALLATIONS_TABLE).delete().eq("tenant_id", tenant_id).execute()
-    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError) as exc:
         sentry_sdk.capture_exception(exc)
         logger.error("Failed to delete GitHub App rows for tenant %s: %s", tenant_id, exc)

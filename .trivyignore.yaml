@@ -1,94 +1,10 @@
 # Time-boxed Trivy ignores for upstream-capped transitive dependencies in backend/uv.lock
-# (pillow < 13 and transformers < 5.25 required by docling/fastembed).
+# (transformers < 5.25 required by docling/fastembed; pillow >= 13.0.0 CVEs resolved).
 # Trivy CI is blocking: any NEW HIGH/CRITICAL CVE will immediately fail PRs.
 vulnerabilities:
-  - id: CVE-2026-112390
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112392
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112393
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112397
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112398
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112399
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112400
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112402
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112403
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112404
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112405
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112406
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112892
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112893
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112894
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112895
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112896
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112897
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112900
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-112902
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-128067
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-145808
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-96637
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-96639
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-96640
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-96642
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-96643
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-96644
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
-  - id: CVE-2026-96778
-    expired_at: 2027-03-31
-    statement: "Upstream transitive cap on pillow (<13) in backend/uv.lock"
   - id: GHSA-78g4-xqwv-q3g8
+    expired_at: 2027-03-31
+    statement: "Upstream transitive cap on transformers (<5.25) in backend/uv.lock"
+  - id: CVE-2026-145808
     expired_at: 2027-03-31
     statement: "Upstream transitive cap on transformers (<5.25) in backend/uv.lock"

@@ -123,7 +123,7 @@ def load_snapshot_catalog() -> dict[str, Any]:
             data = orjson.loads(_SNAPSHOT_PATH.read_bytes())
             if isinstance(data, dict) and data.get("models"):
                 return {**data, "source": "snapshot"}
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, ValueError, TypeError) as e:
         sentry_sdk.capture_exception(e)
         logger.warning("Failed to load Fish Audio snapshot %s: %s", _SNAPSHOT_PATH, e)
     return dict(_EMERGENCY_CATALOG)
@@ -174,7 +174,7 @@ class FishAudioCatalogService:
                     )
                     resp.raise_for_status()
                 catalog = _parse_openapi_models(resp.json())
-            except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+            except (httpx.HTTPError, OSError, ValueError, KeyError, TypeError) as e:
                 logger.warning(
                     "Fish Audio OpenAPI refresh failed, using bundled snapshot: %s", e
                 )

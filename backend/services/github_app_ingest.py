@@ -132,7 +132,7 @@ async def _report_progress(
             1800,
             json.dumps({"stage": stage, "message": message}),
         )
-    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError) as exc:
         logger.debug("Progress update skipped: %s", exc)
 
 
@@ -148,7 +148,7 @@ def _make_threadsafe_progress_cb(
                 _report_progress(redis_client, tenant_id, repo_full_name, stage, message),
                 loop,
             )
-        except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError) as exc:
             logger.debug("Threadsafe progress dispatch skipped: %s", exc)
 
     return _cb
@@ -165,7 +165,7 @@ async def _load_merkle_state(
             return None, {}
         data = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else str(raw))
         return data.get("merkle_root"), dict(data.get("file_hashes") or {})
-    except Exception:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError):
         return None, {}
 
 
@@ -184,7 +184,7 @@ async def _save_merkle_state(
             86400 * 7,
             json.dumps({"merkle_root": merkle_root, "file_hashes": file_hashes}),
         )
-    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, TypeError) as exc:
         logger.debug("Merkle state save skipped: %s", exc)
 
 
@@ -212,7 +212,7 @@ async def _load_shared_graph(
             data.get("edges") or [],
             repo_key=repo_full_name,
         )
-    except Exception:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError):
         return None
 
 
@@ -256,7 +256,7 @@ async def _save_shared_graph(
                 86400,
                 compressed,
             )
-    except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+    except (OSError, RuntimeError, ValueError, TypeError) as exc:
         logger.debug("Merkle state save skipped: %s", exc)
 
 
@@ -625,7 +625,7 @@ async def update_github_app_repo_incremental(
                     )
                 except gh_client.GitHubAppError:
                     return
-                except Exception as exc:  # noqa: BLE001 — external SDK/IO boundary
+                except (OSError, RuntimeError, ValueError, TimeoutError) as exc:
                     logger.debug("Skipping %s during incremental fetch: %s", rel_path, exc)
                     return
                 if text is not None:
