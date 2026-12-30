@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:veraxi_app/core/api_key_storage.dart';
@@ -854,5 +855,33 @@ class ChatViewModel extends StateNotifier<ChatState> {
     }
     state = state.copyWith(isLoading: false);
     _currentRequestStartTime = null;
+  }
+
+  /// Pick attachments for a chat message via [FilePickerService] so chat views
+  /// perform no direct file I/O.
+  static Future<List<PickedFile>> pickChatAttachments({
+    FilePickerService filePicker = const PlatformFilePickerService(),
+  }) {
+    return filePicker.pickFiles(
+      allowMultiple: true,
+      allowedExtensions: const [
+        'pdf',
+        'txt',
+        'md',
+        'csv',
+        'html',
+        'doc',
+        'docx',
+        'ppt',
+        'pptx',
+        'xls',
+        'xlsx',
+        'png',
+        'jpg',
+        'jpeg',
+        'webp',
+        'gif',
+      ],
+    );
   }
 }

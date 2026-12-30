@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:veraxi_app/features/settings/view_models/tts_settings_view_model.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
@@ -39,11 +38,11 @@ class _ManageVoicesDialogState extends ConsumerState<ManageVoicesDialog> {
   }
 
   Future<void> _uploadVoice() async {
-    final result =
-        await ref.read(filePickerServiceProvider).pickFiles(audioOnly: true);
+    final file = await ref
+        .read(ttsSettingsViewModelProvider.notifier)
+        .pickVoiceAudioFile();
 
-    if (result.isNotEmpty && result.first.bytes != null) {
-      final file = result.first;
+    if (file != null && file.bytes != null) {
       final fileName = file.name;
       final bytes = file.bytes!;
 
@@ -89,8 +88,8 @@ class _ManageVoicesDialogState extends ConsumerState<ManageVoicesDialog> {
                     tooltip: 'Upload .txt file',
                     onPressed: () async {
                       final txtResult = await ref
-                          .read(filePickerServiceProvider)
-                          .pickTextFile(allowedExtensions: const ['txt']);
+                          .read(ttsSettingsViewModelProvider.notifier)
+                          .pickVoiceTranscriptFile();
                       if (txtResult != null) {
                         promptController.text = txtResult.text;
                       }
@@ -384,8 +383,8 @@ class _VoiceEditorFormState extends ConsumerState<_VoiceEditorForm> {
               tooltip: 'Upload .txt file',
               onPressed: () async {
                 final txtResult = await ref
-                    .read(filePickerServiceProvider)
-                    .pickTextFile(allowedExtensions: const ['txt']);
+                    .read(ttsSettingsViewModelProvider.notifier)
+                    .pickVoiceTranscriptFile();
                 if (txtResult != null) {
                   _promptController.text = txtResult.text;
                   _update();

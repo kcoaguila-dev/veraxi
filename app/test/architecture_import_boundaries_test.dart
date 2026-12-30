@@ -75,13 +75,17 @@ void main() {
     expect(violations, isEmpty, reason: violations.join('\n'));
   });
 
-  test('no feature view imports package:file_picker directly', () {
+  test(
+      'no feature view imports package:file_picker or file_picker_service directly',
+      () {
     final violations = <String>[];
     for (final entity in featuresDir.listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final normalized = entity.path.replaceAll('\\', '/');
       if (!normalized.contains('/views/')) continue;
-      if (entity.readAsStringSync().contains("package:file_picker/")) {
+      final content = entity.readAsStringSync();
+      if (content.contains("package:file_picker/") ||
+          content.contains("core/services/file_picker_service.dart")) {
         violations.add(normalized);
       }
     }
@@ -89,7 +93,7 @@ void main() {
       violations,
       isEmpty,
       reason:
-          'Views must use FilePickerService via a ViewModel instead of importing package:file_picker directly: $violations',
+          'Views must delegate file picking to a ViewModel instead of importing file_picker or file_picker_service directly: $violations',
     );
   });
 }

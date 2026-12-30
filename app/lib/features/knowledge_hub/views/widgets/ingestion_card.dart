@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:veraxi_app/core/providers/model_catalog_provider.dart';
 import 'package:veraxi_app/core/providers/model_selection_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:veraxi_app/core/widgets/model_selector_popup.dart';
 import 'package:veraxi_app/features/knowledge_hub/view_models/knowledge_hub_view_model.dart';
 import 'package:veraxi_app/core/theme_extension.dart';
@@ -100,34 +99,14 @@ class _IngestionCardState extends ConsumerState<IngestionCard> {
           InkWell(
             onTap: () async {
               try {
-                final result =
-                    await ref.read(filePickerServiceProvider).pickFiles(
-                  allowedExtensions: const [
-                    'pdf',
-                    'txt',
-                    'md',
-                    'csv',
-                    'html',
-                    'doc',
-                    'docx',
-                    'ppt',
-                    'pptx',
-                    'xls',
-                    'xlsx',
-                    'png',
-                    'jpg',
-                    'jpeg',
-                    'tiff',
-                    'bmp',
-                  ],
-                );
-                if (result.isNotEmpty && mounted) {
+                final viewModel =
+                    ref.read(knowledgeHubViewModelProvider.notifier);
+                final picked = await viewModel.pickDocumentForIngestion();
+                if (picked != null && mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Uploading file...')));
-                  final viewModel =
-                      ref.read(knowledgeHubViewModelProvider.notifier);
-                  final fileBytes = result.first.bytes;
-                  final fileName = result.first.name;
+                  final fileBytes = picked.bytes;
+                  final fileName = picked.name;
                   if (fileBytes != null && fileBytes.isNotEmpty) {
                     await viewModel.ingestUpload(
                       fileBytes,

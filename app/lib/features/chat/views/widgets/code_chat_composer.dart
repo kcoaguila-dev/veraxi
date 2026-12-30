@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:veraxi_app/core/services/file_picker_service.dart';
+import 'package:veraxi_app/core/models/picked_file.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/models/model_provider_mapper.dart';

@@ -1,4 +1,3 @@
-import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,11 +51,10 @@ class _SecurityFeedPanelState extends ConsumerState<SecurityFeedPanel> {
 
   static const _tabs = ['SAST', 'Recon', 'ATT&CK', 'SOC'];
 
-  Future<String?> _pickText(List<String> extensions) async {
-    final picked = await ref
-        .read(filePickerServiceProvider)
-        .pickTextFile(allowedExtensions: extensions);
-    return picked?.text;
+  Future<String?> _pickText(List<String> extensions) {
+    return ref
+        .read(codeIntelViewModelProvider.notifier)
+        .pickSecurityFeedText(extensions);
   }
 
   @override

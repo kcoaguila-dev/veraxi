@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:veraxi_app/features/settings/data/voices_repository.dart';
 import 'package:veraxi_app/core/tts_settings_storage.dart';
@@ -273,5 +274,20 @@ class TTSSettingsViewModel extends StateNotifier<TTSSettingsState> {
       );
       rethrow;
     }
+  }
+
+  /// Pick a reference audio file via [FilePickerService].
+  Future<PickedFile?> pickVoiceAudioFile() async {
+    final picked = await const PlatformFilePickerService().pickFiles(
+      audioOnly: true,
+    );
+    return picked.isEmpty ? null : picked.first;
+  }
+
+  /// Pick a reference transcript `.txt` file via [FilePickerService].
+  Future<PickedTextFile?> pickVoiceTranscriptFile() {
+    return const PlatformFilePickerService().pickTextFile(
+      allowedExtensions: const ['txt'],
+    );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:veraxi_app/features/knowledge_hub/data/corpus_insights_repository.dart';
 
 // Re-export the models so views can import them from the ViewModel
@@ -80,9 +81,26 @@ final corpusInsightsViewModelProvider =
 
 class CorpusInsightsViewModel extends StateNotifier<CorpusInsightsState> {
   final CorpusInsightsRepository _repository;
+  final FilePickerService _filePicker;
 
-  CorpusInsightsViewModel(this._repository)
-      : super(const CorpusInsightsState());
+  CorpusInsightsViewModel(
+    this._repository, {
+    FilePickerService filePicker = const PlatformFilePickerService(),
+  })  : _filePicker = filePicker,
+        super(const CorpusInsightsState());
+
+  /// Pick a dbt manifest.json via [FilePickerService] and ingest it.
+  Future<void> pickAndIngestManifest() async {
+    try {
+      final picked = await _filePicker.pickFiles(
+        allowedExtensions: const ['json'],
+      );
+      if (picked.isEmpty || picked.first.bytes == null) return;
+      await ingestManifestBytes(picked.first.bytes!);
+    } catch (e, st) {
+      await Sentry.captureException(e, stackTrace: st);
+    }
+  }
 
   Future<void> loadBriefing() async {
     state = state.copyWith(loadingBriefing: true, clearBriefingError: true);
