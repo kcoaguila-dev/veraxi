@@ -112,7 +112,7 @@ def _default_supabase():
         from backend.storage.runtime_clients import get_supabase_client
 
         return get_supabase_client()
-    except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+    except (ImportError, OSError, RuntimeError, ValueError) as e:
         sentry_sdk.capture_exception(e)
         return None
 
@@ -189,7 +189,7 @@ def load_server_specs(
         if sb is not None:
             try:
                 rows = store.list_enabled_integrations(sb, tenant_id)
-            except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+            except (OSError, RuntimeError, ValueError) as e:
                 sentry_sdk.capture_exception(e)
                 logger.error("Failed to load integrations for tenant %s: %s", tenant_id, e)
     specs = _specs_from_integrations(rows, tool_settings)
@@ -309,7 +309,7 @@ async def get_external_tools(
     for spec in specs:
         try:
             collected.extend(await discover_tools(spec, tenant_id or ""))
-        except Exception as e:  # noqa: BLE001 — external SDK/IO boundary
+        except (OSError, RuntimeError, ValueError, TimeoutError) as e:
             sentry_sdk.capture_exception(e)
             logger.error("Failed to fetch tools from MCP server %s: %s", spec.url, e)
     if len(collected) > MAX_EXTERNAL_TOOLS:
