@@ -295,7 +295,12 @@ async def _delete_postgres_checkpoints(thread_ids: list[str]) -> None:
         if not config_obj.postgres_url:
             return
         import psycopg
-
+    except (ImportError, OSError, RuntimeError, ValueError) as e:
+        logger.debug(
+            f"Failed to prepare Postgres checkpoint cleanup for threads {thread_ids}: {e}"
+        )
+        return
+    try:
         async with await psycopg.AsyncConnection.connect(
             config_obj.postgres_url
         ) as conn:
@@ -309,7 +314,7 @@ async def _delete_postgres_checkpoints(thread_ids: list[str]) -> None:
                 "DELETE FROM checkpoint_blobs WHERE thread_id = ANY(%s)", (thread_ids,)
             )
             await conn.commit()
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+    except (psycopg.Error, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
         logger.debug(
             f"Failed to delete Postgres checkpoints for threads {thread_ids}: {e}"
         )
