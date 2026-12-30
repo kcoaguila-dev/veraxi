@@ -10,6 +10,7 @@ chat model; build_browser_llm() below performs that mapping from the same
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from typing import Any
@@ -101,7 +102,7 @@ async def mcp_web_browser(task: str, llm: Any) -> dict[str, Any]:
         result = await agent.run()
         return {"status": "success", "result": result.final_result()}
 
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         logger.error(f"Browser action failed: {e}")
         error_msg = str(e).lower()
         if not browserbase_key and (

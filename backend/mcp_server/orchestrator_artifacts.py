@@ -1,6 +1,7 @@
 """Deterministic office artifact envelope extraction, slide parsing, and delivery helpers."""
 
 import json
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import re
 from collections.abc import Sequence
 from typing import Any
@@ -64,7 +65,7 @@ def _office_envelope_from_block(block: str) -> dict | None:
         return None
     try:
         obj = json.loads(match.group(1))
-    except (ValueError, TypeError):
+    except SERVICE_BOUNDARY_ERRORS:
         return None
     return obj if _is_office_envelope(obj) else None
 

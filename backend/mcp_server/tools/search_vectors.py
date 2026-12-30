@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import logging
 import sentry_sdk
 
@@ -110,7 +111,7 @@ def search_vectors(
             hits.extend(code_hits)
             hits.sort(key=lambda h: h.score, reverse=True)
             hits = hits[:limit]
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.debug("Optional code collection search skipped: %s", exc)
 

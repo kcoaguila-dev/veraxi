@@ -11,6 +11,7 @@ the CVE is in CISA KEV, and a conservative ``match_status`` of
 """
 
 import logging
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from typing import Any
 
 import sentry_sdk
@@ -110,7 +111,7 @@ def vuln_report(
             include_reachability=include_reachability,
             code_client=code_client,
         )
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.error("vuln_report failed: %s", e)
         return {

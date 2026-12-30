@@ -7,6 +7,7 @@ and arbitrary filesystem write operations.
 """
 
 import os
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import shutil
 import subprocess
 import sys
@@ -259,7 +260,7 @@ def execute_python_code(code: str, timeout: int = 10) -> dict[str, Any]:
             "stderr": f"Execution timed out after {timeout} seconds.\n{stderr_txt}",
             "exit_code": 124,
         }
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         return {
             "stdout": "",
             "stderr": f"Failed to execute code in sandbox: {e!s}",

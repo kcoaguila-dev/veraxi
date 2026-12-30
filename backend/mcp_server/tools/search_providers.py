@@ -8,6 +8,7 @@ Includes resilient multi-endpoint resolution and fallback chains inspired by AI_
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import json
 import logging
@@ -64,7 +65,7 @@ class SearchProvider(ABC):
                 return missing_key_outcome(provider=self.provider_name)
         try:
             results = self.search(query, language, max_results, web_settings)
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             return classify_search_exception(exc, provider=self.provider_name)
         return outcome_from_results(results, provider=self.provider_name)
 
@@ -110,7 +111,7 @@ class DuckDuckGoProvider(SearchProvider):
                         )
                 if results:
                     return results
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             logger.debug(
                 "DDGS query failed or unavailable, falling back to direct parser: %s",
                 exc,
@@ -149,7 +150,7 @@ class DuckDuckGoProvider(SearchProvider):
                             urllib.parse.urlparse(link).query
                         )
                         actual_url = query_params.get("uddg", [link])[0]
-                    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError):
+                    except SERVICE_BOUNDARY_ERRORS:
                         actual_url = link
 
                 title = (
@@ -163,7 +164,7 @@ class DuckDuckGoProvider(SearchProvider):
                         "snippet": clean_snippet,
                     }
                 )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning("DuckDuckGo direct HTTP search failed: %s", exc)
 
@@ -224,12 +225,12 @@ class WikipediaProvider(SearchProvider):
                                         "snippet": extract,
                                     }
                                 )
-                except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+                except SERVICE_BOUNDARY_ERRORS as exc:
                     logger.debug(
                         "Failed fetching Wikipedia summary for %s: %s", title, exc
                     )
                     continue
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning("Wikipedia discovery failed: %s", exc)
 
@@ -291,7 +292,7 @@ class SearXNGProvider(SearchProvider):
         try:
             raw_timeout = web_settings.get("_timeout")
             timeout = max(1, min(int(raw_timeout), 15)) if raw_timeout is not None else 10
-        except (TypeError, ValueError):
+        except SERVICE_BOUNDARY_ERRORS:
             timeout = 10
 
         try:
@@ -331,7 +332,7 @@ class SearXNGProvider(SearchProvider):
                         "score": float(res.get("score") or 1.0),
                     }
                 )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("SearXNG search failed: %s", exc)
             return []
@@ -354,7 +355,7 @@ def _resolve_api_key(web_settings: dict, key_name: str, env_var: str) -> str:
         return explicit
     try:
         allow_env = get_config().allow_server_search_keys
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError):
+    except SERVICE_BOUNDARY_ERRORS:
         allow_env = os.environ.get("ALLOW_SERVER_SEARCH_KEYS", "true").lower() == "true"
     if not allow_env:
         return ""
@@ -407,7 +408,7 @@ class TavilyProvider(SearchProvider):
                 for res in data.get("results", [])
                 if res.get("url")
             ]
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("Tavily search failed: %s", exc)
             return []
@@ -450,7 +451,7 @@ class SerperProvider(SearchProvider):
                 for item in data.get("organic", [])[:max_results]
                 if item.get("link")
             ]
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("Serper search failed: %s", exc)
             return []
@@ -503,7 +504,7 @@ class ExaProvider(SearchProvider):
                     }
                 )
             return results
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("Exa search failed: %s", exc)
             return []
@@ -553,7 +554,7 @@ class BraveProvider(SearchProvider):
                 for item in web_results[:max_results]
                 if item.get("url")
             ]
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("Brave Search failed: %s", exc)
             return []

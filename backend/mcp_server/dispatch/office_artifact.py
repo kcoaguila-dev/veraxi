@@ -1,6 +1,7 @@
 """Deterministic office artifact validation and block builder."""
 
 from __future__ import annotations
+from backend.storage.errors import STORAGE_IO_ERRORS
 
 import json
 import logging
@@ -119,7 +120,7 @@ def _build_office_artifact(tool_input: dict) -> dict:
             }
     except ValueError as e:
         return {"error": f"Invalid document spec: {e}"}
-    except (OSError, RuntimeError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except STORAGE_IO_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"create_office_artifact failed to build {fmt}: {e}")
         return {"error": f"Could not build the document: {e}"}
