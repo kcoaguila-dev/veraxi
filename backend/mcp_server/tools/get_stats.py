@@ -1,6 +1,7 @@
 from typing import Any
 
 import sentry_sdk
+from neo4j.exceptions import DriverError, Neo4jError
 
 from backend.config import get_config
 from backend.storage.neo4j_client import Neo4jStorageClient
@@ -28,7 +29,7 @@ def get_database_stats(tenant_id: str) -> dict[str, Any]:
 
         stats["neo4j_nodes"] = node_res[0]["node_count"] if node_res else 0
         stats["neo4j_relationships"] = rel_res[0]["rel_count"] if rel_res else 0
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except (DriverError, Neo4jError, StopIteration, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
         sentry_sdk.capture_exception(e)
         stats["neo4j_error"] = str(e)
     finally:

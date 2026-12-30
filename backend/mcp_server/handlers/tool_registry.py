@@ -188,7 +188,9 @@ def _resolve_pdf_printed_page(pdf_path: str, canvas_page: int) -> str | None:
     """Reads PDF /PageLabels dictionary and maps 1-based canvas page to printed folio string."""
     try:
         import pypdf
-
+    except ImportError:
+        return None
+    try:
         reader = pypdf.PdfReader(pdf_path)
         idx = canvas_page - 1
         if (
@@ -199,7 +201,16 @@ def _resolve_pdf_printed_page(pdf_path: str, canvas_page: int) -> str | None:
             lbl = reader.page_labels[idx]
             if lbl:
                 return str(lbl)
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+    except (
+        pypdf.errors.PyPdfError,
+        OSError,
+        RuntimeError,
+        ValueError,
+        KeyError,
+        TypeError,
+        TimeoutError,
+        AttributeError,
+    ) as exc:
         logger.debug(f"Failed to resolve printed page label for {pdf_path}: {exc}")
     return None
 
