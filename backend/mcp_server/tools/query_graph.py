@@ -191,7 +191,8 @@ def query_graph(
     """
     config = get_config()
     neo4j = Neo4jStorageClient.from_config(config)
-    neo4j.ensure_entity_constraint("Entity")
+    if hasattr(neo4j, "ensure_entity_constraint"):
+        neo4j.ensure_entity_constraint("Entity")
 
     # max_hops is an integer and controlled/validated by us (or typed as int from MCP tool).
     # We must ensure it's a positive integer to avoid injection.
@@ -278,7 +279,8 @@ def query_graph_by_node_ids(
 
     config = get_config()
     neo4j = Neo4jStorageClient.from_config(config)
-    neo4j.ensure_entity_constraint("Entity")
+    if hasattr(neo4j, "ensure_entity_constraint"):
+        neo4j.ensure_entity_constraint("Entity")
 
     max_hops = min(max(1, int(max_hops)), MAX_ALLOWED_HOPS)
     repo_keys, source_ids = scope_filter_values(source_scope)
