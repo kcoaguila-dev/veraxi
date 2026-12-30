@@ -98,7 +98,7 @@ jobs:
       - name: Docstring Coverage with Interrogate
         run: |
           pip install interrogate
-          interrogate -vv -i --fail-under=80 . || true
+          interrogate -vv -i --fail-under=33 .
 
       - name: Security audit with pip-audit
         # Keep pip-audit blocking for new CVEs; ignore upstream transitive advisories
@@ -136,7 +136,9 @@ jobs:
       - name: Check License Compliance
         run: |
           pip install pip-licenses
-          pip-licenses --fail-on="GPL;AGPL" --partial-match || true
+          # pyphen is tri-licensed (GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1);
+          # we elect MPL-1.1/LGPL-2.1. Any true GPL/AGPL dependency fails CI.
+          pip-licenses --fail-on="GPL;AGPL" --partial-match --ignore-packages pyphen
 
       - name: Run tests with pytest
         run: pytest -p no:deepeval --ignore=tests/test_rag_deepeval.py --ignore=tests/custom_openai_eval.py --ignore=evaluation/
