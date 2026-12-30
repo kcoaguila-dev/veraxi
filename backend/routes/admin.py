@@ -16,6 +16,7 @@ from backend.security.ssrf import SsrfBlockedError, validate_external_url
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 from backend.storage.source_registry import list_tenant_sources
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +96,7 @@ def _register_admin_stats_route(
                 )
                 vector_count = qdrant_points.count
                 stats["qdrant_points"] = vector_count
-            except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 sentry_sdk.capture_exception(e)
                 logger.warning(f"Failed to get qdrant stats: {e}")
                 vector_count = 0
@@ -105,7 +106,7 @@ def _register_admin_stats_route(
                     parameters={"tenant_id": tenant_id},
                 )
                 node_count = records[0]["count"] if records else 0
-            except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 sentry_sdk.capture_exception(e)
                 logger.warning(f"Failed to get neo4j stats: {e}")
                 node_count = 0
@@ -115,7 +116,7 @@ def _register_admin_stats_route(
                         tenant_id, neo4j, qdrant, config.qdrant_collection_name
                     )
                 )
-            except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 sentry_sdk.capture_exception(e)
                 logger.warning(f"Failed to count tenant sources: {e}")
                 source_count = 0
@@ -127,7 +128,7 @@ def _register_admin_stats_route(
                 "source_count": source_count,
                 "tenant_id": tenant_id,
             }
-        except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error getting stats: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -189,7 +190,7 @@ def _register_admin_models_routes(
                                     dict.fromkeys(models_dict["OpenAI"] + fetched_list)
                                 )
                                 models_dict["OpenAI"] = combined
-                except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+                except SERVICE_BOUNDARY_ERRORS as e:
                     logging.warning(f"Failed to fetch dynamic OpenAI models: {e}")  # noqa: LOG015
             _models_cache = models_dict
             _models_cache_time = time.time()
@@ -213,7 +214,7 @@ def _register_admin_models_routes(
                         fetched = [m["id"] for m in data.get("data", [])]
                         if fetched:
                             final_models_dict["Local"] = fetched
-            except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 logging.warning(f"Failed to fetch dynamic Local models: {e}")  # noqa: LOG015
 
         return final_models_dict

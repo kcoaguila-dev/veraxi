@@ -7,6 +7,7 @@ record created by the authenticated ``start`` endpoint.
 """
 
 import asyncio
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS, STORAGE_IO_ERRORS
 import html
 import json
 import logging
@@ -218,7 +219,7 @@ async def _handle_oauth_callback(
     except ValueError as e:
         logger.warning("OAuth callback rejected for %s: %s", provider, e)
         return _oauth_callback_html(app_base, provider, "error", "oauth_failed")
-    except (OSError, RuntimeError, KeyError, TypeError, TimeoutError) as e:
+    except STORAGE_IO_ERRORS as e:
         sentry_sdk.capture_exception(e)
         return _oauth_callback_html(app_base, provider, "error", "oauth_failed")
     return _oauth_callback_html(app_base, provider, "connected")
@@ -292,7 +293,7 @@ def register_oauth_routes(app_router, get_tenant_id, _get_supabase, config=None)
                         payload.include_issues,
                     )
                     return {"status": "queued", "repos": payload.repos}
-                except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+                except SERVICE_BOUNDARY_ERRORS as e:
                     sentry_sdk.capture_exception(e)
                     logger.warning(
                         "ARQ enqueue failed, falling back to inline sync: %s", e

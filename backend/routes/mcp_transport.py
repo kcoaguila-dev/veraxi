@@ -9,6 +9,7 @@ from starlette.responses import Response
 
 from backend.mcp_server.context import tenant_context
 from backend.mcp_server.server import mcp_server
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +81,7 @@ class _StreamableHttpApp:
             if inspect.iscoroutine(res):
                 return await res
             return res
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.debug(f"Tenant resolution error on /mcp: {e}")
             return None
 
@@ -207,7 +208,7 @@ def register_mcp_transport_routes(
                         dummy_req = Request(scope)
                         res = get_tenant_id(dummy_req, creds)
                         tenant_id = await res if inspect.isawaitable(res) else res
-                except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+                except SERVICE_BOUNDARY_ERRORS as e:
                     logger.debug(f"Tenant resolution failed for /messages: {e}")
 
                 if not tenant_id:

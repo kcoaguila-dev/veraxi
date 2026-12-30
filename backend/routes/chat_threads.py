@@ -6,7 +6,6 @@ import logging
 import uuid
 from typing import Any
 
-import psycopg
 import sentry_sdk
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
@@ -17,6 +16,7 @@ from backend.routes.chat_history import (
 )
 from backend.routes.chat_metadata import _build_thread_list
 from backend.routes.chat_schemas import TitleRequest
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -194,7 +194,7 @@ def _register_chat_thread_history_route(app_router, get_tenant_id, chat_mod):
                 )
                 for k, v in feedbacks_raw.items():
                     feedback_dict[k.decode("utf-8")] = int(v.decode("utf-8"))
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 sentry_sdk.capture_exception(e)
                 logger.error(f"Failed to fetch feedback: {e}")
             activity_history: list[Any] = []
@@ -213,7 +213,7 @@ def _register_chat_thread_history_route(app_router, get_tenant_id, chat_mod):
                         files_changed_history,
                         error_history,
                     ) = _parse_thread_activity_history(decoded, raw_messages)
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 sentry_sdk.capture_exception(e)
                 logger.error(f"Failed to fetch activity history: {e}")
             return {
@@ -552,7 +552,7 @@ def _register_chat_thread_lifecycle_routes(app_router, get_tenant_id, chat_mod):
                                 {"configurable": {"thread_id": new_thread_id}},
                                 {"messages": copied_messages},
                             )
-        except (psycopg.Error, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error duplicating LangGraph state: {e}")
         return {"status": "ok", "new_thread_id": new_thread_id}
