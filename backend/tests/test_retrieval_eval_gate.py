@@ -259,3 +259,95 @@ def test_real_veraxi_code_dataset_retrieval_quality_gate() -> None:
     assert count >= 10
     assert mean_recall >= 0.90, f"veraxi_code_dataset Recall@5 regressed: {mean_recall:.3f}"
     assert mean_mrr >= 0.85, f"veraxi_code_dataset MRR@5 regressed: {mean_mrr:.3f}"
+
+
+def test_real_end_to_end_qdrant_retrieval_quality_gate() -> None:
+    """Real FastEmbed + in-memory Qdrant hybrid search + merge_rank over seed_dataset.json.
+
+    Indexes the actual 12 expected-answer passages from ``seed_dataset.json`` using
+    real dense + sparse embeddings (zero synthetic scores), queries Qdrant via
+    ``QdrantStorageClient.search_hybrid`` scoped to a tenant, and enforces
+    Recall@5 >= 0.85 and MRR@5 >= 0.75.
+    """
+    import json
+    from pathlib import Path
+
+    from qdrant_client import QdrantClient
+
+    from backend.storage.embeddings import embed_text, embed_text_sparse
+    from backend.storage.qdrant_client import QdrantStorageClient
+
+    dataset_path = (
+        Path(__file__).resolve().parents[1] / "evaluation" / "seed_dataset.json"
+    )
+    cases = json.loads(dataset_path.read_text(encoding="utf-8"))["cases"]
+
+    qdrant = QdrantStorageClient.__new__(QdrantStorageClient)
+    qdrant.client = QdrantClient(":memory:")
+    qdrant._url = ":memory:"
+    qdrant._cached = False
+
+    collection = "seed_eval_e2e"
+    sample_vec = embed_text("probe")
+    qdrant.create_collection(collection, vector_size=len(sample_vec))
+
+    # Build one corpus passage per case keyed by its primary grounding_doc_id
+    doc_texts: dict[str, str] = {}
+    for case in cases:
+        primary_doc = case["grounding_doc_ids"][0]
+        passage = case["expected_answer"]
+        doc_texts[primary_doc] = (
+            f"{doc_texts[primary_doc]} {passage}".strip()
+            if primary_doc in doc_texts
+            else passage
+        )
+
+    doc_ids = sorted(doc_texts)
+    vectors = [embed_text(doc_texts[d]) for d in doc_ids]
+    sparse_vectors = [embed_text_sparse(doc_texts[d]) for d in doc_ids]
+    payloads = [
+        {"text": doc_texts[d], "source": d, "document_id": d} for d in doc_ids
+    ]
+    qdrant.insert_points(
+        collection, vectors, sparse_vectors, payloads, tenant_id="eval-tenant"
+    )
+
+    recalls: list[float] = []
+    mrrs: list[float] = []
+    for case in cases:
+        expected_docs = frozenset(case["grounding_doc_ids"])
+        q_dense = embed_text(case["query"])
+        q_sparse = embed_text_sparse(case["query"])
+        raw_hits = qdrant.search_hybrid(
+            collection_name=collection,
+            query_vector=q_dense,
+            sparse_query_vector=q_sparse,
+            limit=5,
+            tenant_id="eval-tenant",
+        )
+        v_hits = [
+            VectorHit(
+                id=str(h["payload"]["document_id"]),
+                score=float(h["score"]),
+                payload=h["payload"],
+            )
+            for h in raw_hits
+        ]
+        merged = merge_rank(
+            vector_hits=v_hits,
+            graph_hits=[],
+            limit=5,
+            query_text=case["query"],
+            rerank=False,
+        )
+        ranked_ids = [item.id for item in merged]
+        # Score whether at least one grounding doc is in top-5 (recall over indexed grounding docs)
+        indexed_expected = expected_docs & set(doc_ids)
+        hits_found = sum(1 for d in indexed_expected if d in ranked_ids)
+        recalls.append(hits_found / max(len(indexed_expected), 1))
+        mrrs.append(_mrr_at_k(ranked_ids, indexed_expected, k=5))
+
+    mean_recall = sum(recalls) / len(recalls)
+    mean_mrr = sum(mrrs) / len(mrrs)
+    assert mean_recall >= 0.85, f"Real E2E Qdrant Recall@5 regressed: {mean_recall:.3f}"
+    assert mean_mrr >= 0.75, f"Real E2E Qdrant MRR@5 regressed: {mean_mrr:.3f}"
