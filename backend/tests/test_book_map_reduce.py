@@ -87,7 +87,7 @@ def test_deep_mode_specialists_forward_source_scope_and_guard_web():
     with (
         patch("backend.mcp_server.tools.search_vectors.search_vectors", side_effect=_fake_sv),
         patch("backend.mcp_server.tools.query_graph.query_graph", side_effect=_fake_qg),
-        patch("backend.mcp_server.orchestrator_multi_agent.mcp_web_search") as mock_web,
+        patch("backend.mcp_server.orchestrator_multi_agent.mcp_web_search_outcome") as mock_web,
     ):
         asyncio.run(vector_specialist_node(state))
         asyncio.run(graph_specialist_node(state))
