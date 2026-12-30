@@ -344,10 +344,21 @@ def test_execute_single_tool(mock_config):
         assert len(g_hits) == 1
 
     # Test web_search mock
-    with patch("backend.mcp_server.tools.web_search.mcp_web_search") as mock_ws:
-        mock_ws.return_value = [
-            {"content": "result", "snippet": "snippet", "title": "title", "url": "url"}
-        ]
+    from backend.mcp_server.tools.search_outcome import SearchOutcome
+
+    with patch("backend.mcp_server.tools.web_search.mcp_web_search_outcome") as mock_ws:
+        mock_ws.return_value = SearchOutcome(
+            results=[
+                {
+                    "content": "result",
+                    "snippet": "snippet",
+                    "title": "title",
+                    "url": "url",
+                }
+            ],
+            status="ok",
+            provider="searxng",
+        )
         v_hits, g_hits = _execute_single_tool(
             "web_search",
             {"query": "test"},

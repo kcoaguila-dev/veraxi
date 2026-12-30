@@ -268,9 +268,11 @@ def _handle_web_search(ctx: ToolDispatchContext) -> tuple[list[Any], list[Any]]:
         hits = dr_results.get("results", [])
         return [DeepHit(r) for r in hits], []
     else:
-        from backend.mcp_server.tools.web_search import mcp_web_search
+        from backend.mcp_server.tools.web_search import mcp_web_search_outcome
 
-        results = mcp_web_search(tool_input["query"], tool_settings=tool_settings)
+        outcome = mcp_web_search_outcome(
+            tool_input["query"], tool_settings=tool_settings
+        )
 
         class WebHit:
             def __init__(self, res):
@@ -281,9 +283,35 @@ def _handle_web_search(ctx: ToolDispatchContext) -> tuple[list[Any], list[Any]]:
                     "title": res.get("title", ""),
                     "url": res.get("url", ""),
                 }
+                if res.get("retrieval_status"):
+                    self.payload["retrieval_status"] = res["retrieval_status"]
+                    self.payload["error_code"] = res.get("error_code")
+                    self.payload["provider"] = res.get("provider")
                 self.sources = [res.get("url", "web")]
 
-        return [WebHit(r) for r in results], []
+        if outcome.results:
+            return [WebHit(r) for r in outcome.results], []
+        if outcome.status in ("missing_key", "degraded", "failed"):
+            detail = (
+                f"Web search unavailable (missing_key): provider '{outcome.provider}' "
+                "requires an API key in Settings."
+                if outcome.status == "missing_key"
+                else f"Web search {outcome.status} ({outcome.error_code}) for provider '{outcome.provider}'."
+            )
+            return [
+                WebHit(
+                    {
+                        "content": detail,
+                        "snippet": detail,
+                        "title": f"Web search {outcome.status}",
+                        "url": "",
+                        "retrieval_status": outcome.status,
+                        "error_code": outcome.error_code,
+                        "provider": outcome.provider,
+                    }
+                )
+            ], []
+        return [], []
 
 
 
