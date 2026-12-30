@@ -1,6 +1,7 @@
 """Document Overview tool: deterministic whole-document structure & stratified sample."""
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from typing import Any
@@ -85,7 +86,7 @@ def document_overview(
             neo4j_client=neo4j_client,
             focus=focus,
         )
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.error("document_overview failed: %s", exc)
         return {"tenant_id": tenant_id, "sources": [], "error": str(exc)}, []

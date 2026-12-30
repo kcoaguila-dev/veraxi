@@ -1,4 +1,5 @@
 import logging
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import sentry_sdk
 
 from backend.config import get_config
@@ -63,7 +64,7 @@ def _scrub_entity_from_qdrant_points(
                 collection_name=config.qdrant_collection_name,
                 payload_by_point_id=updates_by_point_id,
             )
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning(
             f"Could not purge entity {names_to_scrub} from Qdrant payloads: {exc}"

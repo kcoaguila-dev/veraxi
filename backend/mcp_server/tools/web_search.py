@@ -15,6 +15,7 @@ Do not use bare numbers (like [1]) as citations.
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 
@@ -132,7 +133,7 @@ def _enrich(results: list[dict], web_settings: dict) -> list[dict]:
                 urls_to_fetch, timeout_per_url=timeout_per_url
             )
             enriched.update(newly_fetched)
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             # Never let scraping failures break the search result entirely.
             sentry_sdk.capture_exception(exc)
             logger.error("Scraper fetch_batch raised unexpectedly: %s", exc)

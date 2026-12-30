@@ -1,4 +1,5 @@
 import asyncio
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 import json
 import logging
 import re
@@ -552,7 +553,7 @@ async def execute_tools(state: AgentState):
                 if context_str and context_str != "No results found."
                 else None
             )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.warning("Failed to generate embedding for context: %s", repr(e))
             import sentry_sdk
 
@@ -717,7 +718,7 @@ async def web_search_fallback(state: AgentState):
             content=_build_crag_grounding_prompt(context_str)
         )
         return {"messages": [grounding_message], "retrieved_context": context_str}
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"CRAG Web Search failed: {e}")
         return {
@@ -822,7 +823,7 @@ async def evaluate_context(state: AgentState):
     try:
         res = await structured_llm_grader.ainvoke(grade_prompt)
         score = getattr(res, "binary_score", "no")
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"CRAG Evaluation failed: {e}. Defaulting to 'no'.")
         score = "no"

@@ -13,6 +13,7 @@ Best for: JS-heavy SPAs, pages that block plain HTTP scrapers, Reddit, Twitter/X
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 import urllib.error
@@ -57,7 +58,7 @@ def _fetch_one(url: str, api_key: str, timeout: float) -> tuple[str, str]:
     except urllib.error.HTTPError as exc:
         logger.warning("Jina Reader HTTP %s for %s", exc.code, url)
         return url, ""
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Jina Reader failed for %s: %s", url, exc)
         return url, ""
@@ -103,7 +104,7 @@ class JinaScraper:
                         logger.warning(
                             "Jina Reader timed out for %s", future_to_url.get(future)
                         )
-                    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+                    except SERVICE_BOUNDARY_ERRORS as exc:
                         sentry_sdk.capture_exception(exc)
                         logger.warning("Jina Reader fetch_batch error: %s", exc)
             except FuturesTimeoutError:

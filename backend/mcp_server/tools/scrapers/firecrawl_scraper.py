@@ -11,6 +11,7 @@ Best for: production deployments needing reliable JS rendering + anti-bot bypass
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import json
 import logging
@@ -59,7 +60,7 @@ def _fetch_one(
     except urllib.error.HTTPError as exc:
         logger.warning("Firecrawl HTTP %s for %s", exc.code, url)
         return url, ""
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Firecrawl failed for %s: %s", url, exc)
         return url, ""
@@ -112,7 +113,7 @@ class FirecrawlScraper:
                         logger.warning(
                             "Firecrawl timed out for %s", future_to_url.get(future)
                         )
-                    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+                    except SERVICE_BOUNDARY_ERRORS as exc:
                         sentry_sdk.capture_exception(exc)
                         logger.warning("Firecrawl fetch_batch error: %s", exc)
             except FuturesTimeoutError:

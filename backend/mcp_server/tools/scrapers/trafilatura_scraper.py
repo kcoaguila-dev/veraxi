@@ -12,6 +12,7 @@ Best for: news sites, blogs, documentation pages (SSR content).
 """
 
 from __future__ import annotations
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -60,7 +61,7 @@ def _fetch_one(url: str, timeout: float) -> tuple[str, str]:
                 return url, ""
             ScrapeCache.set(url, extracted)
         return url, extracted
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Trafilatura failed for %s: %s", url, exc)
         return url, ""
@@ -102,7 +103,7 @@ class TrafilaturaScraper:
                         logger.warning(
                             "Trafilatura timed out for %s", future_to_url.get(future)
                         )
-                    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+                    except SERVICE_BOUNDARY_ERRORS as exc:
                         sentry_sdk.capture_exception(exc)
                         logger.warning("Trafilatura fetch_batch error: %s", exc)
             except FuturesTimeoutError:

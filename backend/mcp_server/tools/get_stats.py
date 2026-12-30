@@ -1,7 +1,7 @@
 from typing import Any
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 import sentry_sdk
-from neo4j.exceptions import DriverError, Neo4jError
 
 from backend.config import get_config
 from backend.storage.neo4j_client import Neo4jStorageClient
@@ -29,7 +29,7 @@ def get_database_stats(tenant_id: str) -> dict[str, Any]:
 
         stats["neo4j_nodes"] = node_res[0]["node_count"] if node_res else 0
         stats["neo4j_relationships"] = rel_res[0]["rel_count"] if rel_res else 0
-    except (DriverError, Neo4jError, StopIteration, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except (StopIteration, *SERVICE_BOUNDARY_ERRORS) as e:
         sentry_sdk.capture_exception(e)
         stats["neo4j_error"] = str(e)
     finally:
@@ -40,7 +40,7 @@ def get_database_stats(tenant_id: str) -> dict[str, Any]:
         qdrant = QdrantStorageClient.from_config(config)
         COLLECTION_NAME = config.qdrant_collection_name
         stats["qdrant_vectors"] = qdrant.count(COLLECTION_NAME, tenant_id=tenant_id)
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         stats["qdrant_error"] = str(e)
 

@@ -1,4 +1,5 @@
 import dataclasses
+from backend.storage.errors import STORAGE_IO_ERRORS
 import glob
 import json
 import logging
@@ -761,7 +762,7 @@ def _handle_fact_check(args: dict, tenant_id: str) -> list[TextContent]:
             val = buf.getvalue()
             if val.strip():
                 return [TextContent(type="text", text=val)]
-    except (ImportError, AttributeError):
+    except STORAGE_IO_ERRORS:
         pass
 
     from backend.mcp_server.tools.fact_check import perform_fact_check
