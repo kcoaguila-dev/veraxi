@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'dart:convert';
-import 'package:cross_file/cross_file.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:super_clipboard/super_clipboard.dart';
@@ -32,7 +31,7 @@ part 'chat_input_body.dart';
 class ChatInput extends StatefulWidget {
   final bool isLoading;
   final String? projectName;
-  final Function(String, {List<PlatformFile>? attachments}) onSend;
+  final Function(String, {List<PickedFile>? attachments}) onSend;
   final String? errorText;
   final VoidCallback? onDismissError;
 
@@ -140,7 +139,7 @@ class _ChatInputState extends State<ChatInput> {
   bool _artifactsActive = false;
   bool _studyModePinned = false;
   bool _studyModeActive = false;
-  final List<PlatformFile> _attachedFiles = [];
+  final List<PickedFile> _attachedFiles = [];
   final List<({String name, String content})> _pastedSnippets = [];
   List<({String name, String description})> _configuredSkills = const [];
 
@@ -550,7 +549,7 @@ class _ChatInputState extends State<ChatInput> {
           ? '${_pastedSnippets.map((s) => '```text\n// ${s.name}\n${s.content}\n```').join('\n\n')}${rawText.trim().isNotEmpty ? '\n\n$rawText' : ''}'
           : rawText;
       final attachments = _attachedFiles.isNotEmpty
-          ? List<PlatformFile>.from(_attachedFiles)
+          ? List<PickedFile>.from(_attachedFiles)
           : null;
       final sendFuture = Future<void>.sync(
         () => widget.onSend(text, attachments: attachments),
@@ -571,7 +570,7 @@ class _ChatInputState extends State<ChatInput> {
 
   static const int _maxAttachments = 10;
 
-  bool _addAttachments(List<PlatformFile> incoming) {
+  bool _addAttachments(List<PickedFile> incoming) {
     if (incoming.isEmpty) return false;
     final remaining = _maxAttachments - _attachedFiles.length;
     if (remaining <= 0) {
@@ -605,9 +604,9 @@ class _ChatInputState extends State<ChatInput> {
       return;
     }
     try {
-      final result = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: [
+      final result = await const PlatformFilePickerService().pickFiles(
+        allowMultiple: true,
+        allowedExtensions: const [
           'pdf',
           'txt',
           'md',
@@ -695,10 +694,11 @@ class _ChatInputState extends State<ChatInput> {
       };
       final idx = _attachedFiles.length + 1;
       _addAttachments([
-        _MemoryPlatformFile(
+        PickedFile(
           name: 'pasted-image-$idx.$ext',
+          size: bytes.length,
           bytes: bytes,
-          mimeType: mime,
+          extension: ext,
         ),
       ]);
       return true;
@@ -720,10 +720,11 @@ class _ChatInputState extends State<ChatInput> {
         if (bytes == null || bytes.isEmpty || !mounted) continue;
         final idx = _attachedFiles.length + 1;
         _addAttachments([
-          _MemoryPlatformFile(
+          PickedFile(
             name: 'pasted-image-$idx.${entry.ext}',
+            size: bytes.length,
             bytes: bytes,
-            mimeType: entry.mime,
+            extension: entry.ext,
           ),
         ]);
         return true;
@@ -747,10 +748,11 @@ class _ChatInputState extends State<ChatInput> {
     };
     final idx = _attachedFiles.length + 1;
     _addAttachments([
-      _MemoryPlatformFile(
+      PickedFile(
         name: 'pasted-image-$idx.$ext',
+        size: bytes.length,
         bytes: bytes,
-        mimeType: mime.isNotEmpty ? mime : 'image/png',
+        extension: ext,
       ),
     ]);
   }
@@ -832,38 +834,6 @@ class _ChatInputState extends State<ChatInput> {
     _controller.dispose();
     super.dispose();
   }
-}
-
-final class _MemoryPlatformFile extends PlatformFile {
-  _MemoryPlatformFile({
-    required this.name,
-    required Uint8List bytes,
-    required String mimeType,
-  })  : _bytes = bytes,
-        _mimeType = mimeType;
-
-  @override
-  final String name;
-  final Uint8List _bytes;
-  final String _mimeType;
-
-  @override
-  Uri get uri => Uri.dataFromBytes(_bytes, mimeType: _mimeType);
-
-  @override
-  XFile get xFile => XFile.fromData(_bytes, name: name, mimeType: _mimeType);
-
-  @override
-  int? lengthSync() => _bytes.length;
-
-  @override
-  Future<int?> length() async => _bytes.length;
-
-  @override
-  Future<Uint8List> readAsBytes() async => _bytes;
-
-  @override
-  Stream<Uint8List> readAsByteStream() => Stream<Uint8List>.value(_bytes);
 }
 
 enum _MobileSheetPage { main, skills, connectors, web }

@@ -1,4 +1,4 @@
-import 'package:file_picker/file_picker.dart';
+import 'package:veraxi_app/core/services/file_picker_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veraxi_app/core/models/model_thinking_capability.dart';
@@ -73,7 +73,7 @@ class _CodeChatPaneState extends ConsumerState<CodeChatPane> {
   /// is stamped onto the request at send time from the live Code
   /// providers, and the repository stamps the same scope onto the
   /// local (Drift) thread row when it creates the thread.
-  void _handleSend(String text, {List<PlatformFile>? attachments}) {
+  void _handleSend(String text, {List<PickedFile>? attachments}) {
     final selectedRepo = ref.read(selectedIndexedRepoProvider);
     final sources = ref.read(codeSelectedSourcesProvider);
     final connectState = ref.read(connectRepoViewModelProvider);
