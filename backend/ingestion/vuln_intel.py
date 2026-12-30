@@ -613,7 +613,7 @@ def fetch_and_write_vuln_intel(
     if cve_ids:
         try:
             apply_epss(records, fetch_epss_scores(cve_ids, client=http_client))
-        except Exception as exc:
+        except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TimeoutError) as exc:
             import sentry_sdk
 
             sentry_sdk.capture_exception(exc)

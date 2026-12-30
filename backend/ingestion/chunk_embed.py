@@ -180,7 +180,7 @@ def _treesitter_ast_blocks(text: str, lang: str) -> list[tuple[str, str]]:
         from tree_sitter_language_pack import get_parser
 
         parser = get_parser(lang)
-    except Exception:
+    except (ImportError, LookupError, OSError, RuntimeError, ValueError):
         return []
     source = text.encode("utf-8", errors="replace")
     tree = parser.parse(source)

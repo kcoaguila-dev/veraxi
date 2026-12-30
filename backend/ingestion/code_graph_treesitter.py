@@ -531,7 +531,7 @@ def _parse_treesitter_file(
 
         parser = get_parser(_ts_language_name(path, language))
         source = path.read_bytes()
-    except Exception as exc:
+    except (ImportError, LookupError, OSError, RuntimeError, ValueError) as exc:
         logger.debug("Tree-sitter unavailable for %s (%s): %s", relative_path, language, exc)
         return False
 
