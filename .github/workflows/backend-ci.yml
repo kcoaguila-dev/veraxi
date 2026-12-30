@@ -138,7 +138,7 @@ jobs:
           pip install pip-licenses
           # pyphen is tri-licensed (GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1);
           # we elect MPL-1.1/LGPL-2.1. Match GPL/AGPL specifically without false-matching LGPL.
-          pip-licenses --fail-on="GPL-2.0;GPL-3.0;GNU General Public License;AGPL" --partial-match --ignore-packages pyphen
+          pip-licenses --fail-on="GPL-2.0;GPL-2.0-only;GPL-2.0-or-later;GPL-3.0;GPL-3.0-only;GPL-3.0-or-later;AGPL-3.0;AGPL-3.0-only;AGPL-3.0-or-later;GNU General Public License v2 (GPLv2);GNU General Public License v3 (GPLv3)" --ignore-packages pyphen
 
       - name: Run tests with pytest
         run: pytest -p no:deepeval --ignore=tests/test_rag_deepeval.py --ignore=tests/custom_openai_eval.py --ignore=evaluation/
