@@ -512,7 +512,7 @@ def test_impact_offline_static_scan(capsys, tmp_path):
 
     with patch(
         "backend.storage.neo4j_client.Neo4jStorageClient.from_config",
-        side_effect=Exception("Offline"),
+        side_effect=OSError("Offline"),
     ):
         run_impact("CustomClient", hops=2, root_dir=str(tmp_path), as_json=True)
         captured = capsys.readouterr()

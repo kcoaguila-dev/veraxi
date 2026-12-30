@@ -1,3 +1,4 @@
+import logging
 import json
 
 
@@ -16,9 +17,8 @@ def run_stats(
     try:
         from backend.mcp_server.tools.get_stats import get_database_stats
         stats_data = get_database_stats(tenant_id=tenant_id)
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     if stats_data is None:
         # Query remote endpoint
         import urllib.request

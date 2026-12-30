@@ -8,6 +8,7 @@ Designed for mobile (Termux) and desktop agentic workflows.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import sys
@@ -70,9 +71,8 @@ def _search_duckduckgo(query: str, limit: int = 5) -> list[dict[str, str]]:
                     results.append({"snippet": snippet, "url": url})
             if results:
                 return results
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # 2. Resilient fallback: Direct HTTP scraping
     encoded = urllib.parse.quote_plus(clean_query)
     url = f"https://html.duckduckgo.com/html/?q={encoded}"
@@ -483,9 +483,8 @@ def fetch_web_page(url: str, max_chars: int = 5000) -> str:
                 if len(text) > max_chars:
                     return text[:max_chars] + "\n\n... [truncated for context length]"
                 return text
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # 2. Fallback to direct HTTP fetch with realistic browser headers
     headers_direct = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",

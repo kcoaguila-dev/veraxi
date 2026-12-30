@@ -1,3 +1,4 @@
+import logging
 import json
 import sys
 from veraxi.cli.cluster import get_cluster_repos
@@ -76,9 +77,8 @@ def run_context(
         )
         resolved_caveats = caveat_rows
         neo4j.close()
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # 1b. Offline fallback: check local .veraxi/rules.json if active_rules is empty
     if not active_rules:
         import os
@@ -94,9 +94,8 @@ def run_context(
                                 active_rules.append(item)
                             elif item.get("status") == "resolved":
                                 resolved_caveats.append(item)
-            except Exception:
-                pass
-
+            except (OSError, RuntimeError, ValueError) as _exc:
+                logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # 2. Fetch relevant vector chunks
     try:
         from backend.mcp_server.tools.search_vectors import search_vectors
@@ -109,9 +108,8 @@ def run_context(
                     "score": h.get("score", 0.0),
                     "source": h.get("source", "knowledge_base"),
                 })
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     if as_json:
         result = {
             "task": task,
