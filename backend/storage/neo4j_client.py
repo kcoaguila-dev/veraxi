@@ -7,17 +7,17 @@ from typing import Any
 
 from backend import context as byod_context
 from backend.security.ssrf import validate_byod_neo4j_uri
-from neo4j import GraphDatabase
-
-logger = logging.getLogger(__name__)
-
-
-from backend.storage.entity_keys import (  # noqa: E402
+from backend.storage.entity_keys import (
     acronym_of,
     entity_key,
     normalize_name,
     strip_generic_suffix,
 )
+from neo4j import GraphDatabase
+
+logger = logging.getLogger(__name__)
+
+
 
 _MAX_CACHE_SIZE = 32
 _CACHE_LOCK = threading.Lock()

@@ -12,8 +12,29 @@ from backend.mcp_server.dispatch.formatting import (  # noqa: F401
     _format_code_list_output,
     _format_code_read_output,
 )
+from backend.mcp_server.dispatch.lsp_tools import (
+    LSP_TOOL_NAMES,
+    execute_lsp_tool,
+)
+from backend.mcp_server.dispatch.mcp_external import (  # noqa: F401
+    McpErrorHit,
+    McpHit,
+    ToolConfirmationHit,
+    _execute_mcp_tool,
+    _tool_call_confirmed,
+    _tool_requires_confirmation,
+)
 from backend.mcp_server.dispatch.office_artifact import (  # noqa: F401
     _build_office_artifact,
+)
+from backend.mcp_server.dispatch.sandbox_tools import (  # noqa: F401
+    PlanModeHit,
+    SandboxApprovalHit,
+    SandboxHit,
+    _execute_sandbox_tool,
+    _resolve_sandbox_manager,
+    _sandbox_tool_definitions,
+    set_sandbox_manager,
 )
 from backend.mcp_server.dispatch.tool_catalog import (  # noqa: F401
     _MCP_TOOL_CACHE,
@@ -73,27 +94,6 @@ SANDBOX_TOOL_NAMES = {
     "sandbox_exec", "sandbox_read_file", "sandbox_write_file", "sandbox_diff",
 }
 
-from backend.mcp_server.dispatch.lsp_tools import (  # noqa: E402
-    LSP_TOOL_NAMES,
-    execute_lsp_tool,
-)
-from backend.mcp_server.dispatch.mcp_external import (  # noqa: E402, F401
-    McpErrorHit,
-    McpHit,
-    ToolConfirmationHit,
-    _execute_mcp_tool,
-    _tool_call_confirmed,
-    _tool_requires_confirmation,
-)
-from backend.mcp_server.dispatch.sandbox_tools import (  # noqa: E402, F401
-    PlanModeHit,
-    SandboxApprovalHit,
-    SandboxHit,
-    _execute_sandbox_tool,
-    _resolve_sandbox_manager,
-    _sandbox_tool_definitions,
-    set_sandbox_manager,
-)
 
 
 async def _dispatch_single_tool(

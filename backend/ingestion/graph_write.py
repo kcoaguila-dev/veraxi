@@ -2,6 +2,12 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+from backend.ingestion.entity_resolution import (
+    acronym_candidates,
+    canonicalize_entities,
+    is_extractable_entity,
+    normalize_name,
+)
 from backend.storage.neo4j_client import Neo4jStorageClient
 
 logger = logging.getLogger(__name__)
@@ -15,12 +21,6 @@ class IngestionPayload:
     source: str | None = None
 
 
-from backend.ingestion.entity_resolution import (  # noqa: E402
-    acronym_candidates,
-    canonicalize_entities,
-    is_extractable_entity,
-    normalize_name,
-)
 
 
 def _alias_matches_chunk(
