@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 import orjson
 import sentry_sdk
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from backend.storage.errors import HTTP_ERRORS, PARSE_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -124,7 +124,7 @@ def load_snapshot_catalog() -> dict[str, Any]:
             data = orjson.loads(_SNAPSHOT_PATH.read_bytes())
             if isinstance(data, dict) and data.get("models"):
                 return {**data, "source": "snapshot"}
-    except SERVICE_BOUNDARY_ERRORS as e:
+    except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as e:
         sentry_sdk.capture_exception(e)
         logger.warning("Failed to load Fish Audio snapshot %s: %s", _SNAPSHOT_PATH, e)
     return dict(_EMERGENCY_CATALOG)
@@ -175,7 +175,7 @@ class FishAudioCatalogService:
                     )
                     resp.raise_for_status()
                 catalog = _parse_openapi_models(resp.json())
-            except SERVICE_BOUNDARY_ERRORS as e:
+            except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as e:
                 logger.warning(
                     "Fish Audio OpenAPI refresh failed, using bundled snapshot: %s", e
                 )

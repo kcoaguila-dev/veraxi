@@ -15,7 +15,7 @@ import logging
 from typing import Any
 
 from backend import context as byod_context
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from backend.storage.errors import HTTP_ERRORS, PARSE_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +101,7 @@ async def mcp_web_browser(task: str, llm: Any) -> dict[str, Any]:
         result = await agent.run()
         return {"status": "success", "result": result.final_result()}
 
-    except SERVICE_BOUNDARY_ERRORS as e:
+    except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as e:
         logger.error(f"Browser action failed: {e}")
         error_msg = str(e).lower()
         if not browserbase_key and (
