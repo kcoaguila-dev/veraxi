@@ -30,7 +30,7 @@ def run_schema(
             with urllib.request.urlopen(req, timeout=10) as response:
                 if response.getcode() == 200:
                     schema_data = json.loads(response.read().decode("utf-8"))
-        except Exception:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
             schema_data = {
                 "node_labels": [
                     "Concept",

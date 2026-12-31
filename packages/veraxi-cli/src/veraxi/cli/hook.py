@@ -37,7 +37,7 @@ def _find_git_dir() -> str | None:
             text=True,
         ).strip()
         return os.path.abspath(out)
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         curr = os.getcwd()
         while curr != os.path.dirname(curr):
             git_path = os.path.join(curr, ".git")

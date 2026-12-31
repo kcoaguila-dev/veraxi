@@ -22,8 +22,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 _SEVERITY_RANK = {"none": 0, "low": 1, "medium": 2, "moderate": 2, "high": 3, "critical": 4}
 
@@ -787,7 +788,7 @@ def _parse_local_version(spec):
 def _extract_pyproject_deps(path, relative):
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8", errors="replace"))
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return []
     raw = list((data.get("project") or {}).get("dependencies") or [])
     for group in ((data.get("project") or {}).get("optional-dependencies") or {}).values():
@@ -808,7 +809,7 @@ def _extract_pyproject_deps(path, relative):
 def _extract_package_json_deps(path, relative):
     try:
         data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return []
     deps = []
     for section in ("dependencies", "devDependencies"):
@@ -825,7 +826,7 @@ def _extract_package_json_deps(path, relative):
 def _extract_uv_lock_deps(path, relative):
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8", errors="replace"))
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return []
     deps = []
     for pkg in data.get("package") or []:
@@ -844,7 +845,7 @@ def _extract_uv_lock_deps(path, relative):
 def _extract_package_lock_deps(path, relative):
     try:
         data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return []
     deps, seen = [], set()
     packages = data.get("packages") if isinstance(data, dict) else None

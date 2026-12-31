@@ -34,3 +34,6 @@ vx = "veraxi.cli.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff.lint]
+extend-select = ["BLE001"]

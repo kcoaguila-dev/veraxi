@@ -163,7 +163,7 @@ class LocalMcpStdioServer:
                         ]
                     },
                 }
-            except Exception as exc:
+            except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as exc:
                 return {
                     "jsonrpc": "2.0",
                     "id": req_id,

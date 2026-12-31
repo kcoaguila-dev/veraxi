@@ -53,7 +53,7 @@ def run_query(
             else:
                 print(f"Error connecting to {endpoint}: {e.code} {e.reason}", file=sys.stderr)
                 sys.exit(1)
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
             print(f"Error connecting to {endpoint}: {e}", file=sys.stderr)
             sys.exit(1)
 

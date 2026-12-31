@@ -53,13 +53,13 @@ def api_request(method, path, body=None, endpoint=None, key=None, tenant=None, p
         detail = ""
         try:
             detail = exc.read().decode("utf-8", errors="replace")
-        except Exception:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
             detail = ""
         # Surface the server's detail message verbatim when it is JSON.
         message = detail
         try:
             parsed = json.loads(detail)
-        except Exception:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
             parsed = None
         if isinstance(parsed, dict) and parsed.get("detail"):
             message = str(parsed["detail"])
@@ -67,7 +67,7 @@ def api_request(method, path, body=None, endpoint=None, key=None, tenant=None, p
             raise RuntimeError(f"API returned {exc.code}: {message}") from exc
         print(f"Error: API returned {exc.code}: {message}", file=sys.stderr)
         sys.exit(1)
-    except Exception as exc:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as exc:
         if quiet:
             raise
         print(f"Error: request to {path} failed: {exc}", file=sys.stderr)

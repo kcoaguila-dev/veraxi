@@ -10,7 +10,7 @@ def _upload_file(filepath: Path, endpoint: str, key: str | None):
     try:
         with open(filepath, 'rb') as f:
             file_data = f.read()
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"Error reading {filepath}: {e}", file=sys.stderr)
         return
 
@@ -38,7 +38,7 @@ def _upload_file(filepath: Path, endpoint: str, key: str | None):
             print(f"[{status} OK] Ingested into knowledge graph")
     except urllib.error.HTTPError as e:
         print(f"[{e.code} Error] {e.reason}", file=sys.stderr)
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"[Error] {e}", file=sys.stderr)
 
 
@@ -56,7 +56,7 @@ def _ingest_url(url: str, endpoint: str, key: str | None):
             print(f"[{status} OK] Ingested into knowledge graph")
     except urllib.error.HTTPError as e:
         print(f"[{e.code} Error] {e.reason}", file=sys.stderr)
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"[Error] {e}", file=sys.stderr)
 
 

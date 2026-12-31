@@ -34,7 +34,7 @@ def run_stats(
             with urllib.request.urlopen(req, timeout=10) as response:
                 if response.getcode() == 200:
                     stats_data = json.loads(response.read().decode("utf-8"))
-        except Exception:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
             # Fallback data if endpoint is unconfigured
             stats_data = {
                 "tenant_id": tenant_id,

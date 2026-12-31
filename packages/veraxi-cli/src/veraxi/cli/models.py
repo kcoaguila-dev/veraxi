@@ -64,7 +64,7 @@ def _fetch_server_catalog(
             ]
             result[display] = models
         return result or None
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return None
 
 

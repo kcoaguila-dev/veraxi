@@ -57,7 +57,7 @@ def save_cli_config(data: dict[str, Any]) -> bool:
         except OSError:
             pass
         return True
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"Error saving config to {cfg_path}: {e}", file=sys.stderr)
         return False
 

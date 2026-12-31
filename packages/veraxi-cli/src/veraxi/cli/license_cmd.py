@@ -63,14 +63,14 @@ def verify_token(
     try:
         raw_payload = _b64u_decode(parts[1])
         signature = _b64u_decode(parts[2])
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return None, "invalid_encoding"
     pem = _resolve_public_key_pem(public_key_pem)
     if not pem:
         return None, "public_key_not_configured"
     try:
         pub_key_32 = parse_ed25519_public_key_pem(pem)
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return None, "invalid_public_key"
     if pub_key_32 == _RFC8032_TEST_PUBKEY_BYTES:
         return None, "disallowed_test_public_key"
@@ -78,7 +78,7 @@ def verify_token(
         return None, "invalid_signature"
     try:
         payload = json.loads(raw_payload.decode("utf-8"))
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return None, "invalid_payload"
     if not isinstance(payload, dict):
         return None, "invalid_payload"

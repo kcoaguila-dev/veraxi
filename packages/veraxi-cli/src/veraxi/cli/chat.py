@@ -67,7 +67,7 @@ def fetch_deep_estimate(endpoint, key=None, tenant=None, model=None):
         )
     except SystemExit:
         return None
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return None
 
 
@@ -430,7 +430,7 @@ def run_agent_stream(
                 print()
             return True
 
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return False
 
 
