@@ -61,7 +61,7 @@ def extract_commit_lesson(commit: str = "HEAD") -> dict | None:
             stderr=subprocess.DEVNULL,
             text=True,
         ).strip()
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return None
 
     if not raw:

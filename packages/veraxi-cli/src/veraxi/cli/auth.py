@@ -18,7 +18,7 @@ def load_credentials() -> dict:
                 data = json.load(f)
                 if isinstance(data, dict):
                     return data
-        except Exception:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
             return {}
     return {}
 
@@ -36,7 +36,7 @@ def save_credentials(key: str, endpoint: str = "https://api.veraxi.me/sse") -> b
         except OSError:
             pass
         return True
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"Error saving credentials to {cred_path}: {e}", file=sys.stderr)
         return False
 
@@ -47,7 +47,7 @@ def delete_credentials() -> bool:
         try:
             cred_path.unlink()
             return True
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
             print(f"Error removing {cred_path}: {e}", file=sys.stderr)
             return False
     return False

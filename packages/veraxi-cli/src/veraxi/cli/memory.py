@@ -140,7 +140,7 @@ def run_resolve(
             {"tenant_id": tenant_id, "target": target, "now_iso": now_iso, "ref": ref, "note": note},
         )
         neo4j.close()
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"Warning: Failed to resolve memory ({e}).", file=sys.stderr)
 
     if as_json:
@@ -207,7 +207,7 @@ def run_reopen(
             {"tenant_id": tenant_id, "target": target, "now_iso": now_iso, "note": note},
         )
         neo4j.close()
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"Warning: Failed to reopen memory ({e}).", file=sys.stderr)
 
     if as_json:

@@ -108,7 +108,7 @@ def run_cluster(
             )
             neo4j.close()
             cluster_data = {"name": name, "repos": final_repos, "updated_at": now_iso}
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
             print(f"Warning: Cluster database write failed ({e}).", file=sys.stderr)
 
         if as_json:
@@ -211,7 +211,7 @@ def run_cluster(
                 )
                 print(f"{bold}{green}✓ Deleted cluster '{name}'{reset}")
             neo4j.close()
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
             print(f"Warning: Failed to update cluster ({e}).", file=sys.stderr)
 
     elif action == "link":

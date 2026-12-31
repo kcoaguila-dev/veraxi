@@ -131,7 +131,7 @@ def run_eval_ablation(
                 retriever = RecordedRankingsRetriever(rankings_data)
                 configs = CONFIGURATIONS
             results = run_ablation(typed, retriever, configs=configs, k=k)
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as exc:
             print(f"Error: ablation failed: {exc}", file=sys.stderr)
             sys.exit(1)
         results_dict = results_to_dict(results)

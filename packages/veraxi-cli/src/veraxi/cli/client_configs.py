@@ -76,6 +76,6 @@ def update_mcp_config(filepath: Path, key: str, endpoint: str) -> bool:
             json.dump(config_data, f, indent=2)
 
         return True
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"Error updating config {filepath}: {e}", file=sys.stderr)
         return False

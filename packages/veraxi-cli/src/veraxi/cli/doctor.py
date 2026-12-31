@@ -29,7 +29,7 @@ def check_endpoint(endpoint: str, key: str | None = None) -> tuple[bool, str]:
         elif e.code == 405:
             return True, f"{e.code} - Endpoint reachable"
         return False, f"{e.code} {e.reason}"
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         return False, f"Connection Failed: {e}"
 
 
@@ -82,7 +82,7 @@ def run_doctor(endpoint: str, key: str | None = None):
                 print(f"{client_name:<15} | {'[CONFIGURED]':<15} | {server_url}")
             else:
                 print(f"{client_name:<15} | {'[MISSING]':<15} | 'veraxi' not in mcpServers")
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
             print(f"{client_name:<15} | {'[ERROR]':<15} | Malformed JSON ({e})")
 
     print("\nDiagnostics complete.")

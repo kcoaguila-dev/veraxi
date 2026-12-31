@@ -89,7 +89,7 @@ def _search_duckduckgo(query: str, limit: int = 5) -> list[dict[str, str]]:
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             html = resp.read().decode("utf-8", errors="replace")
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"Error connecting to DuckDuckGo: {e}", file=sys.stderr)
         return []
 
@@ -119,7 +119,7 @@ def _search_duckduckgo(query: str, limit: int = 5) -> list[dict[str, str]]:
                         urllib.parse.urlparse(link).query
                     )
                     actual_url = query_params.get("uddg", [link])[0]
-                except Exception:
+                except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
                     actual_url = link
 
             results.append({"snippet": clean_snippet, "url": actual_url})
@@ -159,7 +159,7 @@ def _search_searxng(
                 snippet = item.get("content") or item.get("snippet") or ""
                 results.append({"snippet": snippet.strip(), "url": item.get("url", "")})
             return results
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(
             f"Error querying SearXNG ({clean_url}): {e}.",
             file=sys.stderr,
@@ -191,9 +191,9 @@ def _search_wikipedia(query: str, limit: int = 5) -> list[dict[str, str]]:
                         s_data = json.loads(s_resp.read().decode("utf-8"))
                         snippet = s_data.get("extract", "")
                         results.append({"snippet": snippet.strip(), "url": link})
-                except Exception:
+                except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
                     results.append({"snippet": title, "url": link})
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(
             f"Error querying Wikipedia: {e}.",
             file=sys.stderr,
@@ -233,7 +233,7 @@ def _search_serper(
                     }
                 )
             return results
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"Error querying Serper: {e}.", file=sys.stderr)
         return []
 
@@ -270,7 +270,7 @@ def _search_tavily(
                     }
                 )
             return results
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"Error querying Tavily: {e}.", file=sys.stderr)
         return []
 
@@ -293,7 +293,7 @@ def _search_tavily(
                     }
                 )
             return results
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(
             f"Error querying Tavily: {e}. Falling back to DuckDuckGo.", file=sys.stderr
         )
@@ -325,7 +325,7 @@ def _search_exa(
                 for item in data.get("results", [])[:limit]
                 if item.get("url")
             ]
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"Error querying Exa: {e}.", file=sys.stderr)
         return []
 
@@ -354,7 +354,7 @@ def _search_brave(
                 for item in items[:limit]
                 if item.get("url")
             ]
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         print(f"Error querying Brave Search: {e}.", file=sys.stderr)
         return []
 
@@ -497,7 +497,7 @@ def fetch_web_page(url: str, max_chars: int = 5000) -> str:
     try:
         with urllib.request.urlopen(req_direct, timeout=10) as resp:
             html = resp.read().decode("utf-8", errors="replace")
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
         return f"Error fetching {clean_url}: {e}"
 
     # Extract visible text, skipping script and style content

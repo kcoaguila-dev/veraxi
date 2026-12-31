@@ -68,7 +68,7 @@ def _peek_pdf_page(
                     formatted_lines.append(f"{prefix}{lines[i]}")
                 return "\n".join(formatted_lines)
             return "\n".join(f"    {line}" for line in lines[:max_lines])
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
         return None
     return None
 
@@ -80,7 +80,7 @@ try:
         pretokenize_cjk,
         stem_word,
     )
-except Exception:
+except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
     get_stopwords = None
     is_meaningful_token = None
     pretokenize_cjk = None
@@ -173,7 +173,7 @@ def run_check(
         try:
             with open(context, "r", encoding="utf-8") as f:
                 context = f.read()
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
             print(
                 f"Warning: Failed to read context file '{context}': {e}",
                 file=sys.stderr,
@@ -247,7 +247,7 @@ def run_check(
 
             if context_chunks:
                 context = "\n---\n".join(context_chunks)
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as exc:
             logger.debug(f"Failed to retrieve vector context: {exc}")
 
     # 3. Grounding evaluation
@@ -257,7 +257,7 @@ def run_check(
             from backend.evaluation.grounding import evaluate_groundedness
 
             score = evaluate_groundedness(response_text=text, context_text=context)
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as exc:
             logger.debug(f"LLM grounding evaluation failed, using fallback: {exc}")
 
         if score is None:

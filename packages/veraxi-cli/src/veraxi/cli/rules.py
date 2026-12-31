@@ -456,7 +456,7 @@ def run_rules_sync(
             with open(fpath, "w", encoding="utf-8") as f:
                 f.write(new_content)
             updated_files.append(os.path.relpath(fpath, root_dir))
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError) as e:
             print(f"Warning: could not update {fpath}: {e}", file=sys.stderr)
 
     if as_json:

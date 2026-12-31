@@ -20,7 +20,7 @@ def _local_static_impact_scan(target: str, root_dir: str | None = None) -> list[
                 stderr=subprocess.DEVNULL,
                 text=True,
             ).strip()
-        except Exception:
+        except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
             cwd = os.getcwd()
             if cwd in (os.path.expanduser("~"), "/", "/home", "/root"):
                 return []
