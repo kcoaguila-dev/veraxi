@@ -28,6 +28,12 @@ POSTGRES_ERRORS: tuple[type[BaseException], ...] = (
     OSError,
     TimeoutError,
 )
+QDRANT_ERRORS: tuple[type[BaseException], ...] = (
+    QdrantApiException,
+    QdrantUnexpectedResponse,
+    OSError,
+    TimeoutError,
+)
 STORAGE_IO_ERRORS: tuple[type[BaseException], ...] = (
     OSError,
     TimeoutError,

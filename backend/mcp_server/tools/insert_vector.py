@@ -4,7 +4,7 @@ from typing import Any
 import sentry_sdk
 from backend.config import get_config
 from backend.ingestion.chunk_embed import embed_text, embed_text_sparse
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from backend.storage.errors import QDRANT_ERRORS
 from backend.storage.qdrant_client import QdrantStorageClient
 
 logger = logging.getLogger(__name__)
@@ -46,7 +46,7 @@ def _sync_vectors_to_neo4j(
             qdrant_client.delete_points(
                 collection_name=collection_name, point_ids=point_ids
             )
-        except SERVICE_BOUNDARY_ERRORS as rb_exc:
+        except (*QDRANT_ERRORS, RuntimeError, ValueError) as rb_exc:
             sentry_sdk.capture_exception(rb_exc)
             logger.error(f"Compensating rollback failed: {rb_exc}")
         raise

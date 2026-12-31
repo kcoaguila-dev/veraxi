@@ -43,7 +43,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol, runtime_checkable
 
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from backend.storage.errors import NEO4J_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -533,7 +533,7 @@ def vuln_report(
     if hasattr(graph_client, "active_suppressions"):
         try:
             suppressed_pairs = graph_client.active_suppressions(tenant_id)
-        except SERVICE_BOUNDARY_ERRORS as exc:
+        except (*NEO4J_ERRORS, RuntimeError, ValueError) as exc:
             logger.warning("Failed to load active suppressions: %s", exc)
     if suppressed_pairs:
         kept = [
