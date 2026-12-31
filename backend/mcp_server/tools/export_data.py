@@ -1,3 +1,5 @@
+import csv
+import io
 import os
 from typing import Any, Literal
 
@@ -123,8 +125,6 @@ def build_fcpxml(clips: list[dict[str, Any]]) -> str:
     return "\n".join(xml)
 
 
-import csv  # noqa: E402
-import io  # noqa: E402
 
 
 def build_csv(data: list[dict[str, Any]]) -> str:

@@ -7,6 +7,11 @@ from typing import Any
 
 from backend.config import get_config
 from backend.mcp_server.dispatch.lsp_tools import _lsp_tool_definitions
+from backend.mcp_server.dispatch.office_artifact import (  # noqa: F401
+    _OFFICE_ARTIFACT_CONTENT_TYPES,
+    _OFFICE_ARTIFACT_FORMATS,
+    _build_office_artifact,
+)
 from backend.mcp_server.dispatch.sandbox_tools import _sandbox_tool_definitions
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
@@ -384,9 +389,4 @@ async def get_tools(
     return all_tools
 
 
-from backend.mcp_server.dispatch.office_artifact import (  # noqa: E402, F401
-    _OFFICE_ARTIFACT_CONTENT_TYPES,
-    _OFFICE_ARTIFACT_FORMATS,
-    _build_office_artifact,
-)
 

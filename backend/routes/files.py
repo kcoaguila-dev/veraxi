@@ -12,6 +12,9 @@ from urllib.parse import quote as url_quote
 
 import magic
 import sentry_sdk
+from backend.ingestion.document_parser import (
+    extract_attachment_text as _extract_attachment_text,
+)
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
@@ -32,9 +35,6 @@ router = APIRouter(prefix="/api", tags=["files"])
 MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024  # 25 MB
 
 
-from backend.ingestion.document_parser import (  # noqa: E402
-    extract_attachment_text as _extract_attachment_text,
-)
 
 
 def _is_traversal_attempt(raw_path: str) -> bool:

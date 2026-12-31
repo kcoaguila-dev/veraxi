@@ -5,6 +5,15 @@ from functools import lru_cache
 from typing import Any
 
 from backend.prompts import CHAT_SYSTEM_PROMPT
+from backend.services.context_window import (
+    _http_get_json,  # noqa: F401
+    _http_post_json,  # noqa: F401
+    _ollama_runtime_window,  # noqa: F401
+    _openai_compat_runtime_window,  # noqa: F401
+    context_window_tokens_for_model,  # noqa: F401
+    resolve_context_window_tokens,
+    runtime_context_window_tokens,  # noqa: F401
+)
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from langchain_core.messages import BaseMessage, SystemMessage
 
@@ -86,15 +95,6 @@ def _usage_detail(
     return None
 
 
-from backend.services.context_window import (  # noqa: E402
-    _http_get_json,  # noqa: F401
-    _http_post_json,  # noqa: F401
-    _ollama_runtime_window,  # noqa: F401
-    _openai_compat_runtime_window,  # noqa: F401
-    context_window_tokens_for_model,  # noqa: F401
-    resolve_context_window_tokens,
-    runtime_context_window_tokens,  # noqa: F401
-)
 
 
 def shape_usage(

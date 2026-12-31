@@ -20,6 +20,27 @@ from pathlib import Path
 from typing import Any
 
 import sentry_sdk
+from backend.ingestion.code_graph import (
+    apply_incremental_files,
+    collect_parseable_files,
+    delete_repo_code_graph,
+    graph_from_payload,
+    load_stored_code_graph,
+    parse_repo,
+    plan_incremental_update,
+    read_index_meta,
+    write_code_graph,
+    write_index_meta,
+    write_repo_code_graph_with_key,
+)
+from backend.ingestion.dependencies import (
+    extract_dependencies_from_file,
+    extract_dependencies_from_repo,
+    is_dependency_manifest_path,
+)
+from backend.ingestion.merkle import compute_repo_merkle, diff_merkle_hashes
+from backend.services import github_app_client as gh_client
+from backend.services import github_app_store as gh_store
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 _orjson: Any = None
@@ -40,27 +61,6 @@ def _loads_json_bytes(raw: bytes | str) -> Any:
         return _orjson.loads(raw)
     return json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
 
-from backend.ingestion.code_graph import (  # noqa: E402
-    apply_incremental_files,
-    collect_parseable_files,
-    delete_repo_code_graph,
-    graph_from_payload,
-    load_stored_code_graph,
-    parse_repo,
-    plan_incremental_update,
-    read_index_meta,
-    write_code_graph,
-    write_index_meta,
-    write_repo_code_graph_with_key,
-)
-from backend.ingestion.dependencies import (  # noqa: E402
-    extract_dependencies_from_file,
-    extract_dependencies_from_repo,
-    is_dependency_manifest_path,
-)
-from backend.ingestion.merkle import compute_repo_merkle, diff_merkle_hashes  # noqa: E402
-from backend.services import github_app_client as gh_client  # noqa: E402
-from backend.services import github_app_store as gh_store  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
