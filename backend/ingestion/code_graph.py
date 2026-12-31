@@ -454,7 +454,7 @@ def _module_qualified_name(relative_path: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-from backend.ingestion.code_graph_python import (  # noqa: F401
+from backend.ingestion.code_graph_python import (  # noqa: E402, F401
     _parse_python_file,
     _pre_scan_python,
     _PythonFileParser,
@@ -539,7 +539,7 @@ _TS_CALL_TYPES = {
 # ---------------------------------------------------------------------------
 # Language parsers & resolvers (extracted into cohesive submodules)
 # ---------------------------------------------------------------------------
-from backend.ingestion.code_graph_dart import (  # noqa: F401
+from backend.ingestion.code_graph_dart import (  # noqa: E402, F401
     _dart_collect_calls_in_children,
     _dart_extract_directive,
     _dart_find_method,
@@ -554,14 +554,14 @@ from backend.ingestion.code_graph_dart import (  # noqa: F401
     _resolve_dart_builder,
     _resolve_dart_uri,
 )
-from backend.ingestion.code_graph_declared import (  # noqa: F401
+from backend.ingestion.code_graph_declared import (  # noqa: E402, F401
     _declared_function_name,
     _handle_declared_class,
     _parse_declared_file,
     _record_declared_function,
     _record_declared_imports,
 )
-from backend.ingestion.code_graph_treesitter import (  # noqa: F401
+from backend.ingestion.code_graph_treesitter import (  # noqa: E402, F401
     _parse_treesitter_file,
     _ts_child_name,
     _ts_extract_call_target,
@@ -570,7 +570,7 @@ from backend.ingestion.code_graph_treesitter import (  # noqa: F401
     _ts_language_name,
     _ts_node_text,
 )
-from backend.ingestion.code_graph_ts_go import (  # noqa: F401
+from backend.ingestion.code_graph_ts_go import (  # noqa: E402, F401
     _discover_go_module_prefix,
     _discover_tsconfig_paths,
     _GoFileContext,
@@ -801,7 +801,7 @@ def parse_files(
 # ---------------------------------------------------------------------------
 # Git probes & index metadata (extracted into cohesive submodules)
 # ---------------------------------------------------------------------------
-from backend.ingestion.code_graph_git import (  # noqa: F401
+from backend.ingestion.code_graph_git import (  # noqa: E402, F401
     _parse_name_status_z,
     _parse_porcelain_z,
     _run_git,
@@ -811,7 +811,7 @@ from backend.ingestion.code_graph_git import (  # noqa: F401
     git_origin_repo,
     git_pull_ff_only,
 )
-from backend.ingestion.code_graph_meta import (
+from backend.ingestion.code_graph_meta import (  # noqa: E402
     INDEX_META_LABEL,
     find_index_meta_for_root,
     read_index_meta,
@@ -828,7 +828,7 @@ def _load_config() -> Any:
 # ---------------------------------------------------------------------------
 # Neo4j writers & incremental updates (extracted into cohesive submodules)
 # ---------------------------------------------------------------------------
-from backend.ingestion.code_graph_incremental import (  # noqa: F401
+from backend.ingestion.code_graph_incremental import (  # noqa: E402, F401
     _delete_nodes_for_paths,
     _delete_orphan_placeholders,
     apply_incremental_files,
@@ -838,7 +838,7 @@ from backend.ingestion.code_graph_incremental import (  # noqa: F401
     update_code_graph_incremental,
     update_repo_code_graph,
 )
-from backend.ingestion.code_graph_writer import (  # noqa: F401
+from backend.ingestion.code_graph_writer import (  # noqa: E402, F401
     MAX_INGEST_EDGES,
     MAX_INGEST_NODES,
     _collect_placeholder_nodes,

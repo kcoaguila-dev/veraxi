@@ -44,7 +44,7 @@ def _ensure_thread_not_generating(thread_id: str) -> None:
         )
 
 
-from backend.routes.chat_schemas import (  # noqa: F401
+from backend.routes.chat_schemas import (  # noqa: E402, F401
     ChatRequest,
     ChatResponse,
     ClearToolResultsRequest,
@@ -91,7 +91,7 @@ async def _generate_and_save_title(
         return None
 
 
-from backend.routes.chat_history import (  # noqa: F401
+from backend.routes.chat_history import (  # noqa: E402, F401
     _apply_saved_reasoning,
     _attach_activity_backup,
     _collect_turn_files_changed,
@@ -115,7 +115,7 @@ from backend.routes.chat_history import (  # noqa: F401
     _to_imported_langchain_messages,
     _trim_activities_after_compact,
 )
-from backend.routes.chat_metadata import (  # noqa: F401
+from backend.routes.chat_metadata import (  # noqa: E402, F401
     _build_thread_list,
     _code_meta_from_request,
     _default_code_meta,

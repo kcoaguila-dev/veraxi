@@ -9,7 +9,7 @@ CORPUS_PATH = os.path.join(
 )
 DATASET_PATH = os.path.join(os.path.dirname(__file__), "dataset.json")
 
-import argparse
+import argparse  # noqa: E402
 
 
 def generate_multihop(num_samples: int):

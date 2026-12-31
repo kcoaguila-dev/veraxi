@@ -123,8 +123,8 @@ def build_fcpxml(clips: list[dict[str, Any]]) -> str:
     return "\n".join(xml)
 
 
-import csv
-import io
+import csv  # noqa: E402
+import io  # noqa: E402
 
 
 def build_csv(data: list[dict[str, Any]]) -> str:

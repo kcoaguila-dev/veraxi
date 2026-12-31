@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 GUEST_TENANT_ID = "local_guest"
 
 ARTIFACT_KEY_PREFIX = "published_artifact:"
-from backend.services.artifact_limits import MAX_CODE_CHARS, MAX_TITLE_CHARS
+from backend.services.artifact_limits import MAX_CODE_CHARS, MAX_TITLE_CHARS  # noqa: E402
 
 VALID_ARTIFACT_KINDS = {"html", "svg", "mermaid", "react", "markdown", "code"}
 
@@ -177,7 +177,7 @@ EXPORT_FORMATS = {
 EXPORT_CONTENT_TYPES = {"markdown", "html", "csv", "json"}
 
 
-from backend.routes.artifact_export import (
+from backend.routes.artifact_export import (  # noqa: E402
     ExportArtifactRequest,
     _build_export,
     _resolve_export_spec,
@@ -372,7 +372,7 @@ _HOOK_NAMES = [
 ]
 
 
-from backend.routes.artifact_documents import (  # noqa: F401
+from backend.routes.artifact_documents import (  # noqa: E402, F401
     _build_artifact_document,
     _build_code_document,
     _build_html_document,

@@ -73,11 +73,11 @@ SANDBOX_TOOL_NAMES = {
     "sandbox_exec", "sandbox_read_file", "sandbox_write_file", "sandbox_diff",
 }
 
-from backend.mcp_server.dispatch.lsp_tools import (
+from backend.mcp_server.dispatch.lsp_tools import (  # noqa: E402
     LSP_TOOL_NAMES,
     execute_lsp_tool,
 )
-from backend.mcp_server.dispatch.mcp_external import (  # noqa: F401
+from backend.mcp_server.dispatch.mcp_external import (  # noqa: E402, F401
     McpErrorHit,
     McpHit,
     ToolConfirmationHit,
@@ -85,7 +85,7 @@ from backend.mcp_server.dispatch.mcp_external import (  # noqa: F401
     _tool_call_confirmed,
     _tool_requires_confirmation,
 )
-from backend.mcp_server.dispatch.sandbox_tools import (  # noqa: F401
+from backend.mcp_server.dispatch.sandbox_tools import (  # noqa: E402, F401
     PlanModeHit,
     SandboxApprovalHit,
     SandboxHit,

@@ -15,7 +15,7 @@ class IngestionPayload:
     source: str | None = None
 
 
-from backend.ingestion.entity_resolution import (
+from backend.ingestion.entity_resolution import (  # noqa: E402
     acronym_candidates,
     canonicalize_entities,
     is_extractable_entity,
