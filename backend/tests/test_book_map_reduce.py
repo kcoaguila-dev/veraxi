@@ -103,10 +103,12 @@ def test_deep_mode_book_map_reduce_synthesizes_windows():
     chunks = _make_large_book(200)
     fake_qdrant = SimpleNamespace(
         scroll_source_chunks=lambda *a, **kw: chunks,
+        search_hybrid=lambda *a, **kw: [],
     )
     fake_neo4j = SimpleNamespace(
         get_source_top_entities=lambda *a, **kw: [{"name": "Enron", "labels": ["Organization"], "degree": 10}],
         get_source_top_relations=lambda *a, **kw: [],
+        execute_read=lambda *a, **kw: [],
         close=lambda: None,
     )
     fake_llm = SimpleNamespace(

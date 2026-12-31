@@ -31,7 +31,8 @@ from openpyxl.utils import get_column_letter
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
-from pptx.util import Inches, Pt as PptxPt
+from pptx.util import Inches
+from pptx.util import Pt as PptxPt
 
 # ---------------------------------------------------------------------------
 # Shared Markdown parsing
@@ -493,6 +494,8 @@ def export_xlsx(title: str, content: str, spec: dict | None = None) -> bytes:
         sheets = spec.get("sheets")
         if not isinstance(sheets, list) or not sheets:
             raise ValueError("spec must contain a non-empty 'sheets' list")
+        if not all(isinstance(sheet, dict) for sheet in sheets):
+            raise ValueError("each entry in 'sheets' must be an object")
         sheet_defs = [
             (
                 str(sheet.get("name") or f"Sheet{index + 1}"),

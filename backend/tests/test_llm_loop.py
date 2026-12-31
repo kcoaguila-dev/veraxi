@@ -1,9 +1,8 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-
 from backend.mcp_server.llm_loop import answer_question, stream_answer_question
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 
 @pytest.fixture
@@ -116,9 +115,8 @@ def test_should_continue():
 
 @pytest.mark.asyncio
 async def test_evaluate_context(mock_config):
-    from langchain_core.messages import HumanMessage
-
     from backend.mcp_server.orchestrator import GradeDocuments, evaluate_context
+    from langchain_core.messages import HumanMessage
 
     # Test empty context
     res = await evaluate_context(
@@ -162,9 +160,8 @@ async def test_web_search_fallback(mock_config):
     import io
     import json
 
-    from langchain_core.messages import HumanMessage
-
     from backend.mcp_server.orchestrator import web_search_fallback
+    from langchain_core.messages import HumanMessage
 
     mock_response = io.BytesIO(
         json.dumps(
@@ -183,9 +180,8 @@ async def test_web_search_fallback(mock_config):
 
 @pytest.mark.asyncio
 async def test_execute_tools():
-    from langchain_core.messages import AIMessage
-
     from backend.mcp_server.orchestrator import execute_tools
+    from langchain_core.messages import AIMessage
 
     # Mock tool call
     msg_with_tool = AIMessage(
@@ -397,13 +393,12 @@ def test_execute_single_tool(mock_config):
 
 
 def test_handle_stream_events():
-    from langchain_core.messages import AIMessage
-
     from backend.mcp_server.llm_loop import (
         _handle_chain_end_langgraph,
         _handle_chain_end_tools,
         _handle_chat_model_end,
     )
+    from langchain_core.messages import AIMessage
 
     # Test _handle_chat_model_end
     msg = AIMessage(
@@ -461,10 +456,9 @@ def test_simple_helpers():
     import os
     from unittest.mock import patch
 
-    from langchain_core.messages import HumanMessage, SystemMessage
-
     from backend.mcp_server.formatter import _prepend_system_messages
     from backend.mcp_server.llm_loop import _apply_observability_settings
+    from langchain_core.messages import HumanMessage, SystemMessage
 
     # Test _apply_observability_settings must NOT mutate process-global os.environ
     with patch.dict(os.environ, {}, clear=False):
@@ -530,9 +524,8 @@ async def test_code_mode_auto_enables_repo_tools_and_defaults_repo(mock_config):
 async def test_call_model_injects_workspace_context_and_allows_multistep_in_code_mode(mock_config):
     from unittest.mock import AsyncMock, MagicMock, patch
 
-    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-
     from backend.mcp_server.orchestrator import MAX_CODE_TOOL_ROUNDS, call_model
+    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
     captured_messages = []
 
@@ -593,9 +586,8 @@ async def test_call_model_injects_workspace_context_and_allows_multistep_in_code
 
 @pytest.mark.asyncio
 async def test_evaluate_context_skips_web_fallback_for_empty_code_tool(mock_config):
-    from langchain_core.messages import AIMessage, HumanMessage
-
     from backend.mcp_server.orchestrator import evaluate_context
+    from langchain_core.messages import AIMessage, HumanMessage
 
     state = {
         "messages": [
@@ -613,9 +605,8 @@ async def test_evaluate_context_skips_web_fallback_for_empty_code_tool(mock_conf
 async def test_stream_answer_question_emits_agent_metrics_before_rate_limit(mock_config):
     from unittest.mock import MagicMock, patch
 
-    from langchain_core.messages import AIMessage
-
     from backend.mcp_server.llm_loop import stream_answer_question
+    from langchain_core.messages import AIMessage
 
     agent_msg = AIMessage(
         content="",

@@ -19,7 +19,6 @@ from __future__ import annotations
 import logging
 
 import sentry_sdk
-
 from backend.mcp_server.tools.query_optimizer import (
     inject_temporal_context,
     optimize_search_query,
@@ -28,6 +27,7 @@ from backend.mcp_server.tools.scrapers import build_scraper
 from backend.mcp_server.tools.scrapers.cache import ScrapeCache
 from backend.mcp_server.tools.search_outcome import SearchOutcome
 from backend.mcp_server.tools.search_providers import get_search_provider
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -132,7 +132,7 @@ def _enrich(results: list[dict], web_settings: dict) -> list[dict]:
                 urls_to_fetch, timeout_per_url=timeout_per_url
             )
             enriched.update(newly_fetched)
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             # Never let scraping failures break the search result entirely.
             sentry_sdk.capture_exception(exc)
             logger.error("Scraper fetch_batch raised unexpectedly: %s", exc)

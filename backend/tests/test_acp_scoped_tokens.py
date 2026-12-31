@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
-
 from backend.acp.broker import AcpSessionBroker
 from backend.config import get_config
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

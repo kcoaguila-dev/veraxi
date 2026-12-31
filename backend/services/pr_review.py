@@ -14,8 +14,6 @@ from collections.abc import Callable, Sequence
 from typing import Any, Literal, cast
 
 import sentry_sdk
-from pydantic import BaseModel, Field
-
 from backend.ingestion.lint_findings import (
     build_sarif_payload,
     collect_lint_findings,
@@ -24,6 +22,8 @@ from backend.ingestion.lint_findings import (
 )
 from backend.ingestion.sarif import parse_sarif_payload, write_sarif_findings
 from backend.retrieval.vuln_queries import audit_diff_files
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 
@@ -223,7 +223,7 @@ def _default_ai_reviewer(
         parsed = json.loads(raw_content)
         comments = parsed.get("comments") if isinstance(parsed, dict) else []
         return [c for c in (comments or []) if isinstance(c, dict)]
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.warning("Structured AI review failed: %s", exc)
         sentry_sdk.capture_exception(exc)
         return []

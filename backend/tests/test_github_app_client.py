@@ -11,10 +11,9 @@ from unittest.mock import AsyncMock, patch
 
 import jwt
 import pytest
+from backend.services import github_app_client as gh_client
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-
-from backend.services import github_app_client as gh_client
 
 
 def _generate_rsa_pem() -> str:

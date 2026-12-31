@@ -2,6 +2,7 @@ import json
 import shutil
 import subprocess
 import sys
+
 from veraxi.cli.query import run_query
 from veraxi.cli.rules import _get_active_rules, audit_diff_against_rules
 from veraxi.cli.utils import resolve_project_scope
@@ -17,8 +18,7 @@ def _extract_diff_files(diff_text: str) -> list[str]:
         raw = line[4:].strip()
         if raw == "/dev/null":
             continue
-        if raw.startswith("b/"):
-            raw = raw[2:]
+        raw = raw.removeprefix("b/")
         if raw and raw not in seen:
             seen.add(raw)
             files.append(raw)
@@ -33,6 +33,7 @@ def _collect_local_ruff_sarif(files: list[str]) -> dict | None:
     try:
         proc = subprocess.run(
             ["ruff", "check", "--output-format", "sarif", "--no-cache", *py_files],
+            check=False,
             capture_output=True,
             text=True,
             timeout=60,

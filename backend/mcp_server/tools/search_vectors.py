@@ -1,10 +1,11 @@
-from concurrent.futures import ThreadPoolExecutor
 import logging
-import sentry_sdk
+from concurrent.futures import ThreadPoolExecutor
 
+import sentry_sdk
 from backend.config import get_config
 from backend.ingestion.chunk_embed import embed_code_text, embed_text, embed_text_sparse
 from backend.retrieval.merge_rank import VectorHit
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.qdrant_client import QdrantStorageClient
 from backend.storage.scope import scope_filter_values
 
@@ -110,7 +111,7 @@ def search_vectors(
             hits.extend(code_hits)
             hits.sort(key=lambda h: h.score, reverse=True)
             hits = hits[:limit]
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.debug("Optional code collection search skipped: %s", exc)
 

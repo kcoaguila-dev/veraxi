@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from typing import Literal
 
+from backend.acp.broker import get_acp_broker
 from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel
-
-from backend.acp.broker import get_acp_broker
 
 
 class AcpPermissionRequest(BaseModel):

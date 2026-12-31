@@ -139,7 +139,9 @@ def test_run_ingestion_rolls_back_neo4j_when_write_to_graph_raises_midway():
 
 
 def test_section_summaries_rolls_back_qdrant_points_on_neo4j_failure():
-    from backend.ingestion.section_summaries import generate_and_insert_section_summaries
+    from backend.ingestion.section_summaries import (
+        generate_and_insert_section_summaries,
+    )
 
     mock_qdrant = MagicMock()
     mock_qdrant.insert_points.return_value = ["sum-1"]

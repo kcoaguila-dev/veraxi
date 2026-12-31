@@ -5,8 +5,6 @@ import re
 from functools import lru_cache
 
 import sentry_sdk
-from openai import OpenAI, OpenAIError
-
 from backend.config import get_config
 from backend.evaluation.lexical import (
     _CJK_RE,
@@ -14,10 +12,16 @@ from backend.evaluation.lexical import (
     MULTILINGUAL_NEGATIONS,
     get_stopwords,
     is_meaningful_token,
-    normalize_numbers as _normalize_numbers,
     pretokenize_cjk,
+)
+from backend.evaluation.lexical import (
+    normalize_numbers as _normalize_numbers,
+)
+from backend.evaluation.lexical import (
     stem_word as _stem,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from openai import OpenAI, OpenAIError
 
 logger = logging.getLogger(__name__)
 
@@ -421,7 +425,7 @@ def _parse_grounding_score(result_content: str) -> float | None:
 
         score = float(score_val)
         return max(0.0, min(1.0, score))
-    except (OpenAIError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+    except (OpenAIError, *SERVICE_BOUNDARY_ERRORS) as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"Failed to parse grounding score: {e}")
         return 0.0
@@ -507,7 +511,7 @@ def evaluate_groundedness(
         return _call_llm_for_grounding(
             config, context_text, response_text, api_key=api_key, model_name=model_name
         )
-    except (OpenAIError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+    except (OpenAIError, *SERVICE_BOUNDARY_ERRORS) as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"Error calculating LLM grounding score: {e}")
         return 0.0

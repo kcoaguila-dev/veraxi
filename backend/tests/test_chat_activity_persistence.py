@@ -2,13 +2,12 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-
 from backend.routes.chat import (
     _extract_messages_from_state,
     _record_activity_event,
     _save_activity_history,
 )
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 
 def test_activity_events_are_restored_on_history_reads():

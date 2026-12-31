@@ -3,7 +3,6 @@
 import os
 
 import pytest
-
 from backend.security import token_vault
 from backend.security.token_vault import (
     TokenVaultError,

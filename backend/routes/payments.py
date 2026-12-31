@@ -6,15 +6,14 @@ at module load time.
 """
 
 import asyncio
-from datetime import UTC, datetime
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 import sentry_sdk
+from backend.config import get_config
 from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel
-
-from backend.config import get_config
 
 logger = logging.getLogger(__name__)
 

@@ -16,6 +16,7 @@ import time
 from datetime import UTC
 from unittest.mock import Mock
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from fastapi import HTTPException
 from supabase import Client
 
@@ -135,5 +136,5 @@ def _record_last_used(key_hash: str, supabase: Client) -> None:
         supabase.table("api_keys").update(
             {"last_used_at": datetime.now(UTC).isoformat()}
         ).eq("key_hash", key_hash).execute()
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         logger.warning(f"Failed to update last_used_at for API key: {e}")

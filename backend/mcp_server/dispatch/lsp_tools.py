@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+
 LSP_TOOL_NAMES = {"lsp_definition", "lsp_references", "lsp_diagnostics"}
 
 
@@ -86,7 +88,7 @@ async def execute_lsp_tool(tool_name: str, args: dict | None, tenant_id: str) ->
             content=t_input.get("content"),
         )
         return {"status": "ok", "tool": tool_name, **res}
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         return {
             "status": "lsp_error",
             "tool": tool_name,

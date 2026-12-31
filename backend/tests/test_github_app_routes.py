@@ -11,13 +11,12 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
 from backend.routes import code_intel as code_intel_routes
 from backend.routes import github_app as gh_routes
 from backend.tests.test_integrations_routes import _FakeTable
 from backend.tests.test_oauth_service import FakeRedis
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 
 class _FakeSupabase:

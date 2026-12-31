@@ -5,10 +5,9 @@ module imported, following test_memory_routes.py's harness pattern.
 """
 
 import pytest
+from backend.routes import corpus_insights as routes
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from backend.routes import corpus_insights as routes
 
 FAKE_BRIEFING = {
     "tenant": "tenant-1",

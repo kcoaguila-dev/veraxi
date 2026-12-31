@@ -16,11 +16,10 @@ import time
 from urllib.parse import urlparse
 
 import sentry_sdk
-from fastapi import Depends, HTTPException, Request
-from pydantic import BaseModel
-
 from backend.security.ssrf import SsrfBlockedError, validate_external_url
 from backend.services import integration_store as store
+from fastapi import Depends, HTTPException, Request
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 

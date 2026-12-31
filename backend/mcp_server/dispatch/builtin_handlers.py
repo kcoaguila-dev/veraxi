@@ -15,6 +15,7 @@ from backend.mcp_server.dispatch.tool_catalog import (
     _has_active_repo_context,
     _resolve_active_repo,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -441,7 +442,7 @@ def _handle_run_python_code(ctx: ToolDispatchContext) -> tuple[list[Any], list[A
             resp.raise_for_status()
             data = resp.json()
             source_label = "Python Sandbox (Remote)"
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError):
+        except SERVICE_BOUNDARY_ERRORS:
             # Fallback to zero-trust local execution
             data = None
 
@@ -459,7 +460,7 @@ def _handle_run_python_code(ctx: ToolDispatchContext) -> tuple[list[Any], list[A
         try:
             data = execute_python_code(code_to_run)
             source_label = "Python Sandbox (Zero-Trust)"
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
 
             class CodeErrorHit:
                 def __init__(self, err: Exception) -> None:
@@ -588,7 +589,7 @@ def _handle_fetch_url(ctx: ToolDispatchContext) -> tuple[list[Any], list[Any]]:
                 self.sources = [url]
 
         return [UrlHit(resp.text, tool_input["url"])], []
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
 
         class UrlErrorHit:
             def __init__(self, err, url):

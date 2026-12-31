@@ -3,11 +3,10 @@ import logging
 from typing import Any
 
 import sentry_sdk
-from openai import OpenAI
-
 from backend.config import get_config
 from backend.ingestion.entity_resolution import is_clean_entity_name
 from backend.prompts import get_extraction_prompt
+from openai import OpenAI
 
 logger = logging.getLogger(__name__)
 

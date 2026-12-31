@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from backend.services.db_migrations import (
     MigrationChecksumError,
     apply_migrations,

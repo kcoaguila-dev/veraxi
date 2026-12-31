@@ -2,7 +2,6 @@ import logging
 from typing import Any
 
 import sentry_sdk
-
 from backend.config import get_config
 from backend.storage.entity_keys import (
     acronym_of,
@@ -10,6 +9,7 @@ from backend.storage.entity_keys import (
     normalize_name,
     strip_generic_suffix,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 
 logger = logging.getLogger(__name__)
@@ -112,7 +112,7 @@ def _backpropagate_links_to_qdrant(
             collection_name=config.qdrant_collection_name,
             payload_by_point_id=updates_by_point_id,
         )
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as q_exc:
+    except SERVICE_BOUNDARY_ERRORS as q_exc:
         sentry_sdk.capture_exception(q_exc)
         logger.warning(f"Could not back-propagate links to Qdrant: {q_exc}")
 

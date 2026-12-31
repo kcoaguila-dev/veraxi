@@ -272,10 +272,9 @@ def test_real_end_to_end_qdrant_retrieval_quality_gate() -> None:
     import json
     from pathlib import Path
 
-    from qdrant_client import QdrantClient
-
     from backend.storage.embeddings import embed_text, embed_text_sparse
     from backend.storage.qdrant_client import QdrantStorageClient
+    from qdrant_client import QdrantClient
 
     dataset_path = (
         Path(__file__).resolve().parents[1] / "evaluation" / "seed_dataset.json"

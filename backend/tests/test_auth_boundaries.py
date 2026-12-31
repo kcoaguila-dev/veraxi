@@ -3,11 +3,10 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi.testclient import TestClient
-
 from backend.api_gateway import _get_jwt_payload, app
 from backend.config import get_config
 from backend.routes.code_intel import _allowed_roots
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

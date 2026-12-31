@@ -17,9 +17,6 @@ import logging
 import time
 
 import sentry_sdk
-from fastapi import Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel
-
 from backend.sandbox.base import normalize_settings
 from backend.sandbox.git_diff import (
     GitError,
@@ -36,6 +33,9 @@ from backend.sandbox.git_diff import (
 from backend.sandbox.manager import SandboxManager
 from backend.sandbox.ws_runner_provider import GLOBAL_REGISTRY, WsRunnerProvider
 from backend.services import sandbox_store as store
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from fastapi import Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
@@ -482,7 +482,7 @@ def _register_sandbox_ws_route(app_router, _get_supabase, _manager):
                 await provider.handle_message(tenant_id, raw)
         except WebSocketDisconnect:
             logger.info("veraxi-runner disconnected for tenant %s", tenant_id)
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.warning("Runner websocket error for tenant %s: %s", tenant_id, e)
         finally:

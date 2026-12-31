@@ -39,7 +39,6 @@ from pathlib import Path
 from typing import Any
 
 import sentry_sdk
-
 from backend.ingestion.sarif import parse_sarif_payload, write_sarif_findings
 
 logger = logging.getLogger(__name__)

@@ -55,6 +55,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -500,8 +501,8 @@ def write_vuln_records_batch(
 
 
 from backend.ingestion.vuln_feeds import (  # noqa: F401
-    _collect_cve_ids,
     _collect_cpe_matches,
+    _collect_cve_ids,
     _default_nvd_params,
     _english_description,
     _extract_affected,
@@ -560,6 +561,7 @@ def index_vuln_vectors(
     if not records:
         return 0
     import uuid
+
     from backend.config import get_config
     from backend.ingestion.chunk_embed import embed_text, embed_text_sparse
 
@@ -613,7 +615,7 @@ def fetch_and_write_vuln_intel(
     if cve_ids:
         try:
             apply_epss(records, fetch_epss_scores(cve_ids, client=http_client))
-        except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TimeoutError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             import sentry_sdk
 
             sentry_sdk.capture_exception(exc)

@@ -7,12 +7,11 @@ import asyncio
 import logging
 
 import httpx
-from fastapi import Depends, HTTPException
-from pydantic import BaseModel
-
 from backend.security.ssrf import SsrfBlockedError
 from backend.services import integration_store as store
 from backend.services import openapi_importer
+from fastapi import Depends, HTTPException
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 

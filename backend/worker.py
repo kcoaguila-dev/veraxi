@@ -5,9 +5,9 @@ from typing import Any
 import sentry_sdk
 from arq import cron
 from arq.connections import RedisSettings
-
 from backend.config import get_config
 from backend.ingestion.__main__ import run_ingestion
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +80,7 @@ async def process_ingestion_task(
     if byod_ref is not None:
         try:
             byod_payload = await _load_and_consume_byod_override(redis, byod_ref)
-        except (OSError, RuntimeError, ValueError, KeyError, TimeoutError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.error("Failed decrypting BYOD config for tenant %s", tenant_id)
             byod_payload = None
@@ -171,9 +171,8 @@ async def sync_github_repo_task(
         return {"status": "skipped", "reason": "free_or_dormant_tenant"}
     import json
 
-    from supabase import create_client
-
     from backend.services.github_sync import run_sync_for_integration
+    from supabase import create_client
 
     logger.info(f"Worker received GitHub sync task for tenant {tenant_id}")
     config = get_config()
@@ -202,9 +201,8 @@ async def index_github_app_repo_task(
     branch: str | None = None,
 ):
     """Background worker task to ephemerally index a GitHub App repository."""
-    from supabase import create_client
-
     from backend.services.github_app_ingest import index_github_app_repo
+    from supabase import create_client
 
     config = get_config()
     if not config.supabase_url or not config.supabase_service_key:
@@ -230,10 +228,9 @@ async def sync_github_app_push_task(
     branch: str | None = None,
 ):
     """Background worker task to incrementally refresh GitHub App repos on push."""
-    from supabase import create_client
-
     from backend.services import github_app_store as gh_store
     from backend.services.github_app_ingest import update_github_app_repo_incremental
+    from supabase import create_client
 
     config = get_config()
     if not config.supabase_url or not config.supabase_service_key:

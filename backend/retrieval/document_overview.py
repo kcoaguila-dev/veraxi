@@ -13,9 +13,9 @@ import re
 from typing import Any
 
 import sentry_sdk
-
 from backend.config import get_config
 from backend.retrieval.merge_rank import VectorHit
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 
@@ -482,7 +482,7 @@ def _fetch_graph_context(
             limit=15,
         )
         top_entities = _filter_entities(raw_entities)
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Failed fetching top entities for %s: %s", source_name, exc)
 
@@ -495,7 +495,7 @@ def _fetch_graph_context(
                 limit=20,
             )
             top_relations = _filter_relations(raw_rels)[:15]
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning("Failed fetching top relations for %s: %s", source_name, exc)
     return top_entities, top_relations

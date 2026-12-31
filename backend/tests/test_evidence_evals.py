@@ -7,7 +7,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from backend.evaluation.ablation import (
     CODE_ABLATION_CONFIGURATIONS,
     CONFIGURATIONS,

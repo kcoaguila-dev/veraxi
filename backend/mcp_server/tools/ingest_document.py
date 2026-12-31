@@ -2,8 +2,8 @@ import os
 from typing import Any
 
 import httpx
-
 from backend.config import get_config
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 
 def mcp_ingest_document(
@@ -122,7 +122,7 @@ def mcp_ingest_document(
             "error": f"HTTP Error during ingestion: {e!s}",
             "details": response_text,
         }
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         return {"error": f"Unexpected error: {e!s}"}
 
 
@@ -151,5 +151,5 @@ def mcp_get_ingest_status(tenant_id: str, job_id: str) -> dict[str, Any]:
             return response.json()
     except httpx.HTTPError as e:
         return {"error": f"HTTP Error checking status: {e!s}"}
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         return {"error": f"Unexpected error: {e!s}"}

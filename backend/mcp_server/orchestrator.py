@@ -11,16 +11,6 @@ from datetime import UTC, datetime
 from typing import Annotated, Any, TypedDict
 
 import sentry_sdk
-from langchain_core.messages import (
-    BaseMessage,
-    HumanMessage,
-    SystemMessage,
-    ToolMessage,
-)
-from langgraph.graph import END, START, StateGraph
-from langgraph.graph.message import add_messages
-from pydantic import BaseModel, Field
-
 from backend.config import get_config
 from backend.mcp_server.formatter import (
     _finalize_metrics,
@@ -32,6 +22,16 @@ from backend.mcp_server.formatter import (
 )
 from backend.mcp_server.tool_dispatch import get_tools
 from backend.retrieval.provenance import build_provenance
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from langchain_core.messages import (
+    BaseMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+)
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +48,6 @@ _THINKING_CONTENT_TYPES = frozenset({"thinking", "redacted_thinking", "reasoning
 
 
 from backend.mcp_server.orchestrator_llm import (  # noqa: F401
-    _ReasoningStrippedChatLiteLLM,
     _ainvoke_with_rate_limit_retry,
     _ainvoke_with_tool_recovery,
     _create_chat_llm,
@@ -60,6 +59,7 @@ from backend.mcp_server.orchestrator_llm import (  # noqa: F401
     _is_retryable_tool_error,
     _is_tool_generation_error,
     _prepare_messages_for_no_tools,
+    _ReasoningStrippedChatLiteLLM,
     _request_api_key,
     _request_base_url,
     _sanitize_messages_for_provider,
@@ -552,7 +552,7 @@ async def execute_tools(state: AgentState):
                 if context_str and context_str != "No results found."
                 else None
             )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.warning("Failed to generate embedding for context: %s", repr(e))
             import sentry_sdk
 
@@ -717,7 +717,7 @@ async def web_search_fallback(state: AgentState):
             content=_build_crag_grounding_prompt(context_str)
         )
         return {"messages": [grounding_message], "retrieved_context": context_str}
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"CRAG Web Search failed: {e}")
         return {
@@ -822,7 +822,7 @@ async def evaluate_context(state: AgentState):
     try:
         res = await structured_llm_grader.ainvoke(grade_prompt)
         score = getattr(res, "binary_score", "no")
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"CRAG Evaluation failed: {e}. Defaulting to 'no'.")
         score = "no"

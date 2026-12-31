@@ -13,7 +13,6 @@ import subprocess
 from types import SimpleNamespace
 
 import pytest
-
 from backend.ingestion import lint_findings
 from backend.ingestion.lint_findings import (
     build_sarif_payload,

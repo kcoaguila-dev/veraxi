@@ -9,7 +9,6 @@ from collections.abc import AsyncGenerator
 from typing import Any
 
 import sentry_sdk
-
 from backend.acp.driver import AcpDriverError, LocalAcpDriver
 from backend.acp.protocol import (
     build_friendly_acp_error,

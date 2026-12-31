@@ -13,6 +13,8 @@ import os
 import re
 from typing import Any, cast
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+
 try:
     from deepeval.models.base_model import DeepEvalBaseLLM
 except ImportError:  # pragma: no cover - optional eval dependency in slim CI
@@ -20,10 +22,9 @@ except ImportError:  # pragma: no cover - optional eval dependency in slim CI
     class DeepEvalBaseLLM:  # type: ignore[no-redef]
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             pass
+from backend.config import get_config
 from openai import AsyncOpenAI, OpenAI
 from pydantic import BaseModel
-
-from backend.config import get_config
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +113,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
                 response_format=cast(Any, _schema_response_format(schema)),
                 temperature=0.0,
             )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             logger.debug("json_schema rejected (%s); falling back to json_object", exc)
             response = self.client.chat.completions.create(
                 model=self.model_name,
@@ -141,7 +142,7 @@ class OpenAIDeepEvalModel(DeepEvalBaseLLM):
                 response_format=cast(Any, _schema_response_format(schema)),
                 temperature=0.0,
             )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             logger.debug("async json_schema rejected (%s); falling back to json_object", exc)
             response = await self.async_client.chat.completions.create(
                 model=self.model_name,

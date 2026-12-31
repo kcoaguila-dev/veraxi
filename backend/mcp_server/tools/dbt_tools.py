@@ -9,6 +9,7 @@ import logging
 from typing import Any
 
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +60,7 @@ def dataset_discovery(
 
     try:
         return _dataset_discovery(query, tenant_id=tenant_id, client=client)
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.error("dataset_discovery failed for %s: %s", query, e)
         return {"query": query, "matches": [], "error": str(e)}

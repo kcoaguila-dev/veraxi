@@ -1,8 +1,8 @@
 import json
 import os
 import sys
-import urllib.request
 import urllib.error
+import urllib.request
 from pathlib import Path
 
 
@@ -20,11 +20,11 @@ def _upload_file(filepath: Path, endpoint: str, key: str | None):
 
     # We construct the multipart body
     body = bytearray()
-    body.extend(f"--{boundary}\r\n".encode("utf-8"))
-    body.extend(f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'.encode("utf-8"))
+    body.extend(f"--{boundary}\r\n".encode())
+    body.extend(f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'.encode())
     body.extend(b"Content-Type: application/octet-stream\r\n\r\n")
     body.extend(file_data)
-    body.extend(f"\r\n--{boundary}--\r\n".encode("utf-8"))
+    body.extend(f"\r\n--{boundary}--\r\n".encode())
 
     req = urllib.request.Request(f"{endpoint}/api/admin/ingest/upload", data=body)
     req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
@@ -69,10 +69,9 @@ def run_ingest(
     CLI Document & URL Ingest
     """
     # Remove trailing slash from endpoint if present
-    if endpoint.endswith('/'):
-        endpoint = endpoint[:-1]
+    endpoint = endpoint.removesuffix('/')
 
-    if target.startswith("http://") or target.startswith("https://"):
+    if target.startswith(("http://", "https://")):
         _ingest_url(target, endpoint, key)
     else:
         path = Path(target)

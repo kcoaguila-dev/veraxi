@@ -19,6 +19,7 @@ import urllib.request
 from typing import Any, ClassVar
 
 from backend.mcp_server.tools.scrapers.headers import get_browser_headers
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +98,7 @@ class RobotsGate:
                 if resp.status == 200:
                     text = resp.read().decode("utf-8", errors="replace")
                     cls._parse_robots_txt(text, rules)
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             # If robots.txt fails or 404s, allow scraping with default pacing
             logger.debug("Domain %s robots.txt lookup skipped: %s", domain, exc)
 
@@ -151,6 +152,6 @@ class RobotsGate:
                 time.sleep(sleep_needed)
 
             return True
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             logger.debug("RobotsGate check_and_wait error for %s: %s", url, exc)
             return True

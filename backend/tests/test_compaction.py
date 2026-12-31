@@ -1,9 +1,8 @@
 """Manual compaction: splitting, applying, clearing, validation."""
 
 import pytest
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
-
 from backend.mcp_server import compaction as comp
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 
 
 def _history(turns: int = 6) -> list[BaseMessage]:
@@ -238,12 +237,11 @@ async def test_e2e_checkpointer_compact_activity_sync_guard_and_restore(monkeypa
     from contextlib import ExitStack
     from types import SimpleNamespace
 
+    from backend.mcp_server.orchestrator import _get_workflow
+    from backend.routes import chat as chat_routes
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from langgraph.checkpoint.memory import InMemorySaver
-
-    from backend.mcp_server.orchestrator import _get_workflow
-    from backend.routes import chat as chat_routes
 
     memory = InMemorySaver()
     graph = _get_workflow().compile(checkpointer=memory)

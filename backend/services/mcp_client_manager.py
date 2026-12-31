@@ -32,12 +32,11 @@ from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 
 import sentry_sdk
+from backend.security.ssrf import validate_external_url
+from backend.services import integration_store as store
 from mcp import ClientSession
 from mcp.client.sse import sse_client
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
-
-from backend.security.ssrf import validate_external_url
-from backend.services import integration_store as store
 
 logger = logging.getLogger(__name__)
 

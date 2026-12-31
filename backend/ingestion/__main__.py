@@ -1,8 +1,8 @@
-from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
 import hashlib
 import logging
 import threading
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from typing import Any
 
 from backend.config import get_config
@@ -20,6 +20,7 @@ from backend.ingestion.graph_write import (
     _alias_matches_chunk,
     write_to_graph,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 
@@ -211,7 +212,7 @@ def _find_superseded_versions(
         existing_chunks = qdrant.scroll_source_chunks(
             collection_name, tenant_id, [source]
         )
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.warning("Failed to inspect prior versions for source=%s: %s", source, exc)
         return {}
     if not isinstance(existing_chunks, list):
@@ -253,7 +254,7 @@ def _prune_superseded_versions(
                 collection_name=collection_name,
             )
             pruned_docs += 1
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             import sentry_sdk
 
             sentry_sdk.capture_exception(exc)

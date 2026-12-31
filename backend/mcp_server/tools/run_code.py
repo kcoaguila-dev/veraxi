@@ -13,6 +13,8 @@ import sys
 import tempfile
 from typing import Any
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+
 # Harness executed inside the child process.
 # Keeps the harness self-contained so that no external packages are needed.
 _SANDBOX_HARNESS = r"""
@@ -259,7 +261,7 @@ def execute_python_code(code: str, timeout: int = 10) -> dict[str, Any]:
             "stderr": f"Execution timed out after {timeout} seconds.\n{stderr_txt}",
             "exit_code": 124,
         }
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         return {
             "stdout": "",
             "stderr": f"Failed to execute code in sandbox: {e!s}",

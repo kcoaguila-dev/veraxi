@@ -4,6 +4,7 @@ import platform
 import shutil
 import urllib.error
 import urllib.request
+
 from veraxi.cli.client_configs import CLIENT_PATH_RESOLVERS
 
 

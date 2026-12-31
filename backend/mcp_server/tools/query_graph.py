@@ -1,11 +1,11 @@
 import logging
 import re
-import sentry_sdk
-from neo4j.exceptions import DriverError, Neo4jError
 
+import sentry_sdk
 from backend.config import get_config
 from backend.retrieval.merge_rank import GraphHit
 from backend.retrieval.provenance import build_graph_path
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.scope import scope_filter_values
 
@@ -74,7 +74,7 @@ def _hydrate_graph_hits_from_qdrant(
                             continue
                         if k not in h.payload or not h.payload[k]:
                             h.payload[k] = v
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning(f"Failed to hydrate graph hits from Qdrant payloads: {exc}")
 
@@ -191,7 +191,8 @@ def query_graph(
     """
     config = get_config()
     neo4j = Neo4jStorageClient.from_config(config)
-    neo4j.ensure_entity_constraint("Entity")
+    if hasattr(neo4j, "ensure_entity_constraint"):
+        neo4j.ensure_entity_constraint("Entity")
 
     # max_hops is an integer and controlled/validated by us (or typed as int from MCP tool).
     # We must ensure it's a positive integer to avoid injection.
@@ -278,7 +279,8 @@ def query_graph_by_node_ids(
 
     config = get_config()
     neo4j = Neo4jStorageClient.from_config(config)
-    neo4j.ensure_entity_constraint("Entity")
+    if hasattr(neo4j, "ensure_entity_constraint"):
+        neo4j.ensure_entity_constraint("Entity")
 
     max_hops = min(max(1, int(max_hops)), MAX_ALLOWED_HOPS)
     repo_keys, source_ids = scope_filter_values(source_scope)
@@ -382,7 +384,7 @@ def seed_graph_hits_from_vectors(
                 )
                 if id_hits:
                     return id_hits
-            except (DriverError, Neo4jError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+            except SERVICE_BOUNDARY_ERRORS as exc:
                 sentry_sdk.capture_exception(exc)
                 logger.warning(
                     "Batched node-ID graph traversal failed, falling back to entity names: %s",
@@ -409,7 +411,7 @@ def seed_graph_hits_from_vectors(
                 if h.id not in seen_ids:
                     seen_ids.add(h.id)
                     g_hits.append(h)
-        except (DriverError, Neo4jError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning(f"Failed graph traversal for seed '{candidate}': {exc}")
 
@@ -425,7 +427,7 @@ def seed_graph_hits_from_vectors(
                 if h.id not in seen_ids:
                     seen_ids.add(h.id)
                     g_hits.append(h)
-        except (DriverError, Neo4jError, OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning(
                 f"Fallback query_graph failed for query '{query_text}': {exc}"

@@ -512,7 +512,7 @@ def test_impact_offline_static_scan(capsys, tmp_path):
 
     with patch(
         "backend.storage.neo4j_client.Neo4jStorageClient.from_config",
-        side_effect=Exception("Offline"),
+        side_effect=OSError("Offline"),
     ):
         run_impact("CustomClient", hops=2, root_dir=str(tmp_path), as_json=True)
         captured = capsys.readouterr()
@@ -706,11 +706,10 @@ def test_memory_stats(capsys):
 
 # 25. test_backend_cli_forwarding_compatibility: Verify legacy backend.cli forwarders map to veraxi.cli
 def test_backend_cli_forwarding_compatibility():
-    import veraxi.cli.auth as v_auth
-    import veraxi.cli.main as v_main
-
     import backend.cli.auth as b_auth
     import backend.cli.main as b_main
+    import veraxi.cli.auth as v_auth
+    import veraxi.cli.main as v_main
 
     assert b_main is v_main
     assert b_auth is v_auth
@@ -1175,6 +1174,7 @@ def test_cli_chat_mode_switching(monkeypatch, capsys):
 # 42. test_cli_chat_mode_command_line_arg: Test --mode flag in parser
 def test_cli_chat_mode_command_line_arg(monkeypatch):
     from unittest.mock import MagicMock
+
     from veraxi.cli.main import main
 
     mock_chat = MagicMock()
@@ -1189,6 +1189,7 @@ def test_cli_chat_mode_command_line_arg(monkeypatch):
 # 43. test_cli_chat_run_agent_stream_deep_mode: Test run_agent_stream in deep mode
 def test_cli_chat_run_agent_stream_deep_mode(monkeypatch, capsys):
     from unittest.mock import MagicMock
+
     from veraxi.cli.chat import run_agent_stream
 
     # Mock get_debate_workflow and its compiled app

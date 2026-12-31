@@ -4,6 +4,7 @@ import logging
 import re
 
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -99,19 +100,18 @@ def convert_document_to_markdown(
             )
             if text.strip():
                 return text
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as err:
+        except SERVICE_BOUNDARY_ERRORS as err:
             logger.warning(
                 f"pypdf extraction failed for {source_path_or_url}, falling back to Docling: {err}"
             )
 
     try:
+        from backend.config import get_config
         from docling.datamodel.pipeline_options import (
             PdfPipelineOptions,
             RapidOcrOptions,
         )
         from docling.document_converter import DocumentConverter, PdfFormatOption
-
-        from backend.config import get_config
 
         cfg = get_config()
         eff_ocr = cfg.docling_ocr_enabled if do_ocr is None else do_ocr
@@ -163,7 +163,7 @@ def extract_attachment_text(
         return convert_document_to_markdown(
             file_path, parser=parser, include_page_markers=False
         )
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as err:
+    except SERVICE_BOUNDARY_ERRORS as err:
         logger.warning(f"Could not convert attachment {filename}: {err}")
         return fallback
 

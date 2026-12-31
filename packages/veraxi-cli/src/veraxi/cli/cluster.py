@@ -1,5 +1,7 @@
 import json
+import logging
 import sys
+
 from veraxi.cli.utils import get_utc_now, resolve_project_scope
 
 _get_utc_now = get_utc_now
@@ -35,10 +37,9 @@ def get_cluster_repos(repo_name: str, tenant_id: str = "default") -> list[str]:
         for r in rows:
             for rep in r.get("repos", []):
                 sister_repos.add(rep)
-    except Exception:
-        pass
-
-    return sorted(list(sister_repos))
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
+    return sorted(sister_repos)
 
 
 def run_cluster(
@@ -96,7 +97,7 @@ def run_cluster(
                 for r in existing[0]["repos"]:
                     merged_repos.add(r)
 
-            final_repos = sorted(list(merged_repos))
+            final_repos = sorted(merged_repos)
 
             neo4j.execute_write(
                 """
@@ -139,9 +140,8 @@ def run_cluster(
             )
             neo4j.close()
             clusters = rows
-        except Exception:
-            pass
-
+        except (OSError, RuntimeError, ValueError) as _exc:
+            logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
         if as_json:
             print(json.dumps(clusters, indent=2))
             return

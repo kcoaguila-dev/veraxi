@@ -8,17 +8,18 @@ classifies dated snapshots / deprecated models as ``is_legacy=True``.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import logging
 import os
-from pathlib import Path
 import re
 import threading
 import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 import httpx
 import orjson
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -342,7 +343,7 @@ class ModelCatalogService:
                 return None
             parsed = self._parse_upstream_payload(raw)
             return parsed if parsed else None
-        except (httpx.HTTPError, OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             logger.warning("Remote model catalog fetch failed (%s); using snapshot", exc)
             return None
 

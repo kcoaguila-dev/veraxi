@@ -4,9 +4,9 @@ from collections.abc import Sequence
 from functools import lru_cache
 from typing import Any
 
-from langchain_core.messages import BaseMessage, SystemMessage
-
 from backend.prompts import CHAT_SYSTEM_PROMPT
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from langchain_core.messages import BaseMessage, SystemMessage
 
 logger = logging.getLogger(__name__)
 
@@ -192,7 +192,7 @@ def _count_tokens(model_name: str | None, text: str) -> int:
 
     try:
         return int(litellm.token_counter(model=model_name or "gpt-4o", text=text))
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError):
+    except SERVICE_BOUNDARY_ERRORS:
         return int(litellm.token_counter(model="gpt-4o", text=text))
 
 
@@ -277,7 +277,7 @@ def count_context_segments(
             "tool_results": _count_tokens(model_name, "\n".join(tool_result_parts)),
             "messages": _count_tokens(model_name, "\n".join(dialogue_parts)),
         }
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError):
+    except SERVICE_BOUNDARY_ERRORS:
         return None
 
 
@@ -513,7 +513,7 @@ def extract_follow_up_questions(
                 loaded = json.loads(raw_body)
                 if isinstance(loaded, list):
                     parsed_items = [str(item).strip() for item in loaded]
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError):
+            except SERVICE_BOUNDARY_ERRORS:
                 parsed_items = []
         if not parsed_items:
             for line in raw_body.splitlines():

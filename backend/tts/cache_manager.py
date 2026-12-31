@@ -2,6 +2,8 @@ import logging
 import os
 import time
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+
 logger = logging.getLogger(__name__)
 
 
@@ -38,5 +40,5 @@ def cleanup_audio_cache(cache_dir: str, max_files: int = 100, max_age_hours: int
                     f"Deleted cached audio (capacity limit): {os.path.basename(filepath)}"
                 )
 
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         logger.error(f"Error cleaning up audio cache: {e}")

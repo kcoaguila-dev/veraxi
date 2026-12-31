@@ -1,8 +1,7 @@
 import pytest
+from backend.mcp_server.server import apply_mcp_profile
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-
-from backend.mcp_server.server import apply_mcp_profile
 
 
 def get_test_server():

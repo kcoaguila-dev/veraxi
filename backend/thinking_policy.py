@@ -21,6 +21,7 @@ from urllib.parse import urlparse
 
 import httpx
 import litellm
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -425,7 +426,7 @@ def _capability_from_models_dev(bare: str) -> ThinkingCapability | None:
         from backend.services.model_catalog import get_model_catalog_service
 
         entry = get_model_catalog_service().get_model(bare)
-    except (ImportError, OSError, RuntimeError, ValueError, KeyError, AttributeError):
+    except (ImportError, *SERVICE_BOUNDARY_ERRORS):
         return None
     if entry is None:
         return None
@@ -809,7 +810,7 @@ async def _probe_ollama(origin: str, models: list[str]) -> LocalRuntimeProbe | N
                         runtime="ollama",
                     )
         return LocalRuntimeProbe(runtime="ollama", model_capabilities=caps)
-    except (OSError, RuntimeError, ValueError, KeyError, TimeoutError, TypeError):
+    except SERVICE_BOUNDARY_ERRORS:
         return None
 
 
@@ -848,7 +849,7 @@ async def _probe_llamacpp(origin: str, models: list[str]) -> LocalRuntimeProbe |
                 else:
                     caps[model] = _resolve_local_heuristic(model.lower(), runtime="llamacpp")
             return LocalRuntimeProbe(runtime="llamacpp", model_capabilities=caps)
-    except (OSError, RuntimeError, ValueError, KeyError, TimeoutError, TypeError):
+    except SERVICE_BOUNDARY_ERRORS:
         return None
 
 

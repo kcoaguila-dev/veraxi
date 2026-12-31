@@ -5,8 +5,6 @@ import logging
 import os
 import re
 
-from mcp.types import TextContent
-
 from backend.config import get_config
 from backend.mcp_server.handlers.tool_schemas import REGISTERED_TOOLS
 from backend.mcp_server.orchestrator_multi_agent import mcp_agentic_debate
@@ -25,8 +23,10 @@ from backend.mcp_server.tools.run_analytics import run_community_detection
 from backend.mcp_server.tools.search_vectors import search_vectors
 from backend.mcp_server.tools.update_document import update_document_metadata
 from backend.mcp_server.tools.update_entity import update_entity
+from backend.storage.errors import STORAGE_IO_ERRORS
 from backend.storage.graph_operations import insert_graph_nodes
 from backend.storage.quota import check_tenant_hard_cap
+from mcp.types import TextContent
 
 __all__ = ["REGISTERED_TOOLS", "TOOL_HANDLERS"]
 
@@ -201,16 +201,7 @@ def _resolve_pdf_printed_page(pdf_path: str, canvas_page: int) -> str | None:
             lbl = reader.page_labels[idx]
             if lbl:
                 return str(lbl)
-    except (
-        pypdf.errors.PyPdfError,
-        OSError,
-        RuntimeError,
-        ValueError,
-        KeyError,
-        TypeError,
-        TimeoutError,
-        AttributeError,
-    ) as exc:
+    except (pypdf.errors.PyPdfError, OSError, ValueError, RuntimeError) as exc:
         logger.debug(f"Failed to resolve printed page label for {pdf_path}: {exc}")
     return None
 
@@ -731,8 +722,8 @@ def _handle_purge_noisy_relationships(args: dict, tenant_id: str) -> list[TextCo
 
 
 def _handle_fact_check(args: dict, tenant_id: str) -> list[TextContent]:
-    from contextlib import redirect_stderr, redirect_stdout
     import io
+    from contextlib import redirect_stderr, redirect_stdout
 
     # Support legacy test mocks patching backend.cli.check.run_check without
     # creating a static mcp_server -> cli layer dependency.
@@ -761,7 +752,7 @@ def _handle_fact_check(args: dict, tenant_id: str) -> list[TextContent]:
             val = buf.getvalue()
             if val.strip():
                 return [TextContent(type="text", text=val)]
-    except (ImportError, AttributeError):
+    except STORAGE_IO_ERRORS:
         pass
 
     from backend.mcp_server.tools.fact_check import perform_fact_check

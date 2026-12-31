@@ -15,6 +15,7 @@ import logging
 from typing import Any
 
 from backend import context as byod_context
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -29,9 +30,8 @@ def build_browser_llm(model_name: str, api_key: str | None, base_url: str | None
     pointed at it unchanged. Without a base URL, the native provider client
     for the model's provider is used with the bare model name.
     """
-    from browser_use.llm import ChatAnthropic, ChatGoogle, ChatOpenAI
-
     from backend.mcp_server.orchestrator import normalize_litellm_model
+    from browser_use.llm import ChatAnthropic, ChatGoogle, ChatOpenAI
 
     normalized_model, final_base_url = normalize_litellm_model(model_name, base_url)
 
@@ -101,7 +101,7 @@ async def mcp_web_browser(task: str, llm: Any) -> dict[str, Any]:
         result = await agent.run()
         return {"status": "success", "result": result.final_result()}
 
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         logger.error(f"Browser action failed: {e}")
         error_msg = str(e).lower()
         if not browserbase_key and (

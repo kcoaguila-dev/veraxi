@@ -69,6 +69,7 @@ def test_resolve_entities_multi_domain_via_aliases_and_acronyms():
 
 def test_llm_extraction_auto_attaches_parenthetical_aliases():
     from unittest.mock import MagicMock, patch
+
     from backend.ingestion.extract import extract_entities_and_relations
 
     mock_resp = MagicMock()

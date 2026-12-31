@@ -7,6 +7,7 @@ import logging
 from typing import Any
 
 from backend.routes.chat_schemas import ChatRequest
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +35,7 @@ def _parse_code_meta(raw: Any) -> dict[str, Any]:
         raw = raw.decode("utf-8", errors="replace")
     try:
         parsed = json.loads(raw) if isinstance(raw, str) else raw
-    except (ValueError, TypeError):
+    except SERVICE_BOUNDARY_ERRORS:
         return meta
     if not isinstance(parsed, dict):
         return meta

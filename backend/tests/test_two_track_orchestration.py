@@ -1,11 +1,10 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from langchain_core.messages import HumanMessage, SystemMessage
-
 from backend.mcp_server.formatter import _prepend_system_messages
 from backend.mcp_server.tool_dispatch import execute_tools_internal
 from backend.prompts import CHAT_SYSTEM_PROMPT
+from langchain_core.messages import HumanMessage, SystemMessage
 
 
 def test_prepend_system_messages_with_custom_prompt():

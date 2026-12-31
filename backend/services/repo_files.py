@@ -17,6 +17,7 @@ import os
 from typing import Any
 
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -327,12 +328,12 @@ async def verify_tenant_repo_access(
 
     gh_row: dict[str, Any] | None = None
     sb = supabase if supabase is not None else _default_supabase()
-    if sb is not None:
+    if sb and hasattr(sb, "table"):
         try:
             from backend.services import github_app_store as gh_store
 
             gh_row = await asyncio.to_thread(gh_store.get_repo, sb, tenant_id, repo_key)
-        except (ImportError, AttributeError, OSError, RuntimeError, ValueError) as exc:
+        except (ImportError, *SERVICE_BOUNDARY_ERRORS) as exc:
             logger.debug("GitHub App store check skipped for %s: %s", repo_key, exc)
 
     if meta is None and gh_row is None:
@@ -406,7 +407,6 @@ async def _fetch_github_oauth_file(
         return None
     try:
         import httpx
-
         from backend.config import get_config
         from backend.services.oauth_service import get_valid_access_token
 
@@ -425,7 +425,7 @@ async def _fetch_github_oauth_file(
             if data.get("encoding") == "base64" and raw:
                 return base64.b64decode(raw).decode("utf-8", errors="replace")
             return raw if isinstance(raw, str) else None
-    except (OSError, RuntimeError, ValueError, TypeError):
+    except SERVICE_BOUNDARY_ERRORS:
         return None
 
 
@@ -647,7 +647,7 @@ async def _get_cached_github_tree(
                 parsed = json.loads(raw)
                 if isinstance(parsed, list):
                     return parsed
-        except (OSError, RuntimeError, ValueError, TypeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             logger.debug("Redis tree cache read skipped: %s", exc)
 
     cfg = config or get_config()
@@ -658,7 +658,7 @@ async def _get_cached_github_tree(
     if redis_client is not None and tree:
         try:
             await redis_client.setex(cache_key, _TREE_CACHE_TTL_SEC, json.dumps(tree))
-        except (OSError, RuntimeError, ValueError, TypeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             logger.debug("Redis tree cache write skipped: %s", exc)
     return tree
 

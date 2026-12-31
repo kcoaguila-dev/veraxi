@@ -10,13 +10,11 @@ from typing import Any
 
 import magic
 import sentry_sdk
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from pydantic import BaseModel
-
 from backend.config import get_config
 from backend.ingestion.document_parser import (
     convert_document_to_markdown as _convert_document_to_markdown,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 from backend.storage.quota import check_tenant_hard_cap
@@ -24,6 +22,8 @@ from backend.storage.source_registry import (
     delete_tenant_source,
     list_tenant_sources,
 )
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
@@ -79,9 +79,8 @@ async def _ensure_schema_exists(redis, tenant_id: str, sample_text: str):
         f"No schema found for tenant {tenant_id}. Auto-generating from ingested content..."
     )
     config = get_config()
-    from openai import AsyncOpenAI
-
     from backend.prompts import get_auto_ontology_prompt
+    from openai import AsyncOpenAI
 
     client = AsyncOpenAI(**config.get_llm_client_args())
     try:
@@ -102,7 +101,7 @@ async def _ensure_schema_exists(redis, tenant_id: str, sample_text: str):
         content = response.choices[0].message.content
         await redis.set(f"tenant:{tenant_id}:schema", content)
         logger.info(f"Auto-generated and saved schema for tenant {tenant_id}.")
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         logger.error(f"Failed to auto-generate schema: {e}")
 
 
@@ -215,7 +214,7 @@ async def _run_inline_ingestion_task(redis, job_id: str, *args) -> None:
         else:
             payload = {"status": "complete", "result": result}
         await redis.setex(key, 3600, json.dumps(payload))
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as err:
+    except SERVICE_BOUNDARY_ERRORS as err:
         logger.error(f"Inline ingestion job {job_id} failed: {err}")
         await redis.setex(key, 3600, json.dumps({"status": "error", "error": str(err)}))
     finally:
@@ -299,7 +298,7 @@ def _register_ingestion_data_routes(
                 ingest_request.language,
                 ingest_request.custom_stop_words,
             )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error during ingestion: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -328,7 +327,7 @@ def _register_ingestion_data_routes(
                 None,
                 model_name,
             )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error during memory ingestion: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -407,7 +406,7 @@ def _register_ingestion_data_routes(
             )
         except HTTPException:
             raise
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error during file ingestion: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -486,7 +485,7 @@ def _register_ingestion_url_route(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except HTTPException:
             raise
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error during URL ingestion: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -572,9 +571,8 @@ def _register_ingestion_status_and_schema_routes(
                 status_code=400, detail="Description exceeds maximum allowed length"
             )
         config = get_config()
-        from openai import AsyncOpenAI
-
         from backend.prompts import get_auto_ontology_prompt
+        from openai import AsyncOpenAI
 
         client = AsyncOpenAI(**config.get_llm_client_args())
         try:
@@ -589,7 +587,7 @@ def _register_ingestion_status_and_schema_routes(
                 temperature=data.temperature,
             )
             return json.loads(response.choices[0].message.content or "{}")
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             raise HTTPException(
                 status_code=500, detail=f"Failed to generate valid schema: {e!s}"

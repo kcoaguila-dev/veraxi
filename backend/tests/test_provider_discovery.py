@@ -6,14 +6,13 @@ import hashlib
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi.testclient import TestClient
-
 from backend.api_gateway import app
 from backend.services import provider_discovery as pd_mod
 from backend.services.provider_discovery import (
     ProviderDiscoveryError,
     ProviderDiscoveryService,
 )
+from fastapi.testclient import TestClient
 
 
 def _mock_http_response(status_code: int, payload: dict):
@@ -294,9 +293,9 @@ def test_discover_cache_evicts_expired_and_caps_size():
 
 
 def test_validate_provider_url_blocks_dns_rebinding_to_metadata(monkeypatch):
-    from fastapi import HTTPException
     from backend.routes.admin import _validate_provider_url
     from backend.security import ssrf as ssrf_mod
+    from fastapi import HTTPException
 
     monkeypatch.setattr(
         ssrf_mod, "_resolve", lambda host: ["169.254.169.254"]

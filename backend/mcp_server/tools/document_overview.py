@@ -6,9 +6,9 @@ import logging
 from typing import Any
 
 import sentry_sdk
-
 from backend.retrieval.document_overview import build_document_overview
 from backend.retrieval.merge_rank import VectorHit
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.scope import scope_filter_values
 
 logger = logging.getLogger(__name__)
@@ -85,7 +85,7 @@ def document_overview(
             neo4j_client=neo4j_client,
             focus=focus,
         )
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.error("document_overview failed: %s", exc)
         return {"tenant_id": tenant_id, "sources": [], "error": str(exc)}, []

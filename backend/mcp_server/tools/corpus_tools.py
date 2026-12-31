@@ -11,6 +11,7 @@ import logging
 from typing import Any
 
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +70,7 @@ def corpus_briefing(
         if include_markdown:
             briefing["markdown"] = render_briefing_markdown(briefing)
         return briefing
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.error("corpus_briefing failed: %s", e)
         return {

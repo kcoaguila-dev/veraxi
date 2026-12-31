@@ -33,9 +33,6 @@ from pathlib import Path
 from typing import Any
 
 import sentry_sdk
-from dotenv import load_dotenv
-from openai import AsyncOpenAI
-
 from backend.config import get_config
 from backend.evaluation.deepeval_model import (
     OpenAIDeepEvalModel,
@@ -50,6 +47,9 @@ from backend.retrieval.merge_rank import (
     merge_rank,
 )
 from backend.retrieval.provenance import format_graph_path
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from dotenv import load_dotenv
+from openai import AsyncOpenAI
 
 load_dotenv("backend/.env")
 
@@ -157,7 +157,7 @@ def load_jsonl_checkpoint(path: Path) -> dict[str, dict[str, Any]]:
             row = json.loads(stripped)
             case_id = str(row["case_id"])
             records[case_id] = row
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning("Skipping corrupt checkpoint line in %s: %s", path, exc)
     return records
@@ -383,7 +383,7 @@ def _build_default_async_generator() -> Callable[[str, str], Awaitable[str | Non
                     temperature=0.0,
                 )
                 return strip_think_and_fences(resp.choices[0].message.content or "")
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as exc:
+            except SERVICE_BOUNDARY_ERRORS as exc:
                 if "429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc):
                     await asyncio.sleep(RETRY_BASE_DELAY_S * (attempt + 1))
                     continue
@@ -505,7 +505,7 @@ async def _score_deepeval_strategy(
         try:
             await metric.a_measure(test_case)
             out[key] = round(float(metric.score), 4) if metric.score is not None else None
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning("DeepEval metric %s failed: %s", key, exc)
             out[key] = None

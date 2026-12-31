@@ -5,6 +5,8 @@ import logging
 import re
 from functools import lru_cache
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+
 logger = logging.getLogger(__name__)
 
 # Precompiled regex for CJK unicode ranges (Chinese, Japanese, Korean)
@@ -151,7 +153,7 @@ def _load_spacy_lang_stopwords(lang_code: str) -> frozenset[str]:
         words = getattr(mod, "STOP_WORDS", None)
         if words:
             return frozenset(words)
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.debug(f"Could not load spaCy stop words for '{lang_code}': {exc}")
 
     # Fallback minimal English stop word list

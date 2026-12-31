@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import sentry_sdk
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 _orjson: Any = None
 try:
@@ -52,12 +53,12 @@ from backend.ingestion.code_graph import (
     write_index_meta,
     write_repo_code_graph_with_key,
 )
-from backend.ingestion.merkle import compute_repo_merkle, diff_merkle_hashes
 from backend.ingestion.dependencies import (
     extract_dependencies_from_file,
     extract_dependencies_from_repo,
     is_dependency_manifest_path,
 )
+from backend.ingestion.merkle import compute_repo_merkle, diff_merkle_hashes
 from backend.services import github_app_client as gh_client
 from backend.services import github_app_store as gh_store
 
@@ -165,7 +166,7 @@ async def _load_merkle_state(
             return None, {}
         data = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else str(raw))
         return data.get("merkle_root"), dict(data.get("file_hashes") or {})
-    except (OSError, RuntimeError, ValueError, TypeError, KeyError):
+    except SERVICE_BOUNDARY_ERRORS:
         return None, {}
 
 
@@ -184,7 +185,7 @@ async def _save_merkle_state(
             86400 * 7,
             json.dumps({"merkle_root": merkle_root, "file_hashes": file_hashes}),
         )
-    except (OSError, RuntimeError, ValueError, TypeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.debug("Merkle state save skipped: %s", exc)
 
 
@@ -212,7 +213,7 @@ async def _load_shared_graph(
             data.get("edges") or [],
             repo_key=repo_full_name,
         )
-    except (OSError, RuntimeError, ValueError, TypeError, KeyError):
+    except SERVICE_BOUNDARY_ERRORS:
         return None
 
 
@@ -256,7 +257,7 @@ async def _save_shared_graph(
                 86400,
                 compressed,
             )
-    except (OSError, RuntimeError, ValueError, TypeError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         logger.debug("Merkle state save skipped: %s", exc)
 
 

@@ -18,10 +18,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from concurrent.futures import TimeoutError as FuturesTimeoutError
 
 import sentry_sdk
-
 from backend.mcp_server.tools.scrapers.cache import ScrapeCache
 from backend.mcp_server.tools.scrapers.robots_gate import RobotsGate
 from backend.mcp_server.tools.scrapers.sanitizer import is_bot_challenge_or_boilerplate
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +60,7 @@ def _fetch_one(url: str, timeout: float) -> tuple[str, str]:
                 return url, ""
             ScrapeCache.set(url, extracted)
         return url, extracted
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+    except SERVICE_BOUNDARY_ERRORS as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Trafilatura failed for %s: %s", url, exc)
         return url, ""
@@ -102,7 +102,7 @@ class TrafilaturaScraper:
                         logger.warning(
                             "Trafilatura timed out for %s", future_to_url.get(future)
                         )
-                    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as exc:
+                    except SERVICE_BOUNDARY_ERRORS as exc:
                         sentry_sdk.capture_exception(exc)
                         logger.warning("Trafilatura fetch_batch error: %s", exc)
             except FuturesTimeoutError:

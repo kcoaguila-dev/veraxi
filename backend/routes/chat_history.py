@@ -10,9 +10,9 @@ import uuid
 from typing import Any
 
 import sentry_sdk
-from langchain_core.messages import AIMessage, HumanMessage
-
 from backend.routes.chat_schemas import ImportedMessage
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from langchain_core.messages import AIMessage, HumanMessage
 
 logger = logging.getLogger(__name__)
 
@@ -438,7 +438,7 @@ async def _collect_turn_files_changed(
         if not summary.get("files"):
             return None
         return summary
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.warning(f"Failed to collect files_changed for thread {thread_id}: {e}")
         return None
@@ -509,7 +509,7 @@ async def _trim_activities_after_compact(
         await _store_thread_activity_entries(
             redis_client, tenant_id, thread_id, trimmed
         )
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.warning(f"Failed to reconcile thread_activities on compact: {e}")
 
@@ -540,7 +540,7 @@ async def _reconcile_activities_on_restore(
         await _store_thread_activity_entries(
             redis_client, tenant_id, thread_id, trimmed
         )
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.warning(f"Failed to reconcile thread_activities on restore: {e}")
 

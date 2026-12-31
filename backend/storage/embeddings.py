@@ -190,9 +190,8 @@ def get_code_embedding_model() -> _DenseEmbeddingAdapter:
 @lru_cache(maxsize=1)
 def get_sparse_embedding_model():
     """Load sparse model once and cache it."""
-    from fastembed import SparseTextEmbedding
-
     from backend.config import get_config
+    from fastembed import SparseTextEmbedding
 
     config = get_config()
     model_name = config.sparse_embedding_model_name

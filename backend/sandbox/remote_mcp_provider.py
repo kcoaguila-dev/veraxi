@@ -14,9 +14,14 @@ decrypted per-tenant secrets.
 import logging
 
 import sentry_sdk
-
-from backend.sandbox.base import ExecEvent, SandboxError, SandboxProvider, SandboxSessionInfo
+from backend.sandbox.base import (
+    ExecEvent,
+    SandboxError,
+    SandboxProvider,
+    SandboxSessionInfo,
+)
 from backend.security.ssrf import SsrfBlockedError, validate_external_url
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -122,7 +127,7 @@ class RemoteMcpProvider(SandboxProvider):
         self._check(session_id)
         try:
             result = await self._call("exec", {"command": cmd, "cwd": cwd, "timeout_sec": timeout_sec})
-        except (OSError, RuntimeError, ValueError, TimeoutError, KeyError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             yield ExecEvent(kind="stderr", data=str(e))
             yield ExecEvent(kind="exit", data="", exit_code=1)

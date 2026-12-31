@@ -1,15 +1,14 @@
 """Route tests for /api/v1/sandboxes/* with a mocked Supabase client."""
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from starlette.websockets import WebSocketDisconnect
-
 from backend.routes import sandboxes as sandbox_routes
 from backend.sandbox.manager import SandboxManager
 from backend.sandbox.ws_runner_provider import GLOBAL_REGISTRY
 from backend.security.token_vault import decrypt_secrets
 from backend.services import sandbox_store as store
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 from test_sandbox_manager import FakeProvider, FakeSupabase
 
 

@@ -13,8 +13,8 @@ import logging
 from typing import Any
 
 import sentry_sdk
-
 from backend.ingestion.chunk_embed import embed_text, embed_text_sparse
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -132,7 +132,7 @@ def generate_and_insert_section_summaries(
                 continue
             vec = embed_text(summary_text)
             s_vec = embed_text_sparse(summary_text)
-        except (OSError, RuntimeError, ValueError, KeyError, TimeoutError) as exc:
+        except SERVICE_BOUNDARY_ERRORS as exc:
             sentry_sdk.capture_exception(exc)
             logger.warning("Section summary skipped for %s (%s): %s", source, idx, exc)
             continue

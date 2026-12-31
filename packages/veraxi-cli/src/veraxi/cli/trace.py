@@ -1,4 +1,5 @@
 import json
+import logging
 import sys
 
 
@@ -40,9 +41,8 @@ def run_trace(
         neo4j.close()
         for r in rows:
             paths_data.append({"nodes": r.get("nodes", []), "rels": r.get("rels", [])})
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     if as_json:
         print(json.dumps(paths_data, indent=2))
         return

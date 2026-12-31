@@ -27,8 +27,8 @@ def run_query(
     if result is None:
         # Remote execution over MCP / SSE or API endpoint
         # The user is querying a remote server from their laptop
-        import urllib.request
         import urllib.error
+        import urllib.request
 
         # Query via Veraxi API if available or diagnostic feedback
         req = urllib.request.Request(endpoint)

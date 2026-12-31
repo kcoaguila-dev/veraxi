@@ -1,7 +1,9 @@
 import json
+import logging
 import os
 import re
 import sys
+
 from veraxi.cli.cluster import get_cluster_repos
 from veraxi.cli.utils import get_utc_now, resolve_project_scope
 
@@ -56,9 +58,8 @@ def _get_active_rules(project_scope: str, tenant_id: str = "default") -> list[di
                 "type": r.get("type", "rule"),
                 "project": r.get("project", project_scope),
             })
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # 2. Offline fallback: check local .veraxi/rules.json if present
     if not rules:
         local_file = os.path.join(os.getcwd(), ".veraxi", "rules.json")
@@ -75,9 +76,8 @@ def _get_active_rules(project_scope: str, tenant_id: str = "default") -> list[di
                             proj = item.get("project")
                             if proj in all_scoped or proj == "global" or not proj:
                                 rules.append(item)
-            except Exception:
-                pass
-
+            except (OSError, RuntimeError, ValueError) as _exc:
+                logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     return rules
 
 
@@ -291,8 +291,13 @@ def audit_diff_against_rules(diff_text: str, rules: list[dict]) -> list[dict]:
                             "remediation": f"Refactor '{filepath}' to use dependency injection or invert dependency.",
                         })
 
-            if any(term in rule_lower for term in ("clean architecture", "domain entity", "domain layer")):
-                if any(seg in lower_path for seg in ("/domain/", "/core/", "/entities/", "src/domain/")):
+            if any(
+                term in rule_lower
+                for term in ("clean architecture", "domain entity", "domain layer")
+            ) and any(
+                seg in lower_path
+                for seg in ("/domain/", "/core/", "/entities/", "src/domain/")
+            ):
                     for line in added_lines:
                         if re.search(r"\b(?:from|import)\s+.*(?:storage|database|postgres|neo4j|qdrant|fastapi|flask)\b", line):
                             violations.append({
@@ -310,8 +315,20 @@ def audit_diff_against_rules(diff_text: str, rules: list[dict]) -> list[dict]:
             # 2. Multi-tenancy Guardrail
             if "tenant_id" in rule_lower and any(kw in rule_lower for kw in ("all query", "database query", "filter by", "must filter", "must include")):
                 for line in added_lines:
-                    if any(term in line for term in (".execute_read(", ".execute_write(", "search_vectors(", "search_hybrid(", "qdrant.search(")):
-                        if "tenant_id" not in line and "tenant" not in line:
+                    if (
+                        any(
+                            term in line
+                            for term in (
+                                ".execute_read(",
+                                ".execute_write(",
+                                "search_vectors(",
+                                "search_hybrid(",
+                                "qdrant.search(",
+                            )
+                        )
+                        and "tenant_id" not in line
+                        and "tenant" not in line
+                    ):
                             violations.append({
                                 "severity": "CRITICAL",
                                 "type": "multitenancy_leak",
@@ -414,9 +431,8 @@ def run_rules_sync(
             stderr=subprocess.DEVNULL,
             text=True,
         ).strip()
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     target_files = []
     if target in ("claude", "all"):
         target_files.append(os.path.join(root_dir, "CLAUDE.md"))

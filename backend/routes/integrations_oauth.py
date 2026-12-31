@@ -13,12 +13,12 @@ import logging
 from urllib.parse import urlparse
 
 import sentry_sdk
+from backend.services import integration_store as store
+from backend.services import oauth_service
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS, STORAGE_IO_ERRORS
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
-
-from backend.services import integration_store as store
-from backend.services import oauth_service
 
 logger = logging.getLogger(__name__)
 
@@ -218,7 +218,7 @@ async def _handle_oauth_callback(
     except ValueError as e:
         logger.warning("OAuth callback rejected for %s: %s", provider, e)
         return _oauth_callback_html(app_base, provider, "error", "oauth_failed")
-    except (OSError, RuntimeError, KeyError, TypeError, TimeoutError) as e:
+    except STORAGE_IO_ERRORS as e:
         sentry_sdk.capture_exception(e)
         return _oauth_callback_html(app_base, provider, "error", "oauth_failed")
     return _oauth_callback_html(app_base, provider, "connected")
@@ -292,7 +292,7 @@ def register_oauth_routes(app_router, get_tenant_id, _get_supabase, config=None)
                         payload.include_issues,
                     )
                     return {"status": "queued", "repos": payload.repos}
-                except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+                except SERVICE_BOUNDARY_ERRORS as e:
                     sentry_sdk.capture_exception(e)
                     logger.warning(
                         "ARQ enqueue failed, falling back to inline sync: %s", e

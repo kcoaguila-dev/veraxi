@@ -6,6 +6,8 @@ import logging
 from functools import lru_cache
 from typing import Any
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+
 logger = logging.getLogger(__name__)
 
 
@@ -30,7 +32,7 @@ def context_window_tokens_for_model(
         )
         if catalog_window is not None and catalog_window > 0:
             return catalog_window
-    except (ImportError, OSError, RuntimeError, ValueError, KeyError) as exc:
+    except (ImportError, *SERVICE_BOUNDARY_ERRORS) as exc:
         logger.debug("Catalog context window lookup failed: %s", exc)
     try:
         import litellm

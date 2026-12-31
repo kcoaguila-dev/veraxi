@@ -159,7 +159,8 @@ def test_vuln_report_with_fake_client():
 
 
 def test_mcp_tool_with_fake_client_and_repo_path(tmp_path, monkeypatch):
-    from backend.mcp_server.tools.vuln_tools import tool_schemas, vuln_report as tool
+    from backend.mcp_server.tools.vuln_tools import tool_schemas
+    from backend.mcp_server.tools.vuln_tools import vuln_report as tool
 
     monkeypatch.setenv("VERAXI_CODE_ROOTS", str(tmp_path))
 

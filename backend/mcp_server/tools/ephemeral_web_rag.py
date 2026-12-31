@@ -4,7 +4,6 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import redis
-
 from backend.config import get_config
 from backend.ingestion.entity_resolution import normalize_name
 from backend.mcp_server.tools.ingest_document import mcp_ingest_document
@@ -18,6 +17,7 @@ from backend.mcp_server.tools.search_providers import get_search_provider
 from backend.mcp_server.tools.search_vectors import search_vectors
 from backend.retrieval.merge_rank import merge_rank
 from backend.retrieval.provenance import build_provenance
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 
@@ -175,7 +175,7 @@ def mcp_ephemeral_web_rag(
             schema_data = r.get(f"tenant:{tenant_id}:schema")
             if schema_data is not None:
                 r.set(f"tenant:{ephemeral_tenant_id}:schema", schema_data)  # type: ignore[arg-type]
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.warning(f"Could not clone schema for ephemeral tenant: {e}")
 
     ingestion_results: list[dict] = []
@@ -227,7 +227,7 @@ def mcp_ephemeral_web_rag(
                 g_hits = _fallback_ephemeral_graph_hits(
                     query, ephemeral_tenant_id, config
                 )
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 logger.warning(
                     f"Error resolving entity anchors for ephemeral graph query: {e}"
                 )
@@ -278,7 +278,7 @@ def mcp_ephemeral_web_rag(
             r.delete(f"tenant:{ephemeral_tenant_id}:schema")
 
             logger.info(f"Successfully wiped ephemeral tenant: {ephemeral_tenant_id}")
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.error(f"Failed to wipe ephemeral tenant {ephemeral_tenant_id}: {e}")
             import sentry_sdk
 

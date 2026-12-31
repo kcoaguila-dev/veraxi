@@ -4,12 +4,11 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
 from backend.routes import admin as admin_routes
 from backend.routes import ingestion as ingestion_routes
 from backend.storage.source_registry import delete_tenant_source, list_tenant_sources
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 
 class _FakeConfig:

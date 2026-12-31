@@ -14,6 +14,7 @@ from typing import Any
 
 from backend.config import get_config
 from backend.ingestion.chunk_embed import embed_text, embed_text_sparse
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from backend.storage.neo4j_client import Neo4jStorageClient
 from backend.storage.qdrant_client import QdrantStorageClient
 
@@ -108,7 +109,7 @@ def seed_database(tenant_id: str = "default", clean: bool = False) -> dict[str, 
     # 1. Verify connectivity
     try:
         neo4j.driver.verify_connectivity()
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         logger.error(
             "Could not connect to Neo4j. Ensure Docker stack is running ('make up'): %s",
             e,
@@ -144,7 +145,7 @@ def seed_database(tenant_id: str = "default", clean: bool = False) -> dict[str, 
                     )
                 ),
             )
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.warning(
                 "Could not purge tenant points in Qdrant (will upsert): %s", e
             )

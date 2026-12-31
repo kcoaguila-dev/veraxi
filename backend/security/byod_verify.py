@@ -13,13 +13,12 @@ import hashlib
 import logging
 
 import httpx
-from neo4j import GraphDatabase
-
 from backend.security.ssrf import (
     SsrfBlockedError,
     validate_byod_neo4j_uri,
     validate_byod_qdrant_url,
 )
+from neo4j import GraphDatabase
 
 logger = logging.getLogger(__name__)
 

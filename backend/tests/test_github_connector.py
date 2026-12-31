@@ -8,7 +8,6 @@ GitHub HTTP calls are patched at the module seams
 import base64
 
 import pytest
-
 from backend.mcp_server.tools import github_tools
 from backend.services import github_sync
 

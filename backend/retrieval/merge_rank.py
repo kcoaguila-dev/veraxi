@@ -10,12 +10,13 @@ place graph + vector results are combined (see AGENTS.md); don't duplicate
 merge/ranking logic elsewhere.
 """
 
-from dataclasses import dataclass, field
 import logging
 import os
 import threading
+from dataclasses import dataclass, field
 
 from backend.retrieval.provenance import format_graph_path
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -172,8 +173,8 @@ def _rerank_with_cross_encoder(
 ) -> list[MergedResult]:
     """Reranks top candidates using ONNX cross-encoder model and blends as an RRF rank leg."""
     import math
-    import sentry_sdk
 
+    import sentry_sdk
     from backend.config import get_config
 
     head = candidates[:RERANK_WINDOW_CAP]
@@ -222,7 +223,7 @@ def _rerank_with_cross_encoder(
 
         head.sort(key=lambda r: r.fused_score, reverse=True)
         return [*head, *tail]
-    except (OSError, RuntimeError, ValueError, TypeError, ImportError) as err:
+    except (ImportError, *SERVICE_BOUNDARY_ERRORS) as err:
         sentry_sdk.capture_exception(err)
         logger.warning(
             "Cross-encoder reranking failed, falling back to RRF ranking: %s", err

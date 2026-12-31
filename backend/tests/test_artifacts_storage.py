@@ -9,14 +9,13 @@ with hdel).
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi.testclient import TestClient
-
 from backend.api_gateway import app, get_tenant_id, verify_infrastructure_access
 from backend.routes.artifacts import (
     PUBLIC_PAGE_CSP,
     _build_react_document,
     prepare_react_artifact,
 )
+from fastapi.testclient import TestClient
 
 OWNER_TENANT = "owner-tenant"
 OTHER_TENANT = "other-tenant"

@@ -20,8 +20,8 @@ from datetime import UTC, datetime
 
 import httpx
 import sentry_sdk
-
 from backend.services import integration_store as store
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -233,7 +233,7 @@ async def run_sync_for_integration(
                     sb, tenant_id, row, repo, include_issues=include_issues, schema=schema
                 )
             )
-        except (OSError, RuntimeError, ValueError, KeyError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.error("GitHub sync failed for %s: %s", repo, e)
             results.append({"status": "error", "repo": repo, "message": str(e)})

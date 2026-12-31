@@ -5,10 +5,10 @@ import logging
 from datetime import UTC, datetime
 
 import sentry_sdk
-from fastapi import Depends, HTTPException, Request
-
 from backend.ingestion.dependencies import extract_dependencies_from_repo
 from backend.services.pr_review import ReviewRequest, run_structured_review
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from fastapi import Depends, HTTPException, Request
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +44,7 @@ def _register_vuln_sync_and_report_routes(app_router, infra_dep, ingest_limit, _
             dependencies = payload.dependencies
         elif payload.sbom_json is not None:
             import json
+
             from backend.ingestion.dependencies import parse_sbom_json_text
 
             dependencies = parse_sbom_json_text(
@@ -104,7 +105,7 @@ def _register_vuln_sync_and_report_routes(app_router, infra_dep, ingest_limit, _
                 )
                 live_report["feed_synced_at"] = ci._last_vuln_sync_at.get(tenant_id)
                 return live_report
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 # Live fallback is optional: a failed OSV lookup
                 # returns the (empty) graph report, not a 500.
                 logger.warning("Live OSV fallback failed: %s", e)
@@ -200,7 +201,7 @@ def _register_vuln_review_and_sarif_routes(app_router, infra_dep, ingest_limit, 
                     from backend.storage.qdrant_client import QdrantStorageClient
 
                     qdrant_client = QdrantStorageClient.from_config(get_config())
-                except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as exc:
+                except SERVICE_BOUNDARY_ERRORS as exc:
                     logger.warning("Qdrant unavailable during review: %s", exc)
             result = run_structured_review(
                 payload,
@@ -240,7 +241,7 @@ def _register_vuln_review_and_sarif_routes(app_router, infra_dep, ingest_limit, 
                 from backend.storage.qdrant_client import QdrantStorageClient
 
                 qdrant_client = QdrantStorageClient.from_config(get_config())
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as exc:
+            except SERVICE_BOUNDARY_ERRORS as exc:
                 logger.warning("Qdrant unavailable during SARIF ingest: %s", exc)
             return write_sarif_findings(
                 ci._default_neo4j_client(),
@@ -280,7 +281,7 @@ def _register_vuln_recon_route(app_router, infra_dep, ingest_limit, _get_supabas
                 from backend.storage.qdrant_client import QdrantStorageClient
 
                 qdrant_client = QdrantStorageClient.from_config(get_config())
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as exc:
+            except SERVICE_BOUNDARY_ERRORS as exc:
                 logger.warning("Qdrant unavailable during recon ingest: %s", exc)
             return write_recon_findings(
                 ci._default_neo4j_client(),
@@ -333,7 +334,7 @@ def _register_vuln_attack_and_alert_routes(app_router, infra_dep, ingest_limit, 
                 from backend.storage.qdrant_client import QdrantStorageClient
 
                 qdrant_client = QdrantStorageClient.from_config(get_config())
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as exc:
+            except SERVICE_BOUNDARY_ERRORS as exc:
                 logger.warning("Qdrant unavailable during ATT&CK sync: %s", exc)
             return write_attack_intel(
                 ci._default_neo4j_client(),
@@ -369,7 +370,7 @@ def _register_vuln_attack_and_alert_routes(app_router, infra_dep, ingest_limit, 
                 from backend.storage.qdrant_client import QdrantStorageClient
 
                 qdrant_client = QdrantStorageClient.from_config(get_config())
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError) as exc:
+            except SERVICE_BOUNDARY_ERRORS as exc:
                 logger.warning("Qdrant unavailable during alert ingest: %s", exc)
             return write_security_alerts(
                 ci._default_neo4j_client(),

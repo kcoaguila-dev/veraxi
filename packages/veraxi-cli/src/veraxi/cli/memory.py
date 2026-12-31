@@ -1,10 +1,10 @@
 import datetime
 import json
+import logging
 import os
 import re
 import sys
 import uuid
-
 
 from veraxi.cli.utils import get_utc_now, render_progress_bar, resolve_project_scope
 
@@ -326,9 +326,8 @@ def run_memory_export(
         """
         nodes = neo4j.execute_read(query, {"tenant_id": tenant_id, "project": project_scope})
         neo4j.close()
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     export_payload = {
         "version": "1.0",
         "exported_at": _get_utc_now(),
@@ -420,9 +419,8 @@ def run_memory_import(
             )
             imported_count += 1
         neo4j.close()
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     if as_json:
         print(json.dumps({"imported": imported_count, "file": src_file}, indent=2))
         return
@@ -460,9 +458,8 @@ def detect_memory_drift(nodes: list[dict], root_dir: str | None = None) -> list[
                     pkg = match.group(1).lower()
                     ver = match.group(2) or "installed"
                     manifest_deps[pkg] = ver
-        except Exception:
-            pass
-
+        except (OSError, RuntimeError, ValueError) as _exc:
+            logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # Check package.json
     pkg_json_path = os.path.join(root_dir, "package.json")
     if os.path.isfile(pkg_json_path):
@@ -473,9 +470,8 @@ def detect_memory_drift(nodes: list[dict], root_dir: str | None = None) -> list[
                 for k, v in all_deps.items():
                     clean_v = re.sub(r"[^0-9\.]", "", str(v))
                     manifest_deps[k.lower()] = clean_v or str(v)
-        except Exception:
-            pass
-
+        except (OSError, RuntimeError, ValueError) as _exc:
+            logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # Check requirements.txt
     req_path = os.path.join(root_dir, "requirements.txt")
     if os.path.isfile(req_path):
@@ -486,10 +482,9 @@ def detect_memory_drift(nodes: list[dict], root_dir: str | None = None) -> list[
                     m = re.match(r"([a-zA-Z0-9_\-]+)[=><~]+([0-9\.]+)", line)
                     if m:
                         manifest_deps[m.group(1).lower()] = m.group(2)
-        except Exception:
-            pass
-
-    now = datetime.datetime.now(datetime.timezone.utc)
+        except (OSError, RuntimeError, ValueError) as _exc:
+            logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
+    now = datetime.datetime.now(datetime.UTC)
 
     for item in nodes:
         if item.get("status") != "active":
@@ -546,7 +541,7 @@ def detect_memory_drift(nodes: list[dict], root_dir: str | None = None) -> list[
         # C. Stale Temporary Caveats (> 90 days old)
         if tag in ("bug", "issue", "workaround", "caveat", "fix") and created_at_str:
             try:
-                created_dt = datetime.datetime.fromisoformat(created_at_str.replace("Z", "+00:00"))
+                created_dt = datetime.datetime.fromisoformat(created_at_str)
                 age_days = (now - created_dt).days
                 if age_days > 90:
                     drift_items.append({
@@ -559,9 +554,8 @@ def detect_memory_drift(nodes: list[dict], root_dir: str | None = None) -> list[
                         "reason": f"Temporary {tag} has been active for {age_days} days without updates.",
                         "remediation": f"Confirm resolution and mark solved via 'vx memory resolve {item_id}'.",
                     })
-            except Exception:
-                pass
-
+            except (OSError, RuntimeError, ValueError) as _exc:
+                logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     return drift_items
 
 
@@ -598,9 +592,8 @@ def run_memory_audit(
         """
         nodes = neo4j.execute_read(query, {"tenant_id": tenant_id, "project": project_scope})
         neo4j.close()
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # Offline fallback
     if not nodes:
         local_file = os.path.join(os.getcwd(), ".veraxi", "rules.json")
@@ -609,9 +602,8 @@ def run_memory_audit(
                 with open(local_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     nodes = data.get("memories", [])
-            except Exception:
-                pass
-
+            except (OSError, RuntimeError, ValueError) as _exc:
+                logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     active = [n for n in nodes if n.get("status") == "active"]
     resolved = [n for n in nodes if n.get("status") == "resolved"]
     superseded = [n for n in nodes if n.get("status") == "superseded"]
@@ -724,7 +716,7 @@ def run_memory_prune(
     elif older_than_clean.isdigit():
         days = int(older_than_clean)
 
-    cutoff_date = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days)
+    cutoff_date = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=days)
     cutoff_iso = cutoff_date.isoformat()
 
     project_scope = None if all_projects else _resolve_project_scope(project)
@@ -773,9 +765,8 @@ def run_memory_prune(
                 {"tenant_id": tenant_id, "ids": cand_ids, "archived_at": _get_utc_now()},
             )
         neo4j.close()
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     if not dry_run and candidates:
         dest_archive = archive_file or os.path.join(os.getcwd(), ".veraxi", "archive.json")
         try:
@@ -790,9 +781,8 @@ def run_memory_prune(
             existing_archive.extend(candidates)
             with open(dest_archive, "w", encoding="utf-8") as f:
                 json.dump({"version": "1.0", "updated_at": _get_utc_now(), "archived": existing_archive}, f, indent=2)
-        except Exception:
-            pass
-
+        except (OSError, RuntimeError, ValueError) as _exc:
+            logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     if as_json:
         print(json.dumps({
             "dry_run": dry_run,
@@ -881,9 +871,8 @@ def run_memory_stats(
         if count_res:
             total_db_nodes = count_res[0].get("cnt", 0)
         neo4j.close()
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # Offline fallback
     if not nodes:
         local_file = os.path.join(os.getcwd(), ".veraxi", "rules.json")
@@ -892,9 +881,8 @@ def run_memory_stats(
                 with open(local_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     nodes = data.get("memories", [])
-            except Exception:
-                pass
-
+            except (OSError, RuntimeError, ValueError) as _exc:
+                logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     active = [n for n in nodes if n.get("status") == "active"]
     resolved = [n for n in nodes if n.get("status") == "resolved"]
     superseded = [n for n in nodes if n.get("status") == "superseded"]
@@ -917,9 +905,8 @@ def run_memory_stats(
             stderr=subprocess.DEVNULL,
             text=True,
         ).strip()
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     editor_files = ["CLAUDE.md", ".cursorrules", ".clinerules"]
     synced_files = []
     for ef in editor_files:
@@ -929,9 +916,8 @@ def run_memory_stats(
                 with open(ef_path, "r", encoding="utf-8") as f:
                     if "<!-- VERAXI_MANAGED_START" in f.read():
                         synced_files.append(ef)
-            except Exception:
-                pass
-
+            except (OSError, RuntimeError, ValueError) as _exc:
+                logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     editor_status = "IN SYNC" if len(synced_files) == len(editor_files) else ("PARTIAL" if synced_files else "NOT CONFIGURED")
 
     stats_data = {

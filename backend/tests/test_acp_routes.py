@@ -3,10 +3,9 @@
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from fastapi.testclient import TestClient
-
 from backend.acp.broker import AcpSessionBroker, set_acp_broker
 from backend.api_gateway import app, get_tenant_id
+from fastapi.testclient import TestClient
 
 
 class _FakeRedis:

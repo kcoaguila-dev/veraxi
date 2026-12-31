@@ -14,13 +14,13 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 import sentry_sdk
-
 from backend.sandbox.base import (
     SandboxError,
     SandboxProvider,
     SandboxSessionInfo,
     normalize_settings,
 )
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +101,7 @@ class SandboxManager:
             return False
         try:
             _settings, secrets, _row = self.load_tenant_config(tenant_id)
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             return False
         stored = secrets.get("runner_token")
@@ -151,7 +151,7 @@ class SandboxManager:
                 "git_branch": info.git_branch,
                 "last_active_at": info.last_active_at.isoformat(),
             })
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as e:  # Persistence must not kill a live session.
+        except (OSError, RuntimeError, ValueError) as e:  # Persistence must not kill a live session.
             sentry_sdk.capture_exception(e)
             logger.warning("Failed to persist sandbox session %s: %s", info.session_id, e)
 
@@ -165,7 +165,7 @@ class SandboxManager:
                 "status": info.status,
                 "last_active_at": info.last_active_at.isoformat(),
             })
-        except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             sentry_sdk.capture_exception(e)
             logger.warning("Failed to update sandbox session %s: %s", info.session_id, e)
 
@@ -256,7 +256,7 @@ class SandboxManager:
             try:
                 settings, _secrets, _row = self.load_tenant_config(info.tenant_id)
                 idle = int(settings.get("idle_timeout_sec") or 900)
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError) as e:
+            except SERVICE_BOUNDARY_ERRORS as e:
                 sentry_sdk.capture_exception(e)
                 idle = 900
             last = info.last_active_at

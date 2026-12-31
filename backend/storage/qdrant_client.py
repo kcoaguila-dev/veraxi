@@ -1,9 +1,13 @@
-from collections import OrderedDict
 import logging
 import threading
 import uuid
+from collections import OrderedDict
 from typing import Any
 
+from backend import context as byod_context
+from backend.security.ssrf import validate_byod_qdrant_url
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from backend.storage.scope import scope_filter_values
 from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import ApiException, ResponseHandlingException
 from qdrant_client.models import (
@@ -14,10 +18,6 @@ from qdrant_client.models import (
     SparseVectorParams,
     VectorParams,
 )
-
-from backend import context as byod_context
-from backend.security.ssrf import validate_byod_qdrant_url
-from backend.storage.scope import scope_filter_values
 
 logger = logging.getLogger(__name__)
 
@@ -204,7 +204,7 @@ class QdrantStorageClient:
         except ValueError as ve:
             if "Refusing to delete" in str(ve):
                 raise
-        except (ApiException, ResponseHandlingException, OSError, RuntimeError, KeyError, AttributeError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             import sentry_sdk
 
             sentry_sdk.capture_exception(e)
@@ -473,9 +473,8 @@ class QdrantStorageClient:
                 ]
             )
 
-        from qdrant_client.http.exceptions import UnexpectedResponse
-
         from backend.config import get_config
+        from qdrant_client.http.exceptions import UnexpectedResponse
 
         cfg = get_config()
         prefetch_mult = getattr(cfg, "qdrant_prefetch_multiplier", 2)
@@ -567,7 +566,7 @@ class QdrantStorageClient:
                 exact=False,
             ).count
             return count > 0
-        except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError, KeyError, AttributeError):
+        except SERVICE_BOUNDARY_ERRORS:
             return False
 
     def tenant_owns_source(
@@ -606,7 +605,7 @@ class QdrantStorageClient:
                 exact=False,
             ).count
             return count > 0
-        except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError, KeyError, AttributeError):
+        except SERVICE_BOUNDARY_ERRORS:
             return False
 
     def delete_by_document(
@@ -650,7 +649,7 @@ class QdrantStorageClient:
                 ),
             )
             return count_before
-        except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError, KeyError, AttributeError):
+        except SERVICE_BOUNDARY_ERRORS:
             return 0
 
     def delete_tenant(self, collection_name: str, tenant_id: str):

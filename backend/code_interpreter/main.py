@@ -6,6 +6,7 @@ import sys
 import tempfile
 from collections.abc import Callable
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
@@ -157,7 +158,7 @@ async def execute_code(
         )
     except HTTPException:
         raise
-    except (OSError, RuntimeError, ValueError, TimeoutError, TypeError) as e:
+    except SERVICE_BOUNDARY_ERRORS as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         if temp_path is not None and await asyncio.to_thread(os.path.exists, temp_path):

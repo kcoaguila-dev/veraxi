@@ -1,11 +1,12 @@
 import json
+import logging
 import re
 import subprocess
 import sys
+
 from veraxi.cli.memory import run_remember
 from veraxi.cli.rules import run_rules_sync
 from veraxi.cli.utils import resolve_project_scope
-
 
 SKIP_PREFIXES = (
     "chore", "docs", "doc", "ci", "style", "test", "tests",
@@ -74,7 +75,7 @@ def extract_commit_lesson(commit: str = "HEAD") -> dict | None:
     # Check for trivial / chore commit
     lower_subj = subject.lower()
     for pfx in SKIP_PREFIXES:
-        if lower_subj.startswith(f"{pfx}:") or lower_subj.startswith(f"{pfx}(") or lower_subj == pfx:
+        if lower_subj.startswith((f"{pfx}:", f"{pfx}(")) or lower_subj == pfx:
             return None
 
     # Get modified files
@@ -86,9 +87,8 @@ def extract_commit_lesson(commit: str = "HEAD") -> dict | None:
             text=True,
         ).strip().splitlines()
         files = [f.strip() for f in file_lines if f.strip()]
-    except Exception:
-        pass
-
+    except (OSError, RuntimeError, ValueError) as _exc:
+        logging.getLogger(__name__).debug("CLI fallback: %s", _exc)
     # Match conventional commit
     match = re.match(r"^(?P<type>fix|feat|refactor|perf|security)(\((?P<scope>[^)]+)\))?:\s*(?P<msg>.+)", subject, re.IGNORECASE)
     if match:

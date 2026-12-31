@@ -4,6 +4,8 @@ import json
 import logging
 import os
 
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+
 logger = logging.getLogger(__name__)
 
 # Default voices if voices.json is missing
@@ -27,7 +29,7 @@ def load_voices():
             with open(json_path, "r", encoding="utf-8") as f:
                 loaded_voices = json.load(f)
                 VOICE_REGISTRY.update(loaded_voices)
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.error(f"Failed to load voices.json: {e}")
 
 

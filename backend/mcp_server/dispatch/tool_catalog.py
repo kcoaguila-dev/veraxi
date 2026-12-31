@@ -8,6 +8,7 @@ from typing import Any
 from backend.config import get_config
 from backend.mcp_server.dispatch.lsp_tools import _lsp_tool_definitions
 from backend.mcp_server.dispatch.sandbox_tools import _sandbox_tool_definitions
+from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,7 @@ async def _collect_connector_tools(
 
             mod = importlib.import_module(loader_path)
             tools.extend(await getattr(mod, fn_name)(tenant_id, tool_settings))
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, TimeoutError, AttributeError, ImportError) as e:
+        except SERVICE_BOUNDARY_ERRORS as e:
             logger.error(f"Failed to fetch {label} tools: {e}")
     return tools
 
