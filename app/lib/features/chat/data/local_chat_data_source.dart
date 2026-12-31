@@ -69,6 +69,12 @@ class LocalChatDataSource {
     return _vectorDb.chunkCount;
   }
 
+  /// Clear all locally indexed vector chunks.
+  Future<void> clearLocalKnowledge({String? dbPath}) async {
+    await _vectorDb.init(dbPath: dbPath);
+    _vectorDb.clear();
+  }
+
   /// Exact total token count for [texts] under the model's own
   /// tokenizer (loads the model once). Null when the model file is
   /// missing or any count fails — callers fall back to estimates

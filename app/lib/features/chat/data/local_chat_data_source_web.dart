@@ -40,4 +40,6 @@ class LocalChatDataSource {
   Future<int> indexedChunkCount({String? dbPath}) async {
     return 0;
   }
+
+  Future<void> clearLocalKnowledge({String? dbPath}) async {}
 }

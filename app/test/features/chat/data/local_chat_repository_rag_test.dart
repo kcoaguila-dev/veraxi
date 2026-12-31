@@ -43,5 +43,11 @@ void main() {
     final removed = await repo.removeLocalDocument('offline_notes.md');
     expect(removed, 1);
     expect(await repo.indexedLocalChunkCount(), 0);
+
+    // Re-index and verify deleteAllThreads clears LocalVectorDb as well.
+    await repo.uploadAttachment(bytes, 'offline_notes_2.md');
+    expect(await repo.indexedLocalChunkCount(), 1);
+    await repo.deleteAllThreads();
+    expect(await repo.indexedLocalChunkCount(), 0);
   });
 }
