@@ -19,7 +19,7 @@ from typing import Any, Literal
 
 import httpx
 import orjson
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from backend.storage.errors import HTTP_ERRORS, PARSE_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -343,7 +343,7 @@ class ModelCatalogService:
                 return None
             parsed = self._parse_upstream_payload(raw)
             return parsed if parsed else None
-        except SERVICE_BOUNDARY_ERRORS as exc:
+        except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as exc:
             logger.warning("Remote model catalog fetch failed (%s); using snapshot", exc)
             return None
 
