@@ -12,7 +12,7 @@ from neo4j import GraphDatabase
 logger = logging.getLogger(__name__)
 
 
-from backend.storage.entity_keys import (
+from backend.storage.entity_keys import (  # noqa: E402
     acronym_of,
     entity_key,
     normalize_name,

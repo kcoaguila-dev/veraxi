@@ -45,7 +45,7 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-from sentry_sdk.integrations.fastapi import FastApiIntegration
+from sentry_sdk.integrations.fastapi import FastApiIntegration  # noqa: E402
 
 config = get_config()
 if config.sentry_dsn:
@@ -166,16 +166,16 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 
 
-from backend.security.byod_verify import (
+from backend.security.byod_verify import (  # noqa: E402
     ByodVerificationError,
     verify_byod_endpoints,
 )
-from backend.security.ssrf import (
+from backend.security.ssrf import (  # noqa: E402
     SsrfBlockedError,
     validate_byod_neo4j_uri,
     validate_byod_qdrant_url,
 )
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse  # noqa: E402
 
 
 class ByodContextMiddleware:
@@ -475,27 +475,27 @@ async def verify_infrastructure_access(
 # ---------------------------------------------------------------------------
 # Register all route modules
 # ---------------------------------------------------------------------------
-from backend.routes.acp import register_acp_routes
-from backend.routes.admin import register_admin_routes
-from backend.routes.api_keys import register_api_key_routes
-from backend.routes.artifacts import register_artifact_routes
-from backend.routes.chat import register_chat_routes
-from backend.routes.code_intel import register_code_intel_routes
-from backend.routes.corpus_insights import register_corpus_insights_routes
-from backend.routes.evals import register_eval_routes
-from backend.routes.files import register_file_routes
-from backend.routes.gdpr import register_gdpr_routes
-from backend.routes.github_app import register_github_app_routes
-from backend.routes.ingestion import register_ingestion_routes
-from backend.routes.integrations import register_integration_routes
-from backend.routes.mcp_transport import register_mcp_transport_routes
-from backend.routes.memories import register_memory_routes
-from backend.routes.payments import register_payment_routes
-from backend.routes.projects import register_project_routes
-from backend.routes.sandboxes import register_sandbox_routes
-from backend.routes.sync import register_sync_routes
-from backend.routes.tts import register_tts_routes
-from backend.routes.usage import register_usage_routes
+from backend.routes.acp import register_acp_routes  # noqa: E402
+from backend.routes.admin import register_admin_routes  # noqa: E402
+from backend.routes.api_keys import register_api_key_routes  # noqa: E402
+from backend.routes.artifacts import register_artifact_routes  # noqa: E402
+from backend.routes.chat import register_chat_routes  # noqa: E402
+from backend.routes.code_intel import register_code_intel_routes  # noqa: E402
+from backend.routes.corpus_insights import register_corpus_insights_routes  # noqa: E402
+from backend.routes.evals import register_eval_routes  # noqa: E402
+from backend.routes.files import register_file_routes  # noqa: E402
+from backend.routes.gdpr import register_gdpr_routes  # noqa: E402
+from backend.routes.github_app import register_github_app_routes  # noqa: E402
+from backend.routes.ingestion import register_ingestion_routes  # noqa: E402
+from backend.routes.integrations import register_integration_routes  # noqa: E402
+from backend.routes.mcp_transport import register_mcp_transport_routes  # noqa: E402
+from backend.routes.memories import register_memory_routes  # noqa: E402
+from backend.routes.payments import register_payment_routes  # noqa: E402
+from backend.routes.projects import register_project_routes  # noqa: E402
+from backend.routes.sandboxes import register_sandbox_routes  # noqa: E402
+from backend.routes.sync import register_sync_routes  # noqa: E402
+from backend.routes.tts import register_tts_routes  # noqa: E402
+from backend.routes.usage import register_usage_routes  # noqa: E402
 
 register_chat_routes(
     app, get_tenant_id, verify_infrastructure_access, limiter, config
@@ -566,8 +566,8 @@ register_mcp_transport_routes(
 # and patch ``backend.api_gateway.moderate_text``.  These re-exports keep
 # those paths working without requiring test modifications.
 # ---------------------------------------------------------------------------
-from backend.routes.ingestion import _ensure_schema_exists
-from backend.storage.quota import check_tenant_hard_cap
+from backend.routes.ingestion import _ensure_schema_exists  # noqa: E402
+from backend.storage.quota import check_tenant_hard_cap  # noqa: E402
 
 __all__ = [
     "DEFAULT_PROVIDER_MODELS",

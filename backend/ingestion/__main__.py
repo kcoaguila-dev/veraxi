@@ -193,7 +193,7 @@ def _extract_entities_deep(
     return entities, relations
 
 
-from backend.ingestion.reingestion import prune_superseded_document
+from backend.ingestion.reingestion import prune_superseded_document  # noqa: E402
 
 
 def _find_superseded_versions(

@@ -384,7 +384,7 @@ async def get_tools(
     return all_tools
 
 
-from backend.mcp_server.dispatch.office_artifact import (  # noqa: F401
+from backend.mcp_server.dispatch.office_artifact import (  # noqa: E402, F401
     _OFFICE_ARTIFACT_CONTENT_TYPES,
     _OFFICE_ARTIFACT_FORMATS,
     _build_office_artifact,

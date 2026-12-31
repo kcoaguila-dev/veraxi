@@ -32,7 +32,7 @@ router = APIRouter(prefix="/api", tags=["files"])
 MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024  # 25 MB
 
 
-from backend.ingestion.document_parser import (
+from backend.ingestion.document_parser import (  # noqa: E402
     extract_attachment_text as _extract_attachment_text,
 )
 

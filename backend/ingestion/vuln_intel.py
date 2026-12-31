@@ -500,7 +500,7 @@ def write_vuln_records_batch(
 # ---------------------------------------------------------------------------
 
 
-from backend.ingestion.vuln_feeds import (  # noqa: F401
+from backend.ingestion.vuln_feeds import (  # noqa: E402, F401
     _collect_cpe_matches,
     _collect_cve_ids,
     _default_nvd_params,

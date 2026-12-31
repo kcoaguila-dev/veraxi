@@ -47,7 +47,7 @@ _PROVIDER_REASONING_KEYS = (
 _THINKING_CONTENT_TYPES = frozenset({"thinking", "redacted_thinking", "reasoning"})
 
 
-from backend.mcp_server.orchestrator_llm import (  # noqa: F401
+from backend.mcp_server.orchestrator_llm import (  # noqa: E402, F401
     _ainvoke_with_rate_limit_retry,
     _ainvoke_with_tool_recovery,
     _create_chat_llm,
@@ -175,7 +175,7 @@ def _current_turn_messages(
     return messages
 
 
-from backend.mcp_server.orchestrator_artifacts import (  # noqa: F401
+from backend.mcp_server.orchestrator_artifacts import (  # noqa: E402, F401
     MAX_CODE_TOOL_ROUNDS,
     MAX_DOC_TOOL_ROUNDS,
     _apply_deterministic_artifact_delivery,

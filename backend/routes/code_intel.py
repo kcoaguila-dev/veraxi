@@ -67,7 +67,7 @@ from pydantic import BaseModel, Field, ValidationError
 logger = logging.getLogger(__name__)
 
 
-from backend.routes.code_intel_paths import (  # noqa: F401
+from backend.routes.code_intel_paths import (  # noqa: E402, F401
     MAX_CODE_FILE_VIEW_BYTES,
     _allowed_roots,
     _candidate_repo_dirs,

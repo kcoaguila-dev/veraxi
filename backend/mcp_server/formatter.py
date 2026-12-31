@@ -86,7 +86,7 @@ def _usage_detail(
     return None
 
 
-from backend.services.context_window import (
+from backend.services.context_window import (  # noqa: E402
     _http_get_json,  # noqa: F401
     _http_post_json,  # noqa: F401
     _ollama_runtime_window,  # noqa: F401
