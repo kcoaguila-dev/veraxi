@@ -2,7 +2,7 @@ import logging
 
 import sentry_sdk
 from backend.config import get_config
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from backend.storage.errors import QDRANT_ERRORS
 from backend.storage.qdrant_client import QdrantStorageClient
 
 logger = logging.getLogger(__name__)
@@ -24,7 +24,7 @@ def _cleanse_vector_from_neo4j(config, document_id: str, tenant_id: str) -> None
         """
         neo4j.execute_write(update_query, {"document_id": document_id, "tenant_id": tenant_id})
         neo4j.close()
-    except SERVICE_BOUNDARY_ERRORS as exc:
+    except (*QDRANT_ERRORS, RuntimeError, ValueError) as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning(f"Could not purge vector point {document_id} from Neo4j nodes: {exc}")
 
@@ -46,7 +46,7 @@ def delete_vector(document_id: str, tenant_id: str) -> str:
     for col in collections:
         try:
             pts = qdrant.get_points(collection_name=col, point_ids=[document_id])
-        except SERVICE_BOUNDARY_ERRORS:
+        except (*QDRANT_ERRORS, RuntimeError, ValueError):
             pts = []
         if pts:
             target_collection = col

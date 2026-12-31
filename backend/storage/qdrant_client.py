@@ -6,7 +6,7 @@ from typing import Any
 
 from backend import context as byod_context
 from backend.security.ssrf import validate_byod_qdrant_url
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from backend.storage.errors import QDRANT_ERRORS
 from backend.storage.scope import scope_filter_values
 from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import ApiException, ResponseHandlingException
@@ -204,7 +204,7 @@ class QdrantStorageClient:
         except ValueError as ve:
             if "Refusing to delete" in str(ve):
                 raise
-        except SERVICE_BOUNDARY_ERRORS as e:
+        except (*QDRANT_ERRORS, RuntimeError) as e:
             import sentry_sdk
 
             sentry_sdk.capture_exception(e)
@@ -566,7 +566,7 @@ class QdrantStorageClient:
                 exact=False,
             ).count
             return count > 0
-        except SERVICE_BOUNDARY_ERRORS:
+        except (*QDRANT_ERRORS, RuntimeError, ValueError):
             return False
 
     def tenant_owns_source(
@@ -605,7 +605,7 @@ class QdrantStorageClient:
                 exact=False,
             ).count
             return count > 0
-        except SERVICE_BOUNDARY_ERRORS:
+        except (*QDRANT_ERRORS, RuntimeError, ValueError):
             return False
 
     def delete_by_document(
@@ -649,7 +649,7 @@ class QdrantStorageClient:
                 ),
             )
             return count_before
-        except SERVICE_BOUNDARY_ERRORS:
+        except (*QDRANT_ERRORS, RuntimeError, ValueError):
             return 0
 
     def delete_tenant(self, collection_name: str, tenant_id: str):

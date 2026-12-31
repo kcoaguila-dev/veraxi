@@ -24,7 +24,7 @@ import sentry_sdk
 from backend.mcp_server.tools.scrapers.cache import ScrapeCache
 from backend.mcp_server.tools.scrapers.headers import get_browser_headers
 from backend.mcp_server.tools.scrapers.sanitizer import is_bot_challenge_or_boilerplate
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from backend.storage.errors import HTTP_ERRORS, PARSE_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ def _fetch_one(url: str, api_key: str, timeout: float) -> tuple[str, str]:
     except urllib.error.HTTPError as exc:
         logger.warning("Jina Reader HTTP %s for %s", exc.code, url)
         return url, ""
-    except SERVICE_BOUNDARY_ERRORS as exc:
+    except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Jina Reader failed for %s: %s", url, exc)
         return url, ""
@@ -103,7 +103,7 @@ class JinaScraper:
                         logger.warning(
                             "Jina Reader timed out for %s", future_to_url.get(future)
                         )
-                    except SERVICE_BOUNDARY_ERRORS as exc:
+                    except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as exc:
                         sentry_sdk.capture_exception(exc)
                         logger.warning("Jina Reader fetch_batch error: %s", exc)
             except FuturesTimeoutError:

@@ -15,7 +15,7 @@ from backend.mcp_server.llm_loop import (
 )
 from backend.mcp_server.orchestrator import _get_workflow
 from backend.security.moderation import moderate_text
-from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
+from backend.storage.errors import POSTGRES_ERRORS, SERVICE_BOUNDARY_ERRORS
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
 from openai import OpenAIError
@@ -317,7 +317,7 @@ async def _delete_postgres_checkpoints(thread_ids: list[str]) -> None:
                 "DELETE FROM checkpoint_blobs WHERE thread_id = ANY(%s)", (thread_ids,)
             )
             await conn.commit()
-    except SERVICE_BOUNDARY_ERRORS as e:
+    except (*POSTGRES_ERRORS, RuntimeError, ValueError) as e:
         logger.debug(
             f"Failed to delete Postgres checkpoints for threads {thread_ids}: {e}"
         )

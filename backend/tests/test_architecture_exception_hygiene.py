@@ -112,3 +112,29 @@ def test_no_io_plus_bug_masking_catch_tuples() -> None:
         f"Found {len(offenders)} I/O+bug-masking catch tuple(s): "
         + ", ".join(offenders[:10])
     )
+
+
+def test_all_storage_error_tuples_have_production_callers() -> None:
+    """Every exported *_ERRORS tuple in backend/storage/errors.py must have >= 1 production caller."""
+    errors_file = BACKEND_ROOT / "storage" / "errors.py"
+    tree = ast.parse(errors_file.read_text(encoding="utf-8"))
+    exported: list[str] = []
+    for node in tree.body:
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            if node.target.id.endswith("_ERRORS"):
+                exported.append(node.target.id)
+        elif isinstance(node, ast.Assign):
+            for tgt in node.targets:
+                if isinstance(tgt, ast.Name) and tgt.id.endswith("_ERRORS"):
+                    exported.append(tgt.id)
+
+    prod_texts = [
+        p.read_text(encoding="utf-8")
+        for p in _iter_prod_files()
+        if p.resolve() != errors_file.resolve()
+    ]
+    unused = [name for name in exported if not any(name in txt for txt in prod_texts)]
+    assert not unused, (
+        "Unused error tuple(s) exported by backend/storage/errors.py: "
+        + ", ".join(unused)
+    )
