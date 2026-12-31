@@ -101,8 +101,8 @@ jobs:
           interrogate -vv -i --fail-under=33 .
 
       - name: Security audit with pip-audit
-        # Keep pip-audit blocking for new CVEs; ignore upstream transitive advisories
-        # that currently have no fixed release on PyPI (re-check periodically).
+        # Verified 2026-12-31: all 5 advisories have NO fixed release on PyPI yet
+        # (orjson 3.13.0: PYSEC-2026-4403..4406; pillow 13.0.0: CVE-2026-137940).
         run: >-
           pip-audit
           --ignore-vuln PYSEC-2026-4403
