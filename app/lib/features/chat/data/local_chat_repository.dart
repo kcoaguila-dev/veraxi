@@ -354,6 +354,11 @@ class LocalChatRepository implements IChatRepository {
     return _localDataSource.indexedChunkCount(dbPath: _localRagDbPath);
   }
 
+  /// Clear all locally indexed vector chunks.
+  Future<void> clearLocalKnowledge() {
+    return _localDataSource.clearLocalKnowledge(dbPath: _localRagDbPath);
+  }
+
   @override
   Future<void> submitFeedback(String messageId, int value) async {
     await (db.update(db.localMessages)..where((m) => m.id.equals(messageId)))
@@ -660,6 +665,7 @@ class LocalChatRepository implements IChatRepository {
   Future<void> deleteAllThreads() async {
     await db.delete(db.localThreads).go();
     await db.delete(db.localMessages).go();
+    await _localDataSource.clearLocalKnowledge(dbPath: _localRagDbPath);
   }
 
   @override
