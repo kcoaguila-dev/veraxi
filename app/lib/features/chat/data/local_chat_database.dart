@@ -79,6 +79,8 @@ class ArtifactRuntimeStorageEntries extends Table {
 class LocalChatDatabase extends _$LocalChatDatabase {
   LocalChatDatabase() : super(openConnection());
 
+  LocalChatDatabase.forTesting(super.e);
+
   /// Test seam: run against an in-memory / file executor instead of the
   /// on-device database file.
   LocalChatDatabase.withExecutor(super.executor);

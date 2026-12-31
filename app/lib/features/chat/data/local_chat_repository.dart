@@ -16,13 +16,19 @@ class LocalChatRepository implements IChatRepository {
   final ApiClient apiClient;
   final ApiKeyStorage apiKeyStorage;
   final LocalChatDatabase db;
+  final LocalChatDataSource _localDataSource;
+  final String? _localRagDbPath;
   final _uuid = const Uuid();
 
-  LocalChatRepository(
-      {required this.apiClient,
-      required this.apiKeyStorage,
-      LocalChatDatabase? database})
-      : db = database ?? LocalChatDatabase();
+  LocalChatRepository({
+    required this.apiClient,
+    required this.apiKeyStorage,
+    LocalChatDatabase? database,
+    LocalChatDataSource? localDataSource,
+    String? localRagDbPath,
+  })  : db = database ?? LocalChatDatabase(),
+        _localDataSource = localDataSource ?? LocalChatDataSource.forModel(),
+        _localRagDbPath = localRagDbPath;
 
   @override
   Future<void> assignThreadToProject(String threadId, String? projectId) async {
@@ -315,10 +321,37 @@ class LocalChatRepository implements IChatRepository {
 
   @override
   Future<String> uploadAttachment(List<int> fileBytes, String fileName) async {
-    final cloudRepo =
-        CloudChatRepository(apiClient: apiClient, apiKeyStorage: apiKeyStorage);
-    return cloudRepo.uploadAttachment(fileBytes,
-        fileName); // Uses backend parser which is fine for local mode
+    String extractedText;
+    try {
+      final cloudRepo = CloudChatRepository(
+          apiClient: apiClient, apiKeyStorage: apiKeyStorage);
+      extractedText = await cloudRepo.uploadAttachment(fileBytes, fileName);
+    } catch (e, st) {
+      // Offline fallback: decode UTF-8 text attachments locally when backend is unreachable.
+      await Sentry.captureException(e, stackTrace: st);
+      extractedText = utf8.decode(fileBytes, allowMalformed: true).trim();
+    }
+    if (extractedText.isNotEmpty) {
+      await _localDataSource.indexLocalDocument(
+        extractedText,
+        source: fileName,
+        dbPath: _localRagDbPath,
+      );
+    }
+    return extractedText;
+  }
+
+  /// Remove all locally indexed vector chunks for [source].
+  Future<int> removeLocalDocument(String source) {
+    return _localDataSource.removeLocalDocument(
+      source,
+      dbPath: _localRagDbPath,
+    );
+  }
+
+  /// Return the number of locally indexed vector chunks.
+  Future<int> indexedLocalChunkCount() {
+    return _localDataSource.indexedChunkCount(dbPath: _localRagDbPath);
   }
 
   @override
