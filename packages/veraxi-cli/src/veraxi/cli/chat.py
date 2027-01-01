@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import sys
+from typing import Any
 
 # Enable readline for terminal history and editing if available
 try:
@@ -40,7 +41,7 @@ _LEG_BADGES = {"vector": "Vector", "sparse": "Sparse", "graph": "Graph"}
 _LAST_SOURCES: list = []
 
 
-def format_deep_estimate(estimate):
+def format_deep_estimate(estimate: Any) -> str | None:
     """Format a POST /api/chat/estimate-deep response as one line."""
     if not isinstance(estimate, dict):
         return None
@@ -55,7 +56,12 @@ def format_deep_estimate(estimate):
     return line
 
 
-def fetch_deep_estimate(endpoint, key=None, tenant=None, model=None):
+def fetch_deep_estimate(
+    endpoint: str,
+    key: str | None = None,
+    tenant: str | None = None,
+    model: str | None = None,
+) -> Any:
     """Fetch the Deep pre-flight estimate; None on any failure (never blocks chat)."""
     try:
         from veraxi.cli.http_client import api_request
@@ -71,7 +77,12 @@ def fetch_deep_estimate(endpoint, key=None, tenant=None, model=None):
         return None
 
 
-def print_deep_estimate(endpoint, key=None, tenant=None, model=None):
+def print_deep_estimate(
+    endpoint: str,
+    key: str | None = None,
+    tenant: str | None = None,
+    model: str | None = None,
+) -> str | None:
     """Print the Deep estimate line if available; silent no-op on failure."""
     line = format_deep_estimate(fetch_deep_estimate(endpoint, key, tenant, model))
     if line:
@@ -79,7 +90,7 @@ def print_deep_estimate(endpoint, key=None, tenant=None, model=None):
     return line
 
 
-def _source_provenance(source):
+def _source_provenance(source: Any) -> dict[str, Any] | None:
     if not isinstance(source, dict):
         return None
     prov = source.get("provenance")
@@ -99,7 +110,7 @@ def _source_provenance(source):
     return None
 
 
-def format_provenance(sources):
+def format_provenance(sources: Any) -> str:
     """Render per-source provenance: badges, fused_score, indented graph_path."""
     lines = []
     if not sources:
@@ -129,7 +140,7 @@ def format_provenance(sources):
     return "\n".join(lines)
 
 
-def print_provenance(sources, as_json=False):
+def print_provenance(sources: Any, as_json: bool = False) -> None:
     if as_json:
         raw = [_source_provenance(s) for s in (sources or [])]
         print(json.dumps(raw, indent=2))
@@ -137,7 +148,7 @@ def print_provenance(sources, as_json=False):
     print(format_provenance(sources))
 
 
-def format_metrics_footer(metrics):
+def format_metrics_footer(metrics: Any) -> str | None:
     """One-line footer from shaped metrics (formatter._finalize_metrics shape)."""
     if not isinstance(metrics, dict):
         return None
@@ -154,7 +165,7 @@ def format_metrics_footer(metrics):
     return " • ".join(parts)
 
 
-def _render_event(event, state):
+def _render_event(event: dict[str, Any], state: dict[str, Any]) -> None:
     """Render one stream event (single renderer for local and SSE paths)."""
     bold = "\033[1m"
     cyan = "\033[36m"
@@ -271,7 +282,7 @@ def run_agent_stream(
         if mode == "deep":
             from backend.mcp_server.orchestrator_multi_agent import get_debate_workflow
 
-            async def _local_deep_runner():
+            async def _local_deep_runner() -> bool:
                 print(f"\n{bold}{cyan}● Multi-Agent Deep Research Swarm Initialized{reset}")
                 print(
                     f"  {dim}Collaborating: Vector + Graph + Web Specialists, Synthesizer, Writer, Skeptic{reset}\n"
@@ -353,7 +364,7 @@ def run_agent_stream(
         # Fast Mode (default)
         from backend.mcp_server.llm_loop import stream_answer_question
 
-        async def _local_runner():
+        async def _local_runner() -> bool:
             state = {"has_started_answer": False, "sources": [], "show_sources": show_sources, "as_json": as_json}
             async for event in stream_answer_question(
                 query,
@@ -445,7 +456,7 @@ def run_interactive_chat(
     as_json: bool = False,
     dry_run: bool = False,
     sources: list[str] | None = None,
-):
+) -> None:
     """
     Launches an interactive Terminal Knowledge Assistant REPL with full
     step and tool execution visibility (Claude/AnythingLLM parity).
@@ -595,9 +606,10 @@ def run_interactive_chat(
                     if tool_settings.get("file_search_enabled")
                     else f"{dim}OFF{reset}"
                 )
+                web_cfg = tool_settings.get("web_search")
                 web_status = (
                     f"{green}ON{reset}"
-                    if tool_settings.get("web_search", {}).get("enabled")
+                    if isinstance(web_cfg, dict) and web_cfg.get("enabled")
                     else f"{dim}OFF{reset}"
                 )
                 code_status = (
@@ -682,7 +694,7 @@ def run_interactive_chat(
             if query_text.startswith("/trace "):
                 entity_name = query_text[7:].strip()
                 run_trace(
-                    entity_name=entity_name,
+                    entity=entity_name,
                     tenant_id=tenant_id,
                     endpoint=endpoint,
                     key=key,
@@ -727,7 +739,7 @@ def run_interactive_chat(
                 )
                 chunks = (fallback_result or {}).get("chunks") or []
                 if chunks:
-                    sources = [
+                    fallback_sources: list[dict[str, Any]] = [
                         {
                             "title": c.get("title", "Unknown"),
                             "fused_score": c.get("score"),
@@ -737,9 +749,9 @@ def run_interactive_chat(
                         for c in chunks
                     ]
                     _LAST_SOURCES.clear()
-                    _LAST_SOURCES.extend(sources)
+                    _LAST_SOURCES.extend(fallback_sources)
                     if show_sources:
-                        print_provenance(sources, as_json=as_json)
+                        print_provenance(fallback_sources, as_json=as_json)
                 print()
 
         except (KeyboardInterrupt, EOFError):

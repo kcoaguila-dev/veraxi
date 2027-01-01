@@ -76,7 +76,7 @@ def resolve_credentials(
     return key, endpoint
 
 
-def run_login(key: str | None = None, endpoint: str = "https://api.veraxi.me/sse"):
+def run_login(key: str | None = None, endpoint: str = "https://api.veraxi.me/sse") -> None:
     if not key:
         is_headless = not sys.stdin.isatty()
         if is_headless:
@@ -100,7 +100,7 @@ def run_login(key: str | None = None, endpoint: str = "https://api.veraxi.me/sse
         sys.exit(1)
 
 
-def run_whoami(key: str | None = None, endpoint: str = "https://api.veraxi.me/sse"):
+def run_whoami(key: str | None = None, endpoint: str = "https://api.veraxi.me/sse") -> None:
     resolved_key, resolved_endpoint = resolve_credentials(key, endpoint)
 
     if not resolved_key:
@@ -124,7 +124,7 @@ def run_whoami(key: str | None = None, endpoint: str = "https://api.veraxi.me/ss
         print(f"Status      : Warning ({msg})\n")
 
 
-def run_logout():
+def run_logout() -> None:
     if delete_credentials():
         print("Successfully logged out. Credentials removed.")
     else:

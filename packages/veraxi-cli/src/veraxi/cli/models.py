@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import urllib.request
+from typing import Any
 
 from veraxi.cli.config import load_cli_config, set_config_value
 
@@ -140,12 +141,13 @@ def run_models_list(
         catalog = matched
 
     if as_json:
-        result = {
+        providers_payload: dict[str, Any] = {}
+        result: dict[str, Any] = {
             "current_model": current_model,
-            "providers": {},
+            "providers": providers_payload,
         }
         for prov, models in catalog.items():
-            result["providers"][prov] = {
+            providers_payload[prov] = {
                 "ready": _is_provider_ready(prov, config),
                 "models": models,
             }

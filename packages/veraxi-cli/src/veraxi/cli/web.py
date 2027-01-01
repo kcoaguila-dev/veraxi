@@ -102,7 +102,7 @@ def _search_duckduckgo(query: str, limit: int = 5) -> list[dict[str, str]]:
         re.DOTALL,
     )
 
-    results: list[dict[str, str]] = []
+    results = []
     matches = snippet_pattern.findall(html)
     if matches:
         for link, snippet_raw in matches[:limit]:
@@ -432,20 +432,20 @@ class _VisibleTextHTMLParser(HTMLParser):
         self._skip_depth = 0
         self._chunks: list[str] = []
 
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in self._SKIP_TAGS:
             self._skip_depth += 1
         elif self._skip_depth == 0 and tag in self._BLOCK_TAGS:
             self._chunks.append(" ")
 
-    def handle_endtag(self, tag):
+    def handle_endtag(self, tag: str) -> None:
         if tag in self._SKIP_TAGS:
             if self._skip_depth > 0:
                 self._skip_depth -= 1
         elif self._skip_depth == 0 and tag in self._BLOCK_TAGS:
             self._chunks.append(" ")
 
-    def handle_data(self, data):
+    def handle_data(self, data: str) -> None:
         if self._skip_depth == 0:
             self._chunks.append(data)
 
@@ -511,7 +511,7 @@ def fetch_web_page(url: str, max_chars: int = 5000) -> str:
     return text
 
 
-def run_web_providers_list(as_json: bool = False):
+def run_web_providers_list(as_json: bool = False) -> None:
     """Displays available web search providers and configuration status."""
     cfg = load_cli_config()
     active = (
@@ -525,17 +525,18 @@ def run_web_providers_list(as_json: bool = False):
     )
 
     if as_json:
-        payload = {
+        providers_map: dict[str, dict[str, object]] = {}
+        payload: dict[str, object] = {
             "active_provider": active,
-            "providers": {},
+            "providers": providers_map,
         }
         for name, meta in SUPPORTED_PROVIDERS.items():
             configured = True
             if meta.get("requires_key"):
-                configured = bool(
-                    cfg.get(meta["config_key"]) or os.environ.get(meta["env_var"])
-                )
-            payload["providers"][name] = {
+                cfg_key = str(meta["config_key"])
+                env_var = str(meta["env_var"])
+                configured = bool(cfg.get(cfg_key) or os.environ.get(env_var))
+            providers_map[name] = {
                 "label": meta["label"],
                 "description": meta["description"],
                 "configured": configured,
@@ -567,9 +568,9 @@ def run_web_providers_list(as_json: bool = False):
         marker = f"{green}* {reset}" if is_active else "  "
         status = f"{green}[READY]{reset}"
         if meta.get("requires_key"):
-            has_key = bool(
-                cfg.get(meta["config_key"]) or os.environ.get(meta["env_var"])
-            )
+            cfg_key = str(meta["config_key"])
+            env_var = str(meta["env_var"])
+            has_key = bool(cfg.get(cfg_key) or os.environ.get(env_var))
             status = (
                 f"{green}[KEY SET]{reset}"
                 if has_key
@@ -595,7 +596,7 @@ def run_web_providers_list(as_json: bool = False):
     )
 
 
-def run_web_provider_set(provider_name: str | None = None):
+def run_web_provider_set(provider_name: str | None = None) -> None:
     """Sets the active web search provider in persistent CLI config."""
     if not provider_name or provider_name.lower().strip() not in SUPPORTED_PROVIDERS:
         valid = ", ".join(SUPPORTED_PROVIDERS.keys())
@@ -625,7 +626,7 @@ def run_web(
     provider: str | None = None,
     limit: int = 5,
     as_json: bool = False,
-):
+) -> None:
     """CLI handler for `vx web search`, `vx web fetch`, and `vx web provider`."""
     cyan = "\033[36m"
     bold = "\033[1m"

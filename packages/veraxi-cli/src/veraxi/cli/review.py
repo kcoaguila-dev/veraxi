@@ -118,7 +118,7 @@ def run_review(
     as_json: bool = False,
     structured: bool = False,
     with_lint: bool = False,
-):
+) -> None:
     """
     1-Command Git Diff Auditor & CI Rule Enforcer.
     Extracts git changes, audits against active architectural invariants,

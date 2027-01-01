@@ -164,7 +164,7 @@ def _run_doctor_links(*, tenant_id: str, repair: bool, as_json: bool) -> None:
         )
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(
         prog="veraxi",
         description="Veraxi CLI: Interactive Knowledge Assistant & MCP Setup",

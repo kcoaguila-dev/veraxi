@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import uuid
+from typing import Any
 
 from veraxi.cli.utils import get_utc_now, render_progress_bar, resolve_project_scope
 
@@ -19,11 +20,11 @@ _DEPRECATION = (
 )
 
 
-def _deprecation_notice(command):
+def _deprecation_notice(command: str) -> None:
     print(f"{_DEPRECATION} '{command}' remains functional as a follow-up; prefer 'veraxi memories'.", file=sys.stderr)
 
 
-def _warn_dropped(fields):
+def _warn_dropped(fields: dict[str, Any]) -> None:
     dropped = [name for name, present in fields.items() if present]
     if dropped:
         print(
@@ -608,7 +609,7 @@ def run_memory_audit(
     resolved = [n for n in nodes if n.get("status") == "resolved"]
     superseded = [n for n in nodes if n.get("status") == "superseded"]
 
-    by_tag = {}
+    by_tag: dict[str, list[dict[str, Any]]] = {}
     for a in active:
         t = a.get("tag", "general")
         by_tag.setdefault(t, []).append(a)
@@ -972,7 +973,9 @@ def run_memory_stats(
     bar = _render_bar(used_nodes, node_quota, width=12)
     cap_color = green if node_pct < 80 else yellow
     print(f"  • Stored Nodes: {used_nodes:,} / {node_quota:,} [{cap_color}{bar}{reset}] {node_pct:.1f}%")
-    print(f"  • Capacity Status: {cap_color}{bold}{stats_data['database_capacity']['status']}{reset} (Zero risk of truncation)")
+    cap_dict = stats_data["database_capacity"]
+    cap_status = cap_dict["status"] if isinstance(cap_dict, dict) else "Unknown"
+    print(f"  • Capacity Status: {cap_color}{bold}{cap_status}{reset} (Zero risk of truncation)")
 
     print(f"\n  {bold}Lifecycle Distribution:{reset}")
     print(f"  • Active: {green}{len(active)}{reset} | Resolved: {cyan}{len(resolved)}{reset} | Superseded: {yellow}{len(superseded)}{reset} | Archived: {len(archived)}")

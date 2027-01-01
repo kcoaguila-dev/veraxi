@@ -7,7 +7,7 @@ def run_stats(
     endpoint: str = "https://api.veraxi.me",
     key: str | None = None,
     as_json: bool = False,
-):
+) -> None:
     """
     Displays knowledge graph and vector database statistics for the tenant.
     """
@@ -53,6 +53,9 @@ def run_stats(
     print(f"\n{bold}{cyan}╔════════════════════════════════════════════════════════════════════╗{reset}")
     print(f"{bold}{cyan}║               Veraxi Knowledge Base & Database Stats               ║{reset}")
     print(f"{bold}{cyan}╚════════════════════════════════════════════════════════════════════╝{reset}")
+
+    if not isinstance(stats_data, dict):
+        stats_data = {}
 
     vectors = stats_data.get("qdrant_vectors", "N/A")
     nodes = stats_data.get("neo4j_nodes", "N/A")

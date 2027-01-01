@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 
-def init_project(force: bool = False):
+def init_project(force: bool = False) -> None:
     """
     Initializes project by auto-generating/appending CLAUDE.md and .cursorrules.
     """
@@ -19,7 +19,7 @@ When researching architecture, domain concepts, or prior investigations in this 
 - Always verify domain assertions against Veraxi knowledge tools when available.
 """
 
-    def _ensure_content(file_path: Path, content: str):
+    def _ensure_content(file_path: Path, content: str) -> None:
         if not file_path.exists() or force:
             file_path.write_text(content)
             print(f"Created {file_path.name}")

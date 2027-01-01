@@ -12,14 +12,26 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import Any
 
 
-def base_url(endpoint):
+def base_url(endpoint: str | None) -> str:
     base = (endpoint or "https://api.veraxi.me/sse").rstrip("/")
     return base.removesuffix("/sse")
 
 
-def api_request(method, path, body=None, endpoint=None, key=None, tenant=None, params=None, timeout=30, quiet=False, gzip_body=False):
+def api_request(
+    method: str,
+    path: str,
+    body: Any = None,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    params: dict[str, Any] | None = None,
+    timeout: int = 30,
+    quiet: bool = False,
+    gzip_body: bool = False,
+) -> Any:
     """Call the Veraxi HTTP API and return the parsed JSON dict.
 
     On HTTP or network error, prints a readable message to stderr and
