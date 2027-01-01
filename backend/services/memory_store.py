@@ -18,6 +18,7 @@ in ``asyncio.to_thread``.
 
 import logging
 from datetime import UTC, datetime
+from typing import Any
 
 import sentry_sdk
 
@@ -58,7 +59,7 @@ def validate_memory_fields(data: dict) -> None:
 
 
 def create_memory(
-    sb,
+    sb: Any,
     tenant_id: str,
     user_id: str,
     content: str,
@@ -83,7 +84,7 @@ def create_memory(
 
 
 def list_memories(
-    sb, tenant_id: str, user_id: str, *, include_expired: bool = True
+    sb: Any, tenant_id: str, user_id: str, *, include_expired: bool = True
 ) -> list[dict]:
     """Return memory rows for a tenant/user, newest first."""
     response = (
@@ -100,7 +101,7 @@ def list_memories(
     return [row for row in rows if row.get("valid_to") is None]
 
 
-def get_memory(sb, tenant_id: str, user_id: str, memory_id: str) -> dict | None:
+def get_memory(sb: Any, tenant_id: str, user_id: str, memory_id: str) -> dict | None:
     """Return one memory row scoped to the tenant/user, or None."""
     response = (
         sb.table(TABLE)
@@ -115,7 +116,7 @@ def get_memory(sb, tenant_id: str, user_id: str, memory_id: str) -> dict | None:
 
 
 def update_memory(
-    sb, tenant_id: str, user_id: str, memory_id: str, data: dict
+    sb: Any, tenant_id: str, user_id: str, memory_id: str, data: dict
 ) -> dict | None:
     """Update content/source/validity fields of a memory row."""
     validate_memory_fields(data)
@@ -139,7 +140,7 @@ def update_memory(
     return rows[0] if rows else None
 
 
-def expire_memory(sb, tenant_id: str, user_id: str, memory_id: str) -> dict | None:
+def expire_memory(sb: Any, tenant_id: str, user_id: str, memory_id: str) -> dict | None:
     """Soft-expire a memory by stamping ``valid_to`` (row is kept)."""
     payload = {
         "valid_to": datetime.now(UTC).isoformat(),
@@ -157,7 +158,7 @@ def expire_memory(sb, tenant_id: str, user_id: str, memory_id: str) -> dict | No
     return rows[0] if rows else None
 
 
-def delete_memory(sb, tenant_id: str, user_id: str, memory_id: str) -> bool:
+def delete_memory(sb: Any, tenant_id: str, user_id: str, memory_id: str) -> bool:
     """Hard-delete a memory row; True when a row was removed."""
     response = (
         sb.table(TABLE)

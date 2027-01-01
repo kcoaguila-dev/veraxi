@@ -22,6 +22,7 @@ import asyncio
 import json
 import logging
 import re
+from typing import Any
 
 import httpx
 import sentry_sdk
@@ -221,7 +222,7 @@ def operation_to_schema(slug: str, op: dict) -> dict:
     }
 
 
-def _default_supabase():
+def _default_supabase() -> Any:
     try:
         from backend.storage.runtime_clients import get_supabase_client
 
@@ -231,7 +232,7 @@ def _default_supabase():
         return None
 
 
-def _openapi_rows(sb, tenant_id: str, tool_settings: dict | None) -> list[dict]:
+def _openapi_rows(sb: Any, tenant_id: str, tool_settings: dict | None) -> list[dict]:
     rows = [
         r
         for r in store.list_enabled_integrations(sb, tenant_id)
@@ -264,7 +265,7 @@ async def get_openapi_tools(tenant_id: str | None, tool_settings: dict | None = 
     return schemas
 
 
-def _find_operation(sb, tenant_id: str, slug: str, operation_id: str) -> tuple[dict, dict] | None:
+def _find_operation(sb: Any, tenant_id: str, slug: str, operation_id: str) -> tuple[dict, dict] | None:
     for row in store.list_enabled_integrations(sb, tenant_id):
         if row.get("kind") != "openapi" or row.get("slug") != slug:
             continue
@@ -321,7 +322,7 @@ def _auth_for(row: dict) -> tuple[dict, dict]:
     return headers, params
 
 
-async def _http_request(method: str, url: str, **kwargs) -> httpx.Response:
+async def _http_request(method: str, url: str, **kwargs: Any) -> httpx.Response:
     """Seam for tests: the single place OpenAPI calls leave the process."""
     async with httpx.AsyncClient(timeout=30.0) as client:
         return await client.request(method, url, **kwargs)

@@ -20,6 +20,7 @@ import html as html_module
 import io
 import json
 import re
+from typing import Any
 
 import markdown as markdown_lib
 from docx import Document
@@ -270,7 +271,7 @@ class _BlockingURLFetcher:
 
     _fail_on_errors = False
 
-    def __call__(self, url: str):
+    def __call__(self, url: str) -> Any:
         from weasyprint.urls import URLFetcherResponse
 
         result = _blocking_url_fetcher(url)
@@ -436,7 +437,7 @@ _HEADER_FONT = Font(bold=True)
 _MAX_COLUMN_WIDTH = 50
 
 
-def _cell_value(value):
+def _cell_value(value: Any) -> Any:
     """Preserve Excel formulas (strings starting with ``=``) verbatim
     and convert numeric-looking strings to numbers so formulas over
     spec data actually compute; everything else stays a string."""
@@ -450,7 +451,7 @@ def _cell_value(value):
     return text
 
 
-def _xlsx_write_sheet(ws, headers: list, rows: list) -> None:
+def _xlsx_write_sheet(ws: Any, headers: list, rows: list) -> None:
     if headers:
         ws.append([str(header) for header in headers])
         for cell in ws[1]:
@@ -462,7 +463,7 @@ def _xlsx_write_sheet(ws, headers: list, rows: list) -> None:
     _xlsx_autofit(ws)
 
 
-def _xlsx_autofit(ws) -> None:
+def _xlsx_autofit(ws: Any) -> None:
     for column in ws.columns:
         letter = get_column_letter(column[0].column)
         longest = max((len(str(cell.value)) for cell in column if cell.value is not None), default=0)
@@ -524,13 +525,13 @@ _SLIDE_WIDTH = Inches(13.333)
 _SLIDE_HEIGHT = Inches(7.5)
 
 
-def _pptx_add_textbox(slide, left, top, width, height):
+def _pptx_add_textbox(slide: Any, left: Any, top: Any, width: Any, height: Any) -> Any:
     box = slide.shapes.add_textbox(left, top, width, height)
     box.text_frame.word_wrap = True
     return box.text_frame
 
 
-def _pptx_fill_bullets(frame, bullets: list, font_size: int = 18) -> None:
+def _pptx_fill_bullets(frame: Any, bullets: list, font_size: int = 18) -> None:
     frame.word_wrap = True
     for index, bullet in enumerate(bullets):
         paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
@@ -539,7 +540,7 @@ def _pptx_fill_bullets(frame, bullets: list, font_size: int = 18) -> None:
         paragraph.level = 0
 
 
-def _pptx_add_table(slide, table: dict) -> None:
+def _pptx_add_table(slide: Any, table: dict) -> None:
     headers = [str(h) for h in table.get("headers") or []]
     rows = table.get("rows") or []
     row_count = len(rows) + (1 if headers else 0)
@@ -583,7 +584,7 @@ def _parse_hex_rgb(value: str | None) -> RGBColor | None:
         return None
 
 
-def _apply_slide_theme(slide, theme: str | None, accent_color: str | None) -> RGBColor | None:
+def _apply_slide_theme(slide: Any, theme: str | None, accent_color: str | None) -> RGBColor | None:
     """Apply optional dark/light background and accent bar, returning the
     foreground text color when a theme was requested."""
     normalized = theme.strip().lower() if isinstance(theme, str) else None
@@ -611,12 +612,12 @@ def _apply_slide_theme(slide, theme: str | None, accent_color: str | None) -> RG
 
 
 def _pptx_add_slide(
-    prs,
+    prs: Any,
     title_text: str,
-    subtitle,
+    subtitle: Any,
     bullets: list,
-    table,
-    notes,
+    table: Any,
+    notes: Any,
     theme: str | None = None,
     accent_color: str | None = None,
 ) -> None:

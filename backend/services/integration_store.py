@@ -17,6 +17,7 @@ All functions are synchronous Supabase calls; async callers wrap them in
 import logging
 import re
 from datetime import UTC, datetime
+from typing import Any
 
 import sentry_sdk
 from backend.security.token_vault import decrypt_secrets, encrypt_secrets
@@ -39,7 +40,7 @@ def slugify(text: str) -> str:
     return slug[:48].strip("-_") or ""
 
 
-def unique_slug(sb, tenant_id: str, base: str) -> str:
+def unique_slug(sb: Any, tenant_id: str, base: str) -> str:
     """Return ``base`` or ``base-2``, ``base-3``… unique for the tenant."""
     base = slugify(base) or "integration"
     existing = {
@@ -79,7 +80,7 @@ def decrypt_row_secrets(row: dict) -> dict:
     return decrypt_secrets(row.get("encrypted_secrets"))
 
 
-def list_integrations(sb, tenant_id: str, *, include_secrets: bool = True) -> list[dict]:
+def list_integrations(sb: Any, tenant_id: str, *, include_secrets: bool = True) -> list[dict]:
     """Return all integration rows for a tenant (raw rows)."""
     response = (
         sb.table(TABLE)
@@ -94,7 +95,7 @@ def list_integrations(sb, tenant_id: str, *, include_secrets: bool = True) -> li
     return [{k: v for k, v in row.items() if k != "encrypted_secrets"} for row in rows]
 
 
-def list_enabled_integrations(sb, tenant_id: str) -> list[dict]:
+def list_enabled_integrations(sb: Any, tenant_id: str) -> list[dict]:
     """Return enabled integration rows for a tenant (raw rows)."""
     return [
         row
@@ -103,7 +104,7 @@ def list_enabled_integrations(sb, tenant_id: str) -> list[dict]:
     ]
 
 
-def get_integration(sb, tenant_id: str, integration_id: str) -> dict | None:
+def get_integration(sb: Any, tenant_id: str, integration_id: str) -> dict | None:
     """Return one raw integration row, or None."""
     response = (
         sb.table(TABLE)
@@ -116,7 +117,7 @@ def get_integration(sb, tenant_id: str, integration_id: str) -> dict | None:
     return rows[0] if rows else None
 
 
-def get_integration_by_provider(sb, tenant_id: str, provider: str) -> dict | None:
+def get_integration_by_provider(sb: Any, tenant_id: str, provider: str) -> dict | None:
     """Return the tenant's integration row for a provider, or None."""
     for row in list_integrations(sb, tenant_id):
         if row.get("provider") == provider:
@@ -125,7 +126,7 @@ def get_integration_by_provider(sb, tenant_id: str, provider: str) -> dict | Non
 
 
 def create_integration(
-    sb,
+    sb: Any,
     tenant_id: str,
     *,
     kind: str,
@@ -161,7 +162,7 @@ def create_integration(
 
 
 def update_integration(
-    sb,
+    sb: Any,
     tenant_id: str,
     integration_id: str,
     *,
@@ -208,7 +209,7 @@ def update_integration(
     return rows[0] if rows else None
 
 
-def delete_integration(sb, tenant_id: str, integration_id: str) -> bool:
+def delete_integration(sb: Any, tenant_id: str, integration_id: str) -> bool:
     """Delete an integration row; True when a row was removed."""
     response = (
         sb.table(TABLE)

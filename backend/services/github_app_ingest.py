@@ -45,7 +45,9 @@ from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
 
 _orjson: Any = None
 try:
-    import orjson as _orjson
+    import orjson as _orjson_mod
+
+    _orjson = _orjson_mod
 except ImportError:  # pragma: no cover - fallback when optional orjson absent
     _orjson = None
 
@@ -67,7 +69,7 @@ logger = logging.getLogger(__name__)
 _MAX_INCREMENTAL_FILES = 250
 
 
-def _default_neo4j_client():
+def _default_neo4j_client() -> Any:
     from backend.config import get_config
     from backend.storage.neo4j_client import Neo4jStorageClient
 
@@ -142,7 +144,7 @@ def _make_threadsafe_progress_cb(
     redis_client: Any,
     tenant_id: str,
     repo_full_name: str,
-):
+) -> Any:
     def _cb(stage: str, message: str) -> None:
         try:
             asyncio.run_coroutine_threadsafe(
@@ -191,7 +193,7 @@ async def _save_merkle_state(
 
 async def _load_shared_graph(
     redis_client: Any, repo_full_name: str, merkle_root: str
-):
+) -> Any:
     if redis_client is None or not merkle_root:
         return None
     try:

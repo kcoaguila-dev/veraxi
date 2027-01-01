@@ -281,14 +281,14 @@ def _read_local_utf8(resolved_path: str) -> str:
         raise RepoFileError(415, "Code file is not UTF-8 text") from exc
 
 
-def _default_neo4j_client():
+def _default_neo4j_client() -> Any:
     from backend.config import get_config
     from backend.storage.neo4j_client import Neo4jStorageClient
 
     return Neo4jStorageClient.from_config(get_config())
 
 
-def _default_supabase():
+def _default_supabase() -> Any:
     try:
         from backend.storage.runtime_clients import get_supabase_client
 
@@ -298,7 +298,7 @@ def _default_supabase():
         return None
 
 
-def _default_redis():
+def _default_redis() -> Any:
     try:
         from backend.storage.runtime_clients import get_runtime_redis
 
@@ -333,7 +333,7 @@ async def verify_tenant_repo_access(
             from backend.services import github_app_store as gh_store
 
             gh_row = await asyncio.to_thread(gh_store.get_repo, sb, tenant_id, repo_key)
-        except (ImportError, *SERVICE_BOUNDARY_ERRORS) as exc:
+        except (ImportError,) + SERVICE_BOUNDARY_ERRORS as exc:
             logger.debug("GitHub App store check skipped for %s: %s", repo_key, exc)
 
     if meta is None and gh_row is None:

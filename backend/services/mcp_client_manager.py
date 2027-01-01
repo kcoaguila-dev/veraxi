@@ -30,6 +30,7 @@ import re
 import time
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
+from typing import Any
 
 import sentry_sdk
 from backend.security.ssrf import validate_external_url
@@ -105,7 +106,7 @@ def sanitize_tool_name(slug: str, tool_name: str) -> str:
     return f"mcp__{clean_slug}__{clean_tool[:budget]}_{digest}"
 
 
-def _default_supabase():
+def _default_supabase() -> Any:
     """Lazy Supabase accessor."""
     try:
         from backend.storage.runtime_clients import get_supabase_client
@@ -175,7 +176,7 @@ def _specs_from_legacy(tool_settings: dict | None) -> list[McpServerSpec]:
 def load_server_specs(
     tenant_id: str | None,
     tool_settings: dict | None = None,
-    supabase=None,
+    supabase: Any = None,
 ) -> list[McpServerSpec]:
     """Resolve the MCP server specs for a tenant/chat.
 
@@ -201,7 +202,7 @@ def load_server_specs(
     return _specs_from_legacy(tool_settings)
 
 
-async def _open_session(spec: McpServerSpec, transport: str, stack: AsyncExitStack):
+async def _open_session(spec: McpServerSpec, transport: str, stack: AsyncExitStack) -> Any:
     if transport == "sse":
         streams = await stack.enter_async_context(
             sse_client(spec.url, headers=spec.headers or None)
@@ -229,7 +230,7 @@ def _is_fallback_worthy(exc: Exception) -> bool:
     return "404" in text or "405" in text
 
 
-async def _with_session(spec: McpServerSpec, action):
+async def _with_session(spec: McpServerSpec, action: Any) -> Any:
     """Run ``action(session)`` with transport selection + SSRF + fallback."""
     validate_external_url(spec.url)
     transports = (
@@ -266,7 +267,7 @@ async def discover_tools(spec: McpServerSpec, tenant_id: str) -> list[dict]:
     if entry and entry.expires_at > time.monotonic():
         return entry.tools
 
-    async def _list(session):
+    async def _list(session: Any) -> tuple[list[dict], dict[str, str]]:
         result = await session.list_tools()
         tools: list[dict] = []
         name_map: dict[str, str] = {}
@@ -300,7 +301,7 @@ async def discover_tools(spec: McpServerSpec, tenant_id: str) -> list[dict]:
 async def get_external_tools(
     tenant_id: str | None,
     tool_settings: dict | None = None,
-    supabase=None,
+    supabase: Any = None,
 ) -> list[dict]:
     """All external MCP tool schemas for a chat, capped at the limit."""
     specs = load_server_specs(tenant_id, tool_settings, supabase=supabase)
@@ -327,7 +328,7 @@ async def call_tool(
     tenant_id: str,
     full_tool_name: str,
     tool_input: dict,
-):
+) -> Any:
     """Execute one tool call on a server and return the SDK result."""
     entry = _CACHE.get((tenant_id or "", spec.integration_id or spec.slug))
     original = entry.name_map.get(full_tool_name) if entry else None
@@ -335,7 +336,7 @@ async def call_tool(
         parts = full_tool_name.split("__", 2)
         original = parts[2] if len(parts) == 3 else full_tool_name
 
-    async def _call(session):
+    async def _call(session: Any) -> Any:
         return await session.call_tool(original, tool_input)
 
     return await asyncio.wait_for(
