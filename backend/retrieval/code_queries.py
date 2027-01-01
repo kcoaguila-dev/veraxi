@@ -199,6 +199,7 @@ class Neo4jCodeGraphClient:
         name: str | None = None,
         repo_key: str | None = None,
     ) -> list[dict[str, Any]]:
+        """Look up code graph symbols by ``qualified_name`` or short ``name``."""
         if qualified_name is not None:
             where = "n.qualified_name = $qualified_name"
             params: dict[str, Any] = {
@@ -228,6 +229,7 @@ class Neo4jCodeGraphClient:
     def find_file(
         self, tenant_id: str, path: str, repo_key: str | None = None
     ) -> dict[str, Any] | None:
+        """Return the ``CodeFile`` node matching ``path`` (and optional ``repo_key``)."""
         query = """
         MATCH (n:CodeFile)
         WHERE n.tenant_id = $tenant_id
@@ -249,6 +251,7 @@ class Neo4jCodeGraphClient:
         q: str | None = None,
         limit: int = 50,
     ) -> list[dict[str, Any]]:
+        """List indexed ``CodeFile`` nodes with optional repo and substring filters."""
         # All user input travels as parameters ($tenant_id, $repo_key,
         # $q, $limit); nothing is concatenated into the Cypher.
         limit = min(max(1, int(limit)), 200)
@@ -276,6 +279,7 @@ class Neo4jCodeGraphClient:
     def incoming_edges(
         self, tenant_id: str, target_qns: list[str], repo_key: str | None = None
     ) -> list[dict[str, Any]]:
+        """Return incoming dependency edges pointing to any symbol in ``target_qns``."""
         if not target_qns:
             return []
         query = """
@@ -309,6 +313,7 @@ class Neo4jCodeGraphClient:
         path_prefix: str | None = None,
         repo_key: str | None = None,
     ) -> dict[str, int]:
+        """Return code graph node counts grouped by label for ``tenant_id``."""
         query = """
         MATCH (n)
         WHERE n.tenant_id = $tenant_id
@@ -333,6 +338,7 @@ class Neo4jCodeGraphClient:
         path_prefix: str | None = None,
         repo_key: str | None = None,
     ) -> dict[str, int]:
+        """Return code graph edge counts grouped by relationship type."""
         query = """
         MATCH (a)-[r]->(b)
         WHERE a.tenant_id = $tenant_id
@@ -362,6 +368,7 @@ class Neo4jCodeGraphClient:
         limit: int = 10,
         repo_key: str | None = None,
     ) -> list[dict[str, Any]]:
+        """Return the highest-degree code symbols ordered by connection count."""
         limit = min(max(1, int(limit)), 100)
         query = f"""
         MATCH (n)
@@ -390,6 +397,7 @@ class Neo4jCodeGraphClient:
     def index_meta(
         self, tenant_id: str, repo_key: str | None = None
     ) -> dict[str, Any] | None:
+        """Return the latest ``CodeIndexMeta`` record for ``tenant_id`` and ``repo_key``."""
         query = """
         MATCH (m:CodeIndexMeta)
         WHERE m.tenant_id = $tenant_id
@@ -404,6 +412,7 @@ class Neo4jCodeGraphClient:
         return rows[0] if rows else None
 
     def index_metas(self, tenant_id: str) -> list[dict[str, Any]]:
+        """Return all ``CodeIndexMeta`` records for ``tenant_id``, newest first."""
         query = """
         MATCH (m:CodeIndexMeta)
         WHERE m.tenant_id = $tenant_id

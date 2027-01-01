@@ -1,3 +1,5 @@
+"""High-level Neo4j graph maintenance and entity-resolution operations."""
+
 import logging
 from typing import Any
 

@@ -374,6 +374,7 @@ class Neo4jVulnGraphClient:
     def affected_index(
         self, tenant_id: str, package_names: list[str]
     ) -> dict[str, list[dict[str, Any]]]:
+        """Return CVE vulnerability records indexed by package name for ``tenant_id``."""
         if not package_names:
             return {}
         query = """

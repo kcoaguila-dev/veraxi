@@ -143,3 +143,12 @@ max-complexity = 15
 
 [tool.uv.sources]
 veraxi = { path = "../packages/veraxi-cli" }
+
+[tool.interrogate]
+ignore-init-method = true
+ignore-init-module = true
+ignore-magic = true
+ignore-private = true
+ignore-semiprivate = true
+ignore-nested-functions = true
+exclude = ["tests", "backend/tests", "build", ".venv"]

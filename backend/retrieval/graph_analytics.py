@@ -1,3 +1,5 @@
+"""Tenant-scoped Neo4j graph analytics (community detection and centrality)."""
+
 from typing import Any
 
 from backend.storage.neo4j_client import Neo4jStorageClient

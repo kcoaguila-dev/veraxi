@@ -1,3 +1,5 @@
+"""Pooled Qdrant vector storage client with BYOD URL validation and hybrid search."""
+
 import logging
 import threading
 import uuid
@@ -73,6 +75,8 @@ def close_all_qdrant_clients():
 
 
 class QdrantStorageClient:
+    """Thread-safe Qdrant client supporting pooled hosted and per-request BYOD instances."""
+
     def __init__(self, url: str | None = None, api_key: str | None = None):
         if url is None:
             from backend.config import get_config
@@ -138,6 +142,7 @@ class QdrantStorageClient:
 
     @classmethod
     def from_config(cls, config) -> "QdrantStorageClient":
+        """Build a client from BYOD request context if present, else from ``config``."""
         # Check if BYOD context variables are set (from request headers)
         request_url = byod_context.request_qdrant_url.get()
         request_key = byod_context.request_qdrant_key.get()
@@ -153,6 +158,7 @@ class QdrantStorageClient:
         return cls(url=config.qdrant_url, api_key=config.qdrant_api_key)
 
     def close(self, force: bool = False):
+        """Close the underlying Qdrant client unless it is pooled and ``force`` is ``False``."""
         if force or not getattr(self, "_is_pooled", False):
             try:
                 self.client.close()

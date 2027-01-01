@@ -126,6 +126,7 @@ class Neo4jBriefingClient:
     def communities(
         self, tenant_id: str, min_community_size: int = 1
     ) -> list[dict[str, Any]]:
+        """Run tenant-scoped Louvain community detection and return community clusters."""
         from backend.retrieval.graph_analytics import get_community_detection
 
         return get_community_detection(
@@ -135,6 +136,7 @@ class Neo4jBriefingClient:
         )
 
     def corpus_counts(self, tenant_id: str) -> dict[str, Any]:
+        """Return node counts by label and relationship counts by type for ``tenant_id``."""
         node_rows = self._read(
             """
             MATCH (n {tenant_id: $tenant_id})
@@ -163,6 +165,7 @@ class Neo4jBriefingClient:
     def entity_degrees(
         self, tenant_id: str, names: list[str]
     ) -> list[dict[str, Any]]:
+        """Return the degree (incident edge count) for each named entity in ``tenant_id``."""
         if not names:
             return []
         return self._read(
@@ -180,6 +183,7 @@ class Neo4jBriefingClient:
     def newest_entities(
         self, tenant_id: str, limit: int = 10
     ) -> list[dict[str, Any]]:
+        """Return the most recently introduced entities ordered by ``first_seen_at``."""
         limit = min(max(1, int(limit)), 100)
         return self._read(
             """
@@ -197,6 +201,7 @@ class Neo4jBriefingClient:
     def functional_relation_rows(
         self, tenant_id: str, relation_types: list[str]
     ) -> list[dict[str, Any]]:
+        """Return ``(entity, relation, targets)`` rows for functional relation types."""
         if not relation_types:
             return []
         return self._read(

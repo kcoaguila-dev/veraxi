@@ -85,6 +85,7 @@ class Neo4jDbtGraphClient:
     def find_by_name(
         self, tenant_id: str, fragment: str
     ) -> list[dict[str, Any]]:
+        """Find dbt ``Dataset`` or ``Model`` nodes whose name contains ``fragment``."""
         query = f"""
         MATCH (n)
         WHERE n.tenant_id = $tenant_id
@@ -98,6 +99,7 @@ class Neo4jDbtGraphClient:
     def find_by_column(
         self, tenant_id: str, column_name: str
     ) -> list[dict[str, Any]]:
+        """Find dbt ``Dataset`` or ``Model`` nodes that expose ``column_name``."""
         query = f"""
         MATCH (n)-[:HAS_COLUMN]->(c:Column)
         WHERE n.tenant_id = $tenant_id
@@ -114,6 +116,7 @@ class Neo4jDbtGraphClient:
     def lineage(
         self, tenant_id: str, unique_ids: list[str]
     ) -> list[dict[str, Any]]:
+        """Return upstream and downstream ``LINEAGE`` edges touching ``unique_ids``."""
         if not unique_ids:
             return []
         query = """
