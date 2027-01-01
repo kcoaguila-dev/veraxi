@@ -272,21 +272,22 @@ class QdrantStorageClient:
 
         from qdrant_client.http import models
 
-        for field in [
-            "tenant_id",
-            "file_hash",
-            "document_id",
-            "source",
-            "source_type",
-        ]:
-            try:
-                self.client.create_payload_index(
-                    collection_name=collection_name,
-                    field_name=field,
-                    field_schema=models.PayloadSchemaType.KEYWORD,
-                )
-            except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError) as err:
-                logger.debug("Payload index creation skipped for %s: %s", field, err)
+        if type(getattr(self.client, "_client", None)).__name__ != "QdrantLocal":
+            for field in [
+                "tenant_id",
+                "file_hash",
+                "document_id",
+                "source",
+                "source_type",
+            ]:
+                try:
+                    self.client.create_payload_index(
+                        collection_name=collection_name,
+                        field_name=field,
+                        field_schema=models.PayloadSchemaType.KEYWORD,
+                    )
+                except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError) as err:
+                    logger.debug("Payload index creation skipped for %s: %s", field, err)
 
         if getattr(self, "_is_pooled", False):
             _INITIALIZED_COLLECTIONS.add(init_key)
@@ -488,7 +489,9 @@ class QdrantStorageClient:
         prefetch_limit = max(limit * prefetch_mult, 20)
 
         search_params = None
-        if getattr(cfg, "qdrant_quantization_enabled", True):
+        if type(getattr(self.client, "_client", None)).__name__ != "QdrantLocal" and getattr(
+            cfg, "qdrant_quantization_enabled", True
+        ):
             search_params = models.SearchParams(
                 quantization=models.QuantizationSearchParams(
                     rescore=True,
