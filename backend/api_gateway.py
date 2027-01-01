@@ -411,7 +411,9 @@ async def is_tenant_subscribed(request: Request, tenant_id: str) -> bool:
                     .execute()
                 )
                 if res.data and len(res.data) > 0:
-                    return bool(res.data[0].get("is_subscribed", False))
+                    first_row = res.data[0]
+                    if isinstance(first_row, dict):
+                        return bool(first_row.get("is_subscribed", False))
             except Exception as e:  # noqa: BLE001 — PostgREST/Supabase SDK raises APIError (Exception subclass)
                 logger.error(f"Failed to check subscription status: {e}")
             return False
