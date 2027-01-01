@@ -108,6 +108,7 @@ class QdrantStorageClient:
 
         is_mock = _is_test_mock(QdrantClient)
         is_memory_or_path = url == ":memory:" or url.startswith(("file://", "./", "/"))
+        self._is_local = is_memory_or_path
         cache_key = (url, api_key)
 
         cached_client = None
@@ -130,9 +131,11 @@ class QdrantStorageClient:
             elif url.startswith(("./", "/")):
                 self.client = QdrantClient(path=url)
             elif api_key:
-                self.client = QdrantClient(url=url, api_key=api_key)
+                self.client = QdrantClient(
+                    url=url, api_key=api_key, check_compatibility=False
+                )
             else:
-                self.client = QdrantClient(url=url)
+                self.client = QdrantClient(url=url, check_compatibility=False)
 
             if not is_mock and not is_memory_or_path:
                 _cache_put_client(cache_key, self.client)
@@ -272,21 +275,22 @@ class QdrantStorageClient:
 
         from qdrant_client.http import models
 
-        for field in [
-            "tenant_id",
-            "file_hash",
-            "document_id",
-            "source",
-            "source_type",
-        ]:
-            try:
-                self.client.create_payload_index(
-                    collection_name=collection_name,
-                    field_name=field,
-                    field_schema=models.PayloadSchemaType.KEYWORD,
-                )
-            except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError) as err:
-                logger.debug("Payload index creation skipped for %s: %s", field, err)
+        if not getattr(self, "_is_local", False):
+            for field in [
+                "tenant_id",
+                "file_hash",
+                "document_id",
+                "source",
+                "source_type",
+            ]:
+                try:
+                    self.client.create_payload_index(
+                        collection_name=collection_name,
+                        field_name=field,
+                        field_schema=models.PayloadSchemaType.KEYWORD,
+                    )
+                except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError) as err:
+                    logger.debug("Payload index creation skipped for %s: %s", field, err)
 
         if getattr(self, "_is_pooled", False):
             _INITIALIZED_COLLECTIONS.add(init_key)
@@ -488,7 +492,9 @@ class QdrantStorageClient:
         prefetch_limit = max(limit * prefetch_mult, 20)
 
         search_params = None
-        if getattr(cfg, "qdrant_quantization_enabled", True):
+        if not getattr(self, "_is_local", False) and getattr(
+            cfg, "qdrant_quantization_enabled", True
+        ):
             search_params = models.SearchParams(
                 quantization=models.QuantizationSearchParams(
                     rescore=True,
