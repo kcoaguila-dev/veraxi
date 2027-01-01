@@ -42,6 +42,8 @@ logger = logging.getLogger(__name__)
 
 
 class SearchProvider(ABC):
+    """Abstract base class for web search providers returning standardized result dicts."""
+
     provider_name: str = "search"
     api_key_setting: str | None = None
     api_key_env_var: str | None = None
@@ -70,16 +72,18 @@ class SearchProvider(ABC):
 
 
 class DuckDuckGoProvider(SearchProvider):
-    provider_name = "duckduckgo"
     """
     Zero-key public DuckDuckGo search provider.
     Uses duckduckgo_search (DDGS) with TLS impersonation, with direct HTTP fallback.
     Immune to API quotas and acts as a sovereign zero-key provider.
     """
 
+    provider_name = "duckduckgo"
+
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
+        """Search DuckDuckGo via DDGS with direct HTTP fallback."""
         clean_query = query.strip()
         results: list[dict] = []
 
@@ -171,16 +175,18 @@ class DuckDuckGoProvider(SearchProvider):
 
 
 class WikipediaProvider(SearchProvider):
-    provider_name = "wikipedia"
     """
     Academic and open knowledge discovery provider via Wikipedia REST API.
     Zero-key, high-veracity, immune to commercial search engine bot blocks.
     Inspired by AI_PROJECT's AcademicAdapter.
     """
 
+    provider_name = "wikipedia"
+
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
+        """Query Wikipedia OpenSearch and fetch REST page summaries."""
         clean_query = query.strip()
         encoded = urllib.parse.quote_plus(clean_query)
         lang_code = (
@@ -237,16 +243,18 @@ class WikipediaProvider(SearchProvider):
 
 
 class SearXNGProvider(SearchProvider):
-    provider_name = "searxng"
     """
     SearXNG private meta-search engine provider.
     Supports confirmed-working engine whitelist and categories (e.g. science, it).
     Applies heritage domain authority weighting and bot-challenge sanitization.
     """
 
+    provider_name = "searxng"
+
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
+        """Query the configured or user-overridden SearXNG instance."""
         config = get_config()
         searxng_url = config.searxng_url
 
@@ -374,6 +382,8 @@ def _post_json(url: str, payload: dict, headers: dict, timeout: int = 10) -> dic
 
 
 class TavilyProvider(SearchProvider):
+    """Tavily Search API provider (https://api.tavily.com/search)."""
+
     provider_name = "tavily"
     api_key_setting = "tavily_api_key"
     api_key_env_var = "TAVILY_API_KEY"
@@ -381,6 +391,7 @@ class TavilyProvider(SearchProvider):
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
+        """Query the Tavily Search API and normalize results."""
         api_key = _resolve_api_key(web_settings, "tavily_api_key", "TAVILY_API_KEY")
         if not api_key:
             logger.error("Tavily API key is not configured in settings or environment.")
@@ -423,6 +434,7 @@ class SerperProvider(SearchProvider):
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
+        """Query the Google Serper API and normalize organic results."""
         api_key = _resolve_api_key(web_settings, "serper_api_key", "SERPER_API_KEY")
         if not api_key:
             logger.error("Serper API key is not configured in settings or environment.")
@@ -466,6 +478,7 @@ class ExaProvider(SearchProvider):
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
+        """Query the Exa semantic search API and normalize highlights/text."""
         api_key = _resolve_api_key(web_settings, "exa_api_key", "EXA_API_KEY")
         if not api_key:
             logger.error("Exa API key is not configured in settings or environment.")
@@ -519,6 +532,7 @@ class BraveProvider(SearchProvider):
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
+        """Query the Brave Search REST API and normalize web results."""
         api_key = _resolve_api_key(web_settings, "brave_api_key", "BRAVE_API_KEY")
         if not api_key:
             logger.error("Brave API key is not configured in settings or environment.")
@@ -567,6 +581,7 @@ class AutoSearchProvider(SearchProvider):
     def search(
         self, query: str, language: str, max_results: int, web_settings: dict
     ) -> list[dict]:
+        """Run the automatic fallback chain across SearXNG, DuckDuckGo, and Wikipedia."""
         config = get_config()
         has_searxng = bool(
             (web_settings.get("searxng_url") or config.searxng_url or "").strip()
