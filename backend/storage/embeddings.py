@@ -52,10 +52,10 @@ class _DenseEmbeddingAdapter:
 
     def __init__(
         self,
-        config,
+        config: Any,
         model_name_override: str | None = None,
         dimension_override: int | None = None,
-    ):
+    ) -> None:
         self.config = config
         self.api_key = config.embedding_api_key
         self.base_url = config.embedding_base_url
@@ -188,7 +188,7 @@ def get_code_embedding_model() -> _DenseEmbeddingAdapter:
 
 
 @lru_cache(maxsize=1)
-def get_sparse_embedding_model():
+def get_sparse_embedding_model() -> Any:
     """Load sparse model once and cache it."""
     from backend.config import get_config
     from fastembed import SparseTextEmbedding

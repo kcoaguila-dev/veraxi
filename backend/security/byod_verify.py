@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+from typing import Any
 
 import httpx
 from backend.security.ssrf import (
@@ -77,7 +78,7 @@ async def _probe_qdrant(url: str, api_key: str | None) -> None:
 
 
 async def verify_byod_endpoints(
-    redis,
+    redis: Any,
     tenant_id: str,
     neo4j_uri: str,
     neo4j_user: str | None,

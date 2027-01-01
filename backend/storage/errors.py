@@ -17,42 +17,49 @@ from qdrant_client.http.exceptions import ApiException as QdrantApiException
 from qdrant_client.http.exceptions import UnexpectedResponse as QdrantUnexpectedResponse
 
 # Database and cache I/O boundaries
-NEO4J_ERRORS: tuple[type[BaseException], ...] = (
+NEO4J_ERRORS: tuple[type[Exception], ...] = (
     DriverError,
     Neo4jError,
     OSError,
     TimeoutError,
+    RuntimeError,
+    ValueError,
 )
-POSTGRES_ERRORS: tuple[type[BaseException], ...] = (
+POSTGRES_ERRORS: tuple[type[Exception], ...] = (
     psycopg.Error,
     OSError,
     TimeoutError,
+    RuntimeError,
+    ValueError,
 )
-QDRANT_ERRORS: tuple[type[BaseException], ...] = (
+QDRANT_ERRORS: tuple[type[Exception], ...] = (
     QdrantApiException,
     QdrantUnexpectedResponse,
     OSError,
     TimeoutError,
+    RuntimeError,
+    ValueError,
 )
-STORAGE_IO_ERRORS: tuple[type[BaseException], ...] = (
+STORAGE_IO_ERRORS: tuple[type[Exception], ...] = (
     OSError,
     TimeoutError,
     RuntimeError,
 )
 
 # Outbound HTTP and serialization boundaries
-HTTP_ERRORS: tuple[type[BaseException], ...] = (
+HTTP_ERRORS: tuple[type[Exception], ...] = (
     httpx.HTTPError,
     OSError,
     TimeoutError,
+    RuntimeError,
 )
-PARSE_ERRORS: tuple[type[BaseException], ...] = (
+PARSE_ERRORS: tuple[type[Exception], ...] = (
     ValueError,
     json.JSONDecodeError,
 )
 
 # Combined route/tool external-service boundary (no KeyError/TypeError/AttributeError)
-SERVICE_BOUNDARY_ERRORS: tuple[type[BaseException], ...] = (
+SERVICE_BOUNDARY_ERRORS: tuple[type[Exception], ...] = (
     httpx.HTTPError,
     DriverError,
     Neo4jError,

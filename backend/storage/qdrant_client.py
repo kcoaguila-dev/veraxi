@@ -57,7 +57,7 @@ def _cache_put_client(
             logger.debug("Failed closing evicted Qdrant client: %s", err)
 
 
-def close_all_qdrant_clients():
+def close_all_qdrant_clients() -> None:
     """Explicitly close all cached Qdrant clients (e.g. during app shutdown)."""
     with _CACHE_LOCK:
         clients = list(_PINNED_CLIENTS.values()) + list(_CLIENT_CACHE.values())
@@ -137,7 +137,7 @@ class QdrantStorageClient:
                 self._is_pooled = False
 
     @classmethod
-    def from_config(cls, config) -> "QdrantStorageClient":
+    def from_config(cls, config: Any) -> "QdrantStorageClient":
         # Check if BYOD context variables are set (from request headers)
         request_url = byod_context.request_qdrant_url.get()
         request_key = byod_context.request_qdrant_key.get()
@@ -152,7 +152,7 @@ class QdrantStorageClient:
 
         return cls(url=config.qdrant_url, api_key=config.qdrant_api_key)
 
-    def close(self, force: bool = False):
+    def close(self, force: bool = False) -> None:
         if force or not getattr(self, "_is_pooled", False):
             try:
                 self.client.close()
@@ -204,7 +204,7 @@ class QdrantStorageClient:
         except ValueError as ve:
             if "Refusing to delete" in str(ve):
                 raise
-        except (*QDRANT_ERRORS, RuntimeError) as e:
+        except QDRANT_ERRORS as e:
             import sentry_sdk
 
             sentry_sdk.capture_exception(e)
@@ -215,7 +215,7 @@ class QdrantStorageClient:
         vector_size: int | None = None,
         distance_metric: str = "Cosine",
         force_recreate: bool = False,
-    ):
+    ) -> None:
         """Create a collection if it doesn't already exist."""
         if vector_size is None:
             from backend.config import get_config
@@ -535,7 +535,7 @@ class QdrantStorageClient:
             out.append({"id": p.id, "score": p.score, "payload": p.payload})
         return out
 
-    def delete_points(self, collection_name: str, point_ids: list[str]):
+    def delete_points(self, collection_name: str, point_ids: list[str]) -> None:
         """Delete points by their IDs."""
         from qdrant_client.http import models
 
@@ -566,7 +566,7 @@ class QdrantStorageClient:
                 exact=False,
             ).count
             return count > 0
-        except (*QDRANT_ERRORS, RuntimeError, ValueError):
+        except QDRANT_ERRORS:
             return False
 
     def tenant_owns_source(
@@ -605,7 +605,7 @@ class QdrantStorageClient:
                 exact=False,
             ).count
             return count > 0
-        except (*QDRANT_ERRORS, RuntimeError, ValueError):
+        except QDRANT_ERRORS:
             return False
 
     def delete_by_document(
@@ -649,10 +649,10 @@ class QdrantStorageClient:
                 ),
             )
             return count_before
-        except (*QDRANT_ERRORS, RuntimeError, ValueError):
+        except QDRANT_ERRORS:
             return 0
 
-    def delete_tenant(self, collection_name: str, tenant_id: str):
+    def delete_tenant(self, collection_name: str, tenant_id: str) -> None:
         """Delete all points belonging to a specific tenant."""
         from qdrant_client.http import models
 
