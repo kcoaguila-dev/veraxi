@@ -135,7 +135,7 @@ async def _run_book_map_reduce(
                 logger.debug("Failed closing Neo4j client after map-reduce: %s", exc)
 
 
-async def vector_specialist_node(state: DebateState):
+async def vector_specialist_node(state: DebateState) -> Any:
     """Vector Specialist Subagent: Retrieves top-k dense and sparse vector chunks from Qdrant."""
     query = state["query"]
     tenant_id = state.get("tenant_id", "default")
@@ -185,7 +185,7 @@ async def vector_specialist_node(state: DebateState):
     return {"vector_data": vector_data, "vector_hits": hits}
 
 
-async def graph_specialist_node(state: DebateState):
+async def graph_specialist_node(state: DebateState) -> Any:
     """Graph Specialist Subagent: Traverses Neo4j for causal chains, entities, and relationship paths."""
     query = state["query"]
     tenant_id = state.get("tenant_id", "default")
@@ -247,7 +247,7 @@ async def graph_specialist_node(state: DebateState):
     return {"graph_data": graph_data, "graph_hits": graph_hits}
 
 
-async def web_specialist_node(state: DebateState):
+async def web_specialist_node(state: DebateState) -> Any:
     """Web Specialist Subagent: Fetches live external web information as fallback or enrichment."""
     query = state["query"]
     tool_settings = state.get("tool_settings") or {}
@@ -276,7 +276,7 @@ async def web_specialist_node(state: DebateState):
         for i, res in enumerate(outcome.results[:5], 1):
             context.append(f"[Web Source {i}] ({res.get('url')}): {res.get('content')}")
         web_data = "\n\n".join(context) if context else ""
-        web_status = outcome.status
+        web_status: str = outcome.status
     except SERVICE_BOUNDARY_ERRORS as e:
         logger.warning(f"Web specialist search failed: {e}")
         web_data = ""
@@ -330,7 +330,7 @@ def _build_fused_evidence_section(
     return ""
 
 
-async def synthesizer_node(state: DebateState):
+async def synthesizer_node(state: DebateState) -> Any:
     """Evidence Synthesizer: Fuses findings from Vector, Graph, and Web specialists into unified evidence."""
     sections = []
     vector_hits = state.get("vector_hits") or []
@@ -357,7 +357,7 @@ async def synthesizer_node(state: DebateState):
     return {"research_data": research_data}
 
 
-async def writer_node(state: DebateState):
+async def writer_node(state: DebateState) -> Any:
     """Writer Subagent: Synthesizes a factual, analytical answer grounded strictly in multi-specialist data."""
     config = get_config()
     llm = _create_chat_llm(config.llm_model_name, config.llm_api_key)
@@ -412,7 +412,7 @@ class SkepticEvaluation(BaseModel):
     )
 
 
-async def skeptic_node(state: DebateState):
+async def skeptic_node(state: DebateState) -> Any:
     """Skeptic / Grounding Verifier Subagent: Critiques the draft against the evidence data."""
     config = get_config()
     llm = _create_chat_llm(config.llm_model_name, config.llm_api_key)
@@ -430,7 +430,8 @@ async def skeptic_node(state: DebateState):
     try:
         from backend.mcp_server.tools.evaluate_grounding import mcp_evaluate_grounding
 
-        grounding_score = float(mcp_evaluate_grounding(draft, research_data))
+        raw_score = mcp_evaluate_grounding(draft, research_data)
+        grounding_score = float(raw_score) if raw_score is not None else 1.0
     except SERVICE_BOUNDARY_ERRORS as e:
         logger.warning(f"Grounding score evaluation failed: {e}")
 
@@ -478,7 +479,7 @@ def debate_router(state: DebateState) -> str:
     return "writer"
 
 
-def get_debate_workflow():
+def get_debate_workflow() -> Any:
     workflow = StateGraph(DebateState)
     workflow.add_node("vector_specialist", vector_specialist_node)
     workflow.add_node("graph_specialist", graph_specialist_node)

@@ -1,6 +1,7 @@
 """FastMCP server definition exposing Veraxi GraphRAG, code-intel, and research tools."""
 
 import json
+from typing import Any
 
 from backend.config import get_config
 from backend.mcp_server.context import tenant_context
@@ -15,13 +16,14 @@ mcp_server = MCPServer("veraxi_mcp")
 
 def _dispatch(tool_name: str, args: dict) -> str:
     tenant_id = tenant_context.get()
-    res = TOOL_HANDLERS[tool_name](args, tenant_id)
+    res: Any = TOOL_HANDLERS[tool_name](args, tenant_id)
     return res[0].text if res else "[]"
 
 
 async def _adispatch(tool_name: str, args: dict) -> str:
     tenant_id = tenant_context.get()
-    res = await TOOL_HANDLERS[tool_name](args, tenant_id)
+    handler: Any = TOOL_HANDLERS[tool_name]
+    res: Any = await handler(args, tenant_id)
     return res[0].text if res else "[]"
 
 

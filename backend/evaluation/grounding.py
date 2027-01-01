@@ -3,6 +3,7 @@ import logging
 import os
 import re
 from functools import lru_cache
+from typing import Any
 
 import sentry_sdk
 from backend.config import get_config
@@ -432,7 +433,7 @@ def _parse_grounding_score(result_content: str) -> float | None:
 
 
 def _call_llm_for_grounding(
-    config,
+    config: Any,
     context_text: str,
     response_text: str,
     api_key: str | None = None,

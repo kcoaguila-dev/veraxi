@@ -104,14 +104,15 @@ def _build_office_artifact(tool_input: dict) -> dict:
                 data = export_pptx(title, "", spec)
             envelope: dict[str, Any] = {**spec, "format": fmt, "title": title}
         else:
+            body_text = content or ""
             if fmt == "pdf":
-                data = export_pdf(title, content, content_type)
+                data = export_pdf(title, body_text, content_type)
             elif fmt == "docx":
-                data = export_docx(title, content)
+                data = export_docx(title, body_text)
             elif fmt == "xlsx":
-                data = export_xlsx(title, content)
+                data = export_xlsx(title, body_text)
             else:
-                data = export_pptx(title, content)
+                data = export_pptx(title, body_text)
             envelope = {
                 "format": fmt,
                 "title": title,

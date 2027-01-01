@@ -33,7 +33,8 @@ def _coerce_vector_hit(hit: Any, idx: int) -> VectorHit:
     if isinstance(hit, VectorHit):
         return hit
     if isinstance(hit, dict):
-        payload = hit.get("payload") if isinstance(hit.get("payload"), dict) else hit
+        raw_payload = hit.get("payload")
+        payload: dict[str, Any] = raw_payload if isinstance(raw_payload, dict) else hit
         return VectorHit(
             id=str(hit.get("id") or f"vec-{idx}"),
             score=float(hit.get("score") or 0.0),
@@ -50,7 +51,8 @@ def _coerce_graph_hit(hit: Any, idx: int) -> GraphHit:
     if isinstance(hit, GraphHit):
         return hit
     if isinstance(hit, dict):
-        payload = hit.get("payload") if isinstance(hit.get("payload"), dict) else hit
+        raw_payload = hit.get("payload")
+        payload: dict[str, Any] = raw_payload if isinstance(raw_payload, dict) else hit
         return GraphHit(id=str(hit.get("id") or f"graph-{idx}"), payload=payload)
     return GraphHit(
         id=str(getattr(hit, "id", None) or f"graph-{idx}"),

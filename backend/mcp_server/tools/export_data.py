@@ -4,7 +4,7 @@ import os
 from typing import Any, Literal
 
 
-def _get_otio():
+def _get_otio() -> Any:
     try:
         import opentimelineio as otio
 
