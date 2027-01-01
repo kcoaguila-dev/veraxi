@@ -101,7 +101,7 @@ async def mcp_web_browser(task: str, llm: Any) -> dict[str, Any]:
         result = await agent.run()
         return {"status": "success", "result": result.final_result()}
 
-    except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as e:
+    except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as e:
         logger.error(f"Browser action failed: {e}")
         error_msg = str(e).lower()
         if not browserbase_key and (

@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 import sentry_sdk
 from backend.config import get_config
@@ -9,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 def _scrub_entity_from_qdrant_points(
-    config,
+    config: Any,
     neo4j_client: Neo4jStorageClient,
     all_q_ids: list[str],
     all_node_ids: set[str],
@@ -64,7 +65,7 @@ def _scrub_entity_from_qdrant_points(
                 collection_name=config.qdrant_collection_name,
                 payload_by_point_id=updates_by_point_id,
             )
-    except (*NEO4J_ERRORS, RuntimeError, ValueError) as exc:
+    except NEO4J_ERRORS + (RuntimeError, ValueError) as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning(
             f"Could not purge entity {names_to_scrub} from Qdrant payloads: {exc}"

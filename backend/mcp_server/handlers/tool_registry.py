@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+from typing import Any
 
 from backend.config import get_config
 from backend.mcp_server.handlers.tool_schemas import REGISTERED_TOOLS
@@ -45,7 +46,7 @@ def _document_search_dirs() -> list[str]:
     return [d for d in candidates if d]
 
 
-def _canonical_base_dirs(base_dirs) -> list[str]:
+def _canonical_base_dirs(base_dirs: Any) -> list[str]:
     """Canonicalizes base directories, keeping only existing directories."""
     canonical: list[str] = []
     for d in base_dirs:
@@ -117,7 +118,7 @@ def _walk_segments(base_dir: str, parts: list[str]) -> str | None:
 
 
 def _resolve_inside_allowed_dirs(
-    raw_path: str, base_dirs=None
+    raw_path: str, base_dirs: Any=None
 ) -> str | None:
     """Resolves raw_path to a file strictly inside an approved base directory.
 

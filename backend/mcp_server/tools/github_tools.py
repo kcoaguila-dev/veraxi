@@ -15,6 +15,7 @@ expired tokens refresh transparently.
 
 import base64
 import logging
+from typing import Any
 
 import httpx
 import sentry_sdk
@@ -167,7 +168,7 @@ def tool_schemas() -> list[dict]:
     ]
 
 
-def _default_supabase():
+def _default_supabase() -> Any:
     try:
         from backend.storage.runtime_clients import get_supabase_client
 
@@ -177,7 +178,7 @@ def _default_supabase():
         return None
 
 
-async def _resolve_token(tenant_id: str, supabase=None) -> str:
+async def _resolve_token(tenant_id: str, supabase: Any=None) -> str:
     """Seam: resolve the tenant's valid GitHub access token."""
     from backend.config import get_config
     from backend.services.oauth_service import get_valid_access_token
@@ -223,7 +224,7 @@ def _truncate(text: str) -> str:
     return text[:_MAX_RESPONSE_CHARS] + "\n…[truncated]"
 
 
-async def _github_request(token: str, method: str, path: str, **kwargs) -> httpx.Response:
+async def _github_request(token: str, method: str, path: str, **kwargs: Any) -> httpx.Response:
     headers = {
         "Authorization": f"Bearer {token}",
         "Accept": kwargs.pop("accept", "application/vnd.github+json"),
@@ -236,7 +237,7 @@ async def _github_request(token: str, method: str, path: str, **kwargs) -> httpx
 
 
 async def _resolve_github_app_token(
-    tenant_id: str, repo: str | None, supabase=None
+    tenant_id: str, repo: str | None, supabase: Any=None
 ) -> str | None:
     """Fallback to a tenant-owned GitHub App installation token for ``repo``."""
     if not repo or "/" not in repo:
@@ -272,7 +273,7 @@ async def execute_github_tool(
     tool_name: str,
     tool_input: dict,
     tenant_id: str,
-    supabase=None,
+    supabase: Any=None,
     default_repo: str | None = None,
 ) -> str:
     """Execute one curated GitHub tool and return a text result."""

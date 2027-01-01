@@ -28,7 +28,7 @@ def get_database_stats(tenant_id: str) -> dict[str, Any]:
 
         stats["neo4j_nodes"] = node_res[0]["node_count"] if node_res else 0
         stats["neo4j_relationships"] = rel_res[0]["rel_count"] if rel_res else 0
-    except (StopIteration, *SERVICE_BOUNDARY_ERRORS) as e:
+    except (StopIteration,) + SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         stats["neo4j_error"] = str(e)
     finally:

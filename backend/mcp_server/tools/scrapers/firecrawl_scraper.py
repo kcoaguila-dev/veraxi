@@ -59,7 +59,7 @@ def _fetch_one(
     except urllib.error.HTTPError as exc:
         logger.warning("Firecrawl HTTP %s for %s", exc.code, url)
         return url, ""
-    except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as exc:
+    except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Firecrawl failed for %s: %s", url, exc)
         return url, ""
@@ -112,7 +112,7 @@ class FirecrawlScraper:
                         logger.warning(
                             "Firecrawl timed out for %s", future_to_url.get(future)
                         )
-                    except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as exc:
+                    except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as exc:
                         sentry_sdk.capture_exception(exc)
                         logger.warning("Firecrawl fetch_batch error: %s", exc)
             except FuturesTimeoutError:

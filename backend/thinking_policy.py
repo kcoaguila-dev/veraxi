@@ -426,7 +426,7 @@ def _capability_from_models_dev(bare: str) -> ThinkingCapability | None:
         from backend.services.model_catalog import get_model_catalog_service
 
         entry = get_model_catalog_service().get_model(bare)
-    except (ImportError, *SERVICE_BOUNDARY_ERRORS):
+    except (ImportError,) + SERVICE_BOUNDARY_ERRORS:
         return None
     if entry is None:
         return None
@@ -436,7 +436,7 @@ def _capability_from_models_dev(bare: str) -> ThinkingCapability | None:
         return None
 
     has_toggle, effort_values, has_budget = _parse_models_dev_reasoning_options(
-        entry.reasoning_options
+        list(entry.reasoning_options)
     )
 
     if effort_values:

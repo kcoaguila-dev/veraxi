@@ -280,7 +280,7 @@ async def _ainvoke_with_rate_limit_retry(
     messages: list[BaseMessage],
     model_name: str,
     max_attempts: int = 3,
-):
+) -> Any:
     """Invoke an LLM client with bounded backoff on transient RateLimitError.
 
     Strict fail-fast: never silently downgrades or strips the user's chosen
@@ -314,7 +314,7 @@ async def _invoke_without_tools_with_recovery(
     messages: Sequence[BaseMessage],
     model_name: str,
     max_retries: int = 3,
-):
+) -> Any:
     """Invoke a tool-free LLM, retrying if it still tries to emit a tool call."""
     working_messages = _prepare_messages_for_no_tools(messages)
     for attempt in range(max_retries):
@@ -349,7 +349,7 @@ async def _ainvoke_with_tool_recovery(
     messages: list[BaseMessage],
     model_name: str,
     max_retries: int = 3,
-):
+) -> Any:
     """Invoke the LLM, retrying malformed tool-call errors and falling back without tools."""
     has_tools = llm_with_tools is not llm
     if not has_tools:
@@ -441,7 +441,7 @@ def _create_chat_llm(
     api_key: str | None,
     base_url: str | None = None,
     thinking_level: str | None = None,
-):
+) -> Any:
     """Build the configured chat LLM client via unified LiteLLM routing."""
     config = get_config()
 

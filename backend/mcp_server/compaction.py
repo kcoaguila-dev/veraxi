@@ -28,6 +28,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import Any
 
 from backend.mcp_server.formatter import _segment_text, count_context_segments
 from langchain_core.messages import (
@@ -167,7 +168,7 @@ def find_latest_compaction(
     return None
 
 
-def _carries_compaction(messages: Sequence[BaseMessage], compacted_at) -> bool:
+def _carries_compaction(messages: Sequence[BaseMessage], compacted_at: Any) -> bool:
     """True when a message list contains the summary of the
     compaction stamped [compacted_at]. Matching on the record's
     timestamp (unique per compaction) instead of message ids:
@@ -186,7 +187,7 @@ def _carries_compaction(messages: Sequence[BaseMessage], compacted_at) -> bool:
 
 def pick_pre_compaction_messages(
     history_message_lists: Sequence[Sequence[BaseMessage]],
-    compacted_at,
+    compacted_at: Any,
 ) -> list[BaseMessage] | None:
     """From checkpoint message lists (newest first), the state just
     before the compaction stamped [compacted_at] was originally

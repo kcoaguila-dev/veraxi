@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from backend.mcp_server.dispatch.mcp_external import _tool_call_confirmed
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
@@ -12,7 +13,7 @@ logger = logging.getLogger(__name__)
 _sandbox_manager_override = None
 
 
-def set_sandbox_manager(manager) -> None:
+def set_sandbox_manager(manager: Any) -> None:
     """Inject the SandboxManager used by sandbox tools (test seam)."""
     global _sandbox_manager_override
     _sandbox_manager_override = manager
@@ -82,7 +83,7 @@ class SandboxHit:
     stream can render them live, alongside a plain ``content`` string.
     """
 
-    def __init__(self, payload: dict):
+    def __init__(self, payload: dict) -> None:
         self.id = "sandbox_tool"
         self.payload = payload
         self.sources = ["Sandbox"]
@@ -96,7 +97,7 @@ class SandboxApprovalHit:
     naming the tool, per the sandbox autonomy policy.
     """
 
-    def __init__(self, tool_name: str, tool_input: dict, autonomy_mode: str):
+    def __init__(self, tool_name: str, tool_input: dict, autonomy_mode: str) -> None:
         self.id = "tool_confirmation"
         approval = {
             "tool_name": tool_name,
@@ -125,13 +126,13 @@ class PlanModeHit:
     going through the plan-filtered tool list.
     """
 
-    def __init__(self, block: dict):
+    def __init__(self, block: dict) -> None:
         self.id = "plan_mode_blocked"
         self.payload = {**block, "content": block.get("message", "")}
         self.sources = ["Plan Mode"]
 
 
-def _resolve_sandbox_manager(tool_settings: dict):
+def _resolve_sandbox_manager(tool_settings: dict) -> Any:
     manager = (tool_settings or {}).get("sandbox_manager") or _sandbox_manager_override
     if manager is not None:
         return manager
@@ -141,7 +142,7 @@ def _resolve_sandbox_manager(tool_settings: dict):
 
 
 async def _run_sandbox_provider_action(
-    provider, session_id: str, t_name: str, command: str | None, t_input: dict
+    provider: Any, session_id: str, t_name: str, command: str | None, t_input: dict
 ) -> tuple[str, list[dict], int | None]:
     events: list[dict] = []
     if t_name == "sandbox_exec":

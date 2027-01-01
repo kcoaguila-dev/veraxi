@@ -1,5 +1,6 @@
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any
 
 import sentry_sdk
 from backend.config import get_config
@@ -16,7 +17,7 @@ _EMBED_EXECUTOR = ThreadPoolExecutor(
 )
 
 
-def _embed_dense_and_sparse(query_text: str, dense_fn):
+def _embed_dense_and_sparse(query_text: str, dense_fn: Any) -> Any:
     future_dense = _EMBED_EXECUTOR.submit(dense_fn, query_text)
     future_sparse = _EMBED_EXECUTOR.submit(embed_text_sparse, query_text)
     try:
@@ -31,8 +32,8 @@ def _embed_dense_and_sparse(query_text: str, dense_fn):
 def _search_collection(
     qdrant_client: QdrantStorageClient,
     collection_name: str,
-    query_vector,
-    sparse_query_vector,
+    query_vector: Any,
+    sparse_query_vector: Any,
     limit: int,
     tenant_id: str,
     source_scope: dict | None,
@@ -111,7 +112,7 @@ def search_vectors(
             hits.extend(code_hits)
             hits.sort(key=lambda h: h.score, reverse=True)
             hits = hits[:limit]
-        except (*QDRANT_ERRORS, RuntimeError, ValueError) as exc:
+        except QDRANT_ERRORS + (RuntimeError, ValueError) as exc:
             sentry_sdk.capture_exception(exc)
             logger.debug("Optional code collection search skipped: %s", exc)
 

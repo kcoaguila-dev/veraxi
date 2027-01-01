@@ -45,7 +45,7 @@ def _handle_search_vectors(ctx: ToolDispatchContext) -> tuple[list[Any], list[An
     if not doc_tools_enabled:
 
         class ErrorHit:
-            def __init__(self):
+            def __init__(self) -> None:
                 self.id = "tool_err"
                 self.payload = {
                     "error": "Tool search_vectors is currently disabled by the user."
@@ -236,7 +236,7 @@ def _handle_web_search(ctx: ToolDispatchContext) -> tuple[list[Any], list[Any]]:
     if not web_search.get("enabled", False):
 
         class WebSearchErrorHit:
-            def __init__(self):
+            def __init__(self) -> None:
                 self.id = "tool_err"
                 self.payload = {
                     "error": "Tool web_search is currently disabled by the user."
@@ -255,7 +255,7 @@ def _handle_web_search(ctx: ToolDispatchContext) -> tuple[list[Any], list[Any]]:
         )
 
         class DeepHit:
-            def __init__(self, res):
+            def __init__(self, res: Any) -> None:
                 self.id = res.get("id", str(uuid.uuid4()))
                 self.payload = {
                     "text": res.get("text", ""),
@@ -276,7 +276,7 @@ def _handle_web_search(ctx: ToolDispatchContext) -> tuple[list[Any], list[Any]]:
         )
 
         class WebHit:
-            def __init__(self, res):
+            def __init__(self, res: Any) -> None:
                 self.id = str(uuid.uuid4())
                 self.payload = {
                     "text": res.get("content", ""),
@@ -324,7 +324,7 @@ def _handle_ephemeral_web_rag(ctx: ToolDispatchContext) -> tuple[list[Any], list
     if not web_search.get("enabled", False):
 
         class DRErrorHit:
-            def __init__(self):
+            def __init__(self) -> None:
                 self.id = "tool_err"
                 self.payload = {
                     "error": f"Tool {tool_name} is currently disabled by the user."
@@ -340,7 +340,7 @@ def _handle_ephemeral_web_rag(ctx: ToolDispatchContext) -> tuple[list[Any], list
     )
 
     class DeepResHit:
-        def __init__(self, res):
+        def __init__(self, res: Any) -> None:
             self.id = res.get("id", str(uuid.uuid4()))
             self.payload = {
                 "text": res.get("text", ""),
@@ -362,7 +362,7 @@ def _handle_agentic_debate(ctx: ToolDispatchContext) -> tuple[list[Any], list[An
     if not web_search.get("enabled", False):
 
         class DebateErrorHit:
-            def __init__(self):
+            def __init__(self) -> None:
                 self.id = "tool_err"
                 self.payload = {
                     "error": "Tool agentic_debate is currently disabled by the user."
@@ -400,7 +400,7 @@ def _handle_agentic_debate(ctx: ToolDispatchContext) -> tuple[list[Any], list[An
         )
 
     class DebateHit:
-        def __init__(self, res):
+        def __init__(self, res: Any) -> None:
             self.id = res.get("id", str(uuid.uuid4()))
             self.payload = {
                 "text": res.get("text", ""),
@@ -527,7 +527,7 @@ def _handle_get_current_time(ctx: ToolDispatchContext) -> tuple[list[Any], list[
     import datetime
 
     class TimeHit:
-        def __init__(self):
+        def __init__(self) -> None:
             self.id = "time"
             self.payload = {
                 "current_utc_time": datetime.datetime.now(datetime.UTC).isoformat()
@@ -565,7 +565,7 @@ def _handle_web_browser(ctx: ToolDispatchContext) -> tuple[list[Any], list[Any]]
     result = asyncio.run(mcp_web_browser(tool_input["task"], llm))
 
     class BrowserHit:
-        def __init__(self, res):
+        def __init__(self, res: Any) -> None:
             self.id = "browser_action"
             self.payload = res
             self.sources = ["Browser"]
@@ -583,7 +583,7 @@ def _handle_fetch_url(ctx: ToolDispatchContext) -> tuple[list[Any], list[Any]]:
         resp.raise_for_status()
 
         class UrlHit:
-            def __init__(self, text, url):
+            def __init__(self, text: Any, url: Any) -> None:
                 self.id = "url"
                 self.payload = {"content": text[:2000]}  # Truncate to save tokens
                 self.sources = [url]
@@ -592,7 +592,7 @@ def _handle_fetch_url(ctx: ToolDispatchContext) -> tuple[list[Any], list[Any]]:
     except SERVICE_BOUNDARY_ERRORS as e:
 
         class UrlErrorHit:
-            def __init__(self, err, url):
+            def __init__(self, err: Any, url: Any) -> None:
                 self.id = "url_err"
                 self.payload = {"error": str(err)}
                 self.sources = [url]

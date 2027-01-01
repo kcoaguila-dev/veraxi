@@ -1,5 +1,6 @@
 import logging
 import re
+from typing import Any
 
 import sentry_sdk
 from backend.config import get_config
@@ -44,7 +45,7 @@ def _build_query_graph_params(
 
 
 def _hydrate_graph_hits_from_qdrant(
-    config, hits: list[GraphHit], tenant_id: str
+    config: Any, hits: list[GraphHit], tenant_id: str
 ) -> None:
     """Hydrate GraphHits with document chunk text, page_number, and source from Qdrant."""
     if not hits:
@@ -120,7 +121,7 @@ _SHARED_PATH_TAIL = """
 
 
 def _rows_to_graph_hits(
-    config, results: list[dict], tenant_id: str
+    config: Any, results: list[dict], tenant_id: str
 ) -> list[GraphHit]:
     """Convert raw Neo4j traversal rows into deduplicated, hydrated GraphHit objects."""
     hits: list[GraphHit] = []
@@ -366,7 +367,7 @@ def seed_graph_hits_from_vectors(
     max_hops: int,
     tenant_id: str,
     max_seeds: int = 3,
-    query_graph_fn=None,
+    query_graph_fn: Any=None,
     source_scope: dict | None = None,
 ) -> list[GraphHit]:
     """Traverse graph from top vector hits, preferring linked neo4j_node_ids over entity names."""

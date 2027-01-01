@@ -60,7 +60,7 @@ def _fetch_one(url: str, timeout: float) -> tuple[str, str]:
                 return url, ""
             ScrapeCache.set(url, extracted)
         return url, extracted
-    except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as exc:
+    except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as exc:
         sentry_sdk.capture_exception(exc)
         logger.warning("Trafilatura failed for %s: %s", url, exc)
         return url, ""
@@ -102,7 +102,7 @@ class TrafilaturaScraper:
                         logger.warning(
                             "Trafilatura timed out for %s", future_to_url.get(future)
                         )
-                    except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as exc:
+                    except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as exc:
                         sentry_sdk.capture_exception(exc)
                         logger.warning("Trafilatura fetch_batch error: %s", exc)
             except FuturesTimeoutError:
