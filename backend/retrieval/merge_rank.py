@@ -14,6 +14,7 @@ import logging
 import os
 import threading
 from dataclasses import dataclass, field
+from typing import Any
 
 from backend.retrieval.provenance import format_graph_path
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
@@ -44,7 +45,7 @@ def _get_rerank_semaphore(threads: int = 2) -> threading.BoundedSemaphore:
         return sem
 
 
-def _get_cross_encoder(model_name: str, threads: int = 2):
+def _get_cross_encoder(model_name: str, threads: int = 2) -> Any:
     key = (model_name, threads)
     cached = _CROSS_ENCODER_CACHE.get(key)
     if cached is not None:
@@ -223,7 +224,7 @@ def _rerank_with_cross_encoder(
 
         head.sort(key=lambda r: r.fused_score, reverse=True)
         return [*head, *tail]
-    except (ImportError, *SERVICE_BOUNDARY_ERRORS) as err:
+    except SERVICE_BOUNDARY_ERRORS + (ImportError,) as err:
         sentry_sdk.capture_exception(err)
         logger.warning(
             "Cross-encoder reranking failed, falling back to RRF ranking: %s", err
@@ -276,7 +277,7 @@ def merge_rank(
     payloads: dict[str, dict] = {}
     sources: dict[str, set[str]] = {}
 
-    def _accumulate(hits, source_name: str, weight: float) -> None:
+    def _accumulate(hits: Any, source_name: str, weight: float) -> None:
         if weight <= 0.0:
             return
         for rank, hit in enumerate(hits, start=1):

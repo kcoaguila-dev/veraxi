@@ -39,7 +39,7 @@ class InMemoryRedisPool:
         self._expirations.pop(key, None)
         return self._kv.pop(key, None)
 
-    async def set(self, key: str, value: Any, *args, **kwargs) -> bool:
+    async def set(self, key: str, value: Any, *args: Any, **kwargs: Any) -> bool:
         self._evict_if_expired(key)
         if kwargs.get("nx") and key in self._kv:
             return False
@@ -137,7 +137,7 @@ class InMemoryRedisPool:
         _ = (channel, message)
         return 0
 
-    def pubsub(self):
+    def pubsub(self) -> Any:
         return _InMemoryPubSub()
 
     async def close(self) -> None:
@@ -151,6 +151,7 @@ class _InMemoryPubSub:
     async def unsubscribe(self, *channels: str) -> None:
         _ = channels
 
-    async def listen(self):
-        for item in ():
+    async def listen(self) -> Any:
+        empty: tuple[Any, ...] = ()
+        for item in empty:
             yield item

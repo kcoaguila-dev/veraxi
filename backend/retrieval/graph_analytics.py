@@ -183,8 +183,8 @@ def _fallback_communities(
         """,
         parameters={"tenant_id": tenant_id},
     )
-    edges = [
-        (row.get("source"), row.get("target"))
+    edges: list[tuple[str, str]] = [
+        (str(row.get("source")), str(row.get("target")))
         for row in edge_rows or []
         if row.get("source") and row.get("target")
     ]

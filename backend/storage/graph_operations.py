@@ -72,7 +72,7 @@ def _find_existing_node_id(
 
 
 def _backpropagate_links_to_qdrant(
-    config,
+    config: Any,
     qdrant_links: dict[str, tuple[list[str], list[str]]],
     *,
     tenant_id: str | None,
@@ -112,7 +112,7 @@ def _backpropagate_links_to_qdrant(
             collection_name=config.qdrant_collection_name,
             payload_by_point_id=updates_by_point_id,
         )
-    except (*NEO4J_ERRORS, RuntimeError, ValueError) as q_exc:
+    except NEO4J_ERRORS as q_exc:
         sentry_sdk.capture_exception(q_exc)
         logger.warning(f"Could not back-propagate links to Qdrant: {q_exc}")
 

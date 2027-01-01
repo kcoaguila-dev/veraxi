@@ -533,7 +533,7 @@ def vuln_report(
     if hasattr(graph_client, "active_suppressions"):
         try:
             suppressed_pairs = graph_client.active_suppressions(tenant_id)
-        except (*NEO4J_ERRORS, RuntimeError, ValueError) as exc:
+        except NEO4J_ERRORS as exc:
             logger.warning("Failed to load active suppressions: %s", exc)
     if suppressed_pairs:
         kept = [
