@@ -65,7 +65,7 @@ def _parse_thread_activity_history(
     return activity_history, reasoning_history, files_changed_history, error_history
 
 
-def _register_chat_thread_read_routes(app_router, get_tenant_id, chat_mod):
+def _register_chat_thread_read_routes(app_router: Any, get_tenant_id: Any, chat_mod: Any) -> Any:
     """Register thread listing and history read endpoints."""
 
     @app_router.get("/api/chat/threads")
@@ -74,7 +74,7 @@ def _register_chat_thread_read_routes(app_router, get_tenant_id, chat_mod):
         workspace_mode: str | None = None,
         repo_key: str | None = None,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Returns a list of all thread IDs belonging to the tenant.
 
         ``workspace_mode`` ('chat' / 'code') and ``repo_key`` query
@@ -145,13 +145,13 @@ def _register_chat_thread_read_routes(app_router, get_tenant_id, chat_mod):
                 detail="Internal server error. Please try again later.",
             )
 
-def _register_chat_thread_history_route(app_router, get_tenant_id, chat_mod):
+def _register_chat_thread_history_route(app_router: Any, get_tenant_id: Any, chat_mod: Any) -> Any:
     """Register thread history read endpoint."""
 
     @app_router.get("/api/chat/threads/{thread_id}")
     async def get_thread_history(
         thread_id: str, request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         """Returns the message history for a specific thread."""
         try:
             if tenant_id == "local_guest":
@@ -235,13 +235,13 @@ def _register_chat_thread_history_route(app_router, get_tenant_id, chat_mod):
                 detail="Internal server error. Please try again later.",
             )
 
-def _register_chat_thread_share_routes(app_router, get_tenant_id, chat_mod):
+def _register_chat_thread_share_routes(app_router: Any, get_tenant_id: Any, chat_mod: Any) -> Any:
     """Register thread sharing and public shared-thread read endpoints."""
 
     @app_router.post("/api/chat/threads/{thread_id}/share")
     async def share_thread(
         thread_id: str, request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         if tenant_id == "local_guest":
             raise HTTPException(
                 status_code=501, detail="Sharing not supported in stateless mode"
@@ -294,7 +294,7 @@ def _register_chat_thread_share_routes(app_router, get_tenant_id, chat_mod):
             )
 
     @app_router.get("/share/{share_id}")
-    async def get_shared_thread(share_id: str, request: Request):
+    async def get_shared_thread(share_id: str, request: Request) -> Any:
         data = await request.app.state.redis.get(f"share:{share_id}")
         if not data:
             raise HTTPException(
@@ -303,7 +303,7 @@ def _register_chat_thread_share_routes(app_router, get_tenant_id, chat_mod):
         return json.loads(data)
 
     @app_router.get("/shared/threads/{thread_id}")
-    async def get_shared_thread_history(thread_id: str, request: Request):
+    async def get_shared_thread_history(thread_id: str, request: Request) -> Any:
         try:
             is_shared = await request.app.state.redis.get(f"shared_thread:{thread_id}")
             if not is_shared:
@@ -333,7 +333,7 @@ def _register_chat_thread_share_routes(app_router, get_tenant_id, chat_mod):
             )
 
 
-def _register_chat_thread_state_routes(app_router, get_tenant_id, chat_mod):
+def _register_chat_thread_state_routes(app_router: Any, get_tenant_id: Any, chat_mod: Any) -> Any:
     """Register thread rename, pin, and archive endpoints."""
 
     @app_router.put("/api/chat/threads/{thread_id}/title")
@@ -342,7 +342,7 @@ def _register_chat_thread_state_routes(app_router, get_tenant_id, chat_mod):
         payload: TitleRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         if tenant_id != "local_guest":
             is_owner = await request.app.state.redis.sismember(
                 f"tenant:{tenant_id}:threads", thread_id
@@ -363,7 +363,7 @@ def _register_chat_thread_state_routes(app_router, get_tenant_id, chat_mod):
     @app_router.post("/api/chat/threads/{thread_id}/pin")
     async def toggle_pin_thread(
         thread_id: str, request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         if tenant_id != "local_guest":
             is_owner = await request.app.state.redis.sismember(
                 f"tenant:{tenant_id}:threads", thread_id
@@ -398,7 +398,7 @@ def _register_chat_thread_state_routes(app_router, get_tenant_id, chat_mod):
     @app_router.post("/api/chat/threads/{thread_id}/archive")
     async def toggle_archive_thread(
         thread_id: str, request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         if tenant_id != "local_guest":
             is_owner = await request.app.state.redis.sismember(
                 f"tenant:{tenant_id}:threads", thread_id
@@ -430,13 +430,13 @@ def _register_chat_thread_state_routes(app_router, get_tenant_id, chat_mod):
         )
         return {"status": "archived"}
 
-def _register_chat_thread_lifecycle_routes(app_router, get_tenant_id, chat_mod):
+def _register_chat_thread_lifecycle_routes(app_router: Any, get_tenant_id: Any, chat_mod: Any) -> Any:
     """Register thread delete and duplicate endpoints."""
 
     @app_router.delete("/api/chat/threads/{thread_id}")
     async def delete_thread(
         thread_id: str, request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         is_owner = await request.app.state.redis.sismember(
             f"tenant:{tenant_id}:threads", thread_id
         )
@@ -464,7 +464,7 @@ def _register_chat_thread_lifecycle_routes(app_router, get_tenant_id, chat_mod):
     @app_router.delete("/api/chat/threads")
     async def delete_all_threads(
         request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         threads = await request.app.state.redis.smembers(f"tenant:{tenant_id}:threads")
         tids = [
             t.decode("utf-8") if isinstance(t, bytes) else str(t)
@@ -493,7 +493,7 @@ def _register_chat_thread_lifecycle_routes(app_router, get_tenant_id, chat_mod):
     @app_router.post("/api/chat/threads/{thread_id}/duplicate")
     async def duplicate_thread(
         thread_id: str, request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         new_thread_id = str(uuid.uuid4())
 
         if tenant_id == "local_guest":
@@ -551,15 +551,15 @@ def _register_chat_thread_lifecycle_routes(app_router, get_tenant_id, chat_mod):
                                 {"configurable": {"thread_id": new_thread_id}},
                                 {"messages": copied_messages},
                             )
-        except (*POSTGRES_ERRORS, RuntimeError, ValueError) as e:
+        except POSTGRES_ERRORS + (RuntimeError, ValueError) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error duplicating LangGraph state: {e}")
         return {"status": "ok", "new_thread_id": new_thread_id}
 
 
 def register_chat_thread_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> None:
     """Register thread CRUD, listing, sharing, and duplication endpoints."""
     import backend.routes.chat as chat_mod
 

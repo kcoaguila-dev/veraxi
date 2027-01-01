@@ -8,6 +8,7 @@ import os
 import re
 import uuid
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote as url_quote
 
 import magic
@@ -104,7 +105,7 @@ def _raw_doc_source_candidates(
 
 
 def _tenant_owns_ingested_source(
-    tenant_id: str, source_candidates: list[str], config
+    tenant_id: str, source_candidates: list[str], config: Any
 ) -> bool:
     """Check whether ``tenant_id`` owns an ingested document matching ``source_candidates``."""
     if not source_candidates:
@@ -126,7 +127,7 @@ async def _is_raw_doc_authorized_for_tenant(
     resolved_path: str,
     tenant_id: str,
     request: Request,
-    config,
+    config: Any,
     allowed_dirs: list[str] | None = None,
 ) -> bool:
     """Enforce tenant ownership on /api/documents/raw when AUTH_ENABLED=true."""
@@ -174,7 +175,7 @@ async def _is_raw_doc_authorized_for_tenant(
 
 
 def _resolve_raw_doc_tenant(
-    get_tenant_id,
+    get_tenant_id: Any,
     request: Request,
     credentials: HTTPAuthorizationCredentials | None,
 ) -> str:
@@ -185,15 +186,15 @@ def _resolve_raw_doc_tenant(
 
 
 def _register_document_sign_route(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.post("/api/documents/sign")
     @limiter.limit(config.rate_limit_ingest)
     async def sign_document_citation(
         request: Request,
         payload: SignDocumentRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Mint a short-lived signed citation token (vxd_*) for an authorized document."""
         if not payload.path:
             raise HTTPException(status_code=400, detail="Document path required")
@@ -239,8 +240,8 @@ def _register_document_sign_route(
 
 
 def _register_raw_document_route(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.api_route("/api/documents/raw", methods=["GET", "HEAD"])
     @limiter.limit(config.rate_limit_chat)
     async def view_raw_document(
@@ -248,7 +249,7 @@ def _register_raw_document_route(
         request: Request,
         doc_token: str | None = None,
         credentials: HTTPAuthorizationCredentials | None = Depends(_optional_bearer),  # noqa: B008
-    ):
+    ) -> Any:
         """Streams an on-disk document for inline browser/webview viewing.
 
         Enforces directory whitelisting, detects PDF headers for extensionless files,
@@ -343,14 +344,14 @@ def _register_raw_document_route(
 
 
 def _register_attachment_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.post("/api/chat/upload_attachment")
     async def upload_attachment(
         request: Request,
         file: UploadFile = File(...),  # noqa: B008
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         try:
             tenant_dir = os.path.join("uploads", _safe_tenant_dir(tenant_id))
             os.makedirs(tenant_dir, exist_ok=True)
@@ -405,7 +406,7 @@ def _register_attachment_routes(
             raise HTTPException(status_code=500, detail=str(e))
 
     @app_router.get("/api/chat/files")
-    async def get_files(request: Request, tenant_id: str = Depends(get_tenant_id)):
+    async def get_files(request: Request, tenant_id: str = Depends(get_tenant_id)) -> Any:
         try:
             files_dict = await request.app.state.redis.hgetall(
                 f"tenant:{tenant_id}:files"
@@ -422,7 +423,7 @@ def _register_attachment_routes(
     @app_router.delete("/api/chat/files/{file_id}")
     async def delete_file(
         file_id: str, request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         try:
             file_meta_raw = await request.app.state.redis.hget(
                 f"tenant:{tenant_id}:files", file_id
@@ -445,8 +446,8 @@ def _register_attachment_routes(
 
 
 def register_file_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> None:
     """Register all file routes with injected auth dependencies."""
     _register_document_sign_route(
         app_router, get_tenant_id, verify_infrastructure_access, limiter, config

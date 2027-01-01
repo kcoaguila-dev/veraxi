@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import sys
+from typing import Any
 
 import httpx
 import sentry_sdk
@@ -32,12 +33,12 @@ class DiscoverModelsRequest(BaseModel):
 
 
 def _serialize_catalog_entry(
-    entry,
-    resolve_thinking_capability,
+    entry: Any,
+    resolve_thinking_capability: Any,
     *,
     is_local: bool = False,
     local_url: str | None = None,
-    local_probe=None,
+    local_probe: Any=None,
 ) -> dict:
     payload = entry.to_dict()
     if is_local:
@@ -69,12 +70,12 @@ def _validate_provider_url(url: str, is_enterprise: bool = False) -> str:
 
 
 def _register_admin_stats_route(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     """Register all admin routes with injected auth dependencies."""
 
     @app_router.get("/api/admin/stats")
-    def get_stats(tenant_id: str = Depends(verify_infrastructure_access)):
+    def get_stats(tenant_id: str = Depends(verify_infrastructure_access)) -> Any:
         try:
             config = get_config()
             qdrant = QdrantStorageClient.from_config(config)
@@ -134,10 +135,10 @@ def _register_admin_stats_route(
 
 
 def _register_admin_models_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.get("/api/models")
-    async def get_models(request: Request):
+    async def get_models(request: Request) -> Any:
         """Returns available models, dynamically fetching from providers when possible."""
         global _models_cache, _models_cache_time
         import time
@@ -222,10 +223,10 @@ def _register_admin_models_routes(
 
 
 def _register_admin_capabilities_route(
-    app_router, get_models, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_models: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.get("/api/models/capabilities")
-    async def get_model_capabilities(request: Request):
+    async def get_model_capabilities(request: Request) -> Any:
         """Return per-model thinking/reasoning capabilities for UI filtering."""
         from backend.thinking_policy import (
             probe_local_runtime,
@@ -273,10 +274,10 @@ def _register_admin_capabilities_route(
 
 
 def _register_admin_catalog_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.get("/api/models/catalog")
-    async def get_models_catalog(request: Request, refresh: bool = False):
+    async def get_models_catalog(request: Request, refresh: bool = False) -> Any:
         """Return structured 3-layer model catalog with capabilities & metadata."""
         from backend.services.model_catalog import (
             CANONICAL_TO_LEGACY_PROVIDER_KEY,
@@ -354,7 +355,7 @@ def _register_admin_catalog_routes(
         request: Request,
         body: DiscoverModelsRequest,
         _tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Discover live models for a provider using a BYOK key or local URL."""
         from backend.services.provider_discovery import (
             ProviderDiscoveryError,
@@ -403,7 +404,7 @@ def _register_admin_catalog_routes(
         }
 
     @app_router.get("/api/config/ui")
-    async def get_ui_config():
+    async def get_ui_config() -> Any:
         """Returns UI configuration URLs for the frontend."""
         config = get_config()
         return {
@@ -413,17 +414,17 @@ def _register_admin_catalog_routes(
         }
 
     @app_router.get("/health")
-    async def health_check():
+    async def health_check() -> Any:
         return {"status": "ok"}
 
 
-def _register_admin_integrity_routes(app_router, verify_infrastructure_access):
+def _register_admin_integrity_routes(app_router: Any, verify_infrastructure_access: Any) -> Any:
     """Register report-only Neo4j <-> Qdrant link integrity endpoint."""
 
     @app_router.get("/api/admin/integrity/links")
     async def get_link_integrity_report(
         tenant_id: str = Depends(verify_infrastructure_access),
-    ):
+    ) -> Any:
         import asyncio
 
         from backend.services.link_reconciler import reconcile_tenant_links
@@ -442,8 +443,8 @@ def _register_admin_integrity_routes(app_router, verify_infrastructure_access):
 
 
 def register_admin_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> None:
     """Register all admin routes with injected auth dependencies."""
     _register_admin_stats_route(
         app_router, get_tenant_id, verify_infrastructure_access, limiter, config

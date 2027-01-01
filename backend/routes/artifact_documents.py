@@ -3,6 +3,7 @@
 import html
 import json
 import re
+from typing import Any
 
 from backend.routes.artifacts import (
     _BRACES_PATTERN,
@@ -105,7 +106,7 @@ def _detect_circular_sibling_imports(
         dfs(node)
 
 
-def _react_sibling_bundle(source: str, sibling_files: dict):
+def _react_sibling_bundle(source: str, sibling_files: dict) -> Any:
     """Compute (inlined_css, sibling_blocks_html, errors) for a
     React document with siblings — mirror of the Dart builder:
     imported sibling .css is inlined, resolved sibling modules ship

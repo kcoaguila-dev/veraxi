@@ -10,6 +10,7 @@ when the operator has filled in per-model pricing in
 """
 
 import logging
+from typing import Any
 
 from backend.mcp_server.formatter import estimate_deep_usage
 from fastapi import Depends
@@ -22,14 +23,14 @@ class DeepEstimateRequest(BaseModel):
     model: str | None = None
 
 
-def register_usage_routes(app_router, get_tenant_id, _get_supabase=None, config=None):
+def register_usage_routes(app_router: Any, get_tenant_id: Any, _get_supabase: Any=None, config: Any=None) -> Any:
     """Register usage-estimate routes with injected auth dependencies."""
 
     @app_router.post("/api/chat/estimate-deep")
     async def estimate_deep(
         payload: DeepEstimateRequest | None = None,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Return a token-range (and cost, if priced) estimate for Deep mode."""
         model = payload.model if payload else None
         return estimate_deep_usage(model_name=model)

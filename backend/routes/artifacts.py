@@ -19,6 +19,7 @@ import logging
 import re
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 import sentry_sdk
 from backend.mcp_server.llm_loop import run_single_completion
@@ -209,7 +210,7 @@ class PublishArtifactRequest(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-def _get_store(request: Request):
+def _get_store(request: Request) -> Any:
     """Return the Redis client published artifacts are stored in.
 
     Mirrors how routes/chat.py and routes/files.py reach Redis through
@@ -252,7 +253,7 @@ def _validate_scope_id(scope_id: str) -> None:
         raise HTTPException(status_code=400, detail="invalid scope_id")
 
 
-def _decode(raw) -> str | None:
+def _decode(raw: Any) -> str | None:
     if raw is None:
         return None
     if isinstance(raw, bytes):
@@ -260,7 +261,7 @@ def _decode(raw) -> str | None:
     return raw
 
 
-async def _load_artifact(store, artifact_id: str) -> dict | None:
+async def _load_artifact(store: Any, artifact_id: str) -> dict | None:
     raw = _decode(await store.get(_artifact_key(artifact_id)))
     if raw is None:
         return None
@@ -280,7 +281,7 @@ def _require_signed_in_tenant(tenant_id: str) -> None:
         )
 
 
-def _normalize_kind(kind) -> str:
+def _normalize_kind(kind: Any) -> str:
     return kind if kind in VALID_ARTIFACT_KINDS else "code"
 
 
@@ -293,7 +294,7 @@ def _require_non_negative_int(body: dict, name: str) -> int:
     return value
 
 
-def _parse_work_payload(body) -> tuple[int, int, dict]:
+def _parse_work_payload(body: Any) -> tuple[int, int, dict]:
     """Validate a PUT /api/artifacts/work body and return
     ``(message_index, artifact_index, state)``.
 
@@ -391,7 +392,7 @@ from backend.routes.artifact_documents import (  # noqa: E402, F401
 )
 
 
-def _parse_complete_payload(body) -> dict:
+def _parse_complete_payload(body: Any) -> dict:
     """Validate a POST /api/artifacts/complete body (field whitelist).
 
     Only the fields below are read — anything else in the body is
@@ -487,7 +488,7 @@ async def _run_artifact_completion(
     )
 
 
-def _register_artifact_publish_routes(app_router, get_tenant_id, limiter, config):
+def _register_artifact_publish_routes(app_router: Any, get_tenant_id: Any, limiter: Any, config: Any) -> Any:
     """Register artifact publish, export, completion, and delete endpoints."""
 
     @app_router.post("/api/artifacts/publish")
@@ -496,7 +497,7 @@ def _register_artifact_publish_routes(app_router, get_tenant_id, limiter, config
         request: Request,
         payload: PublishArtifactRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         _require_signed_in_tenant(tenant_id)
         if not payload.code:
             raise HTTPException(status_code=400, detail="code is required")
@@ -551,7 +552,7 @@ def _register_artifact_publish_routes(app_router, get_tenant_id, limiter, config
         url = f"{request.base_url}a/{artifact_id}"
         return {"id": artifact_id, "url": url}
 
-def _register_artifact_export_route(app_router, get_tenant_id, limiter, config):
+def _register_artifact_export_route(app_router: Any, get_tenant_id: Any, limiter: Any, config: Any) -> Any:
     """Register artifact export endpoint."""
 
     @app_router.post("/api/artifacts/export")
@@ -560,7 +561,7 @@ def _register_artifact_export_route(app_router, get_tenant_id, limiter, config):
         request: Request,
         payload: ExportArtifactRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         # Like work sync, export is a pure function of the caller's
         # own content — no shared state — so guests may use it too.
         if payload.format not in EXPORT_FORMATS:
@@ -611,7 +612,7 @@ def _register_artifact_export_route(app_router, get_tenant_id, limiter, config):
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
 
-def _register_artifact_completion_routes(app_router, get_tenant_id, limiter, config):
+def _register_artifact_completion_routes(app_router: Any, get_tenant_id: Any, limiter: Any, config: Any) -> Any:
     """Register artifact AI completion and delete endpoints."""
 
     @app_router.post("/api/artifacts/complete")
@@ -619,7 +620,7 @@ def _register_artifact_completion_routes(app_router, get_tenant_id, limiter, con
     async def complete_artifact(
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         # The in-artifact AI bridge (window.veraxi.complete): the
         # sandboxed preview frame never holds any credential — it
         # posts the prompt to the host app, which calls this endpoint
@@ -653,7 +654,7 @@ def _register_artifact_completion_routes(app_router, get_tenant_id, limiter, con
         artifact_id: str,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         _require_signed_in_tenant(tenant_id)
         try:
             store = _get_store(request)
@@ -671,7 +672,7 @@ def _register_artifact_completion_routes(app_router, get_tenant_id, limiter, con
             raise HTTPException(status_code=500, detail=str(e))
         return {"deleted": True}
 
-def _register_artifact_work_routes(app_router, get_tenant_id, limiter, config):
+def _register_artifact_work_routes(app_router: Any, get_tenant_id: Any, limiter: Any, config: Any) -> Any:
     """Register per-thread artifact work sync endpoints."""
 
     @app_router.put("/api/artifacts/work/{thread_id}")
@@ -680,7 +681,7 @@ def _register_artifact_work_routes(app_router, get_tenant_id, limiter, config):
         thread_id: str,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         # No _require_signed_in_tenant here: work sync is private
         # per-tenant data, and chat history already works for the
         # guest identity the same way, so every tenant may sync.
@@ -711,7 +712,7 @@ def _register_artifact_work_routes(app_router, get_tenant_id, limiter, config):
         thread_id: str,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         try:
             store = _get_store(request)
             raw_entries = await store.hgetall(_work_key(tenant_id, thread_id))
@@ -736,7 +737,7 @@ def _register_artifact_work_routes(app_router, get_tenant_id, limiter, config):
                 )
         return {"entries": entries}
 
-def _register_artifact_storage_routes(app_router, get_tenant_id, limiter, config):
+def _register_artifact_storage_routes(app_router: Any, get_tenant_id: Any, limiter: Any, config: Any) -> Any:
     """Register artifact runtime storage and public preview endpoints."""
 
     @app_router.get("/api/artifacts/storage/{scope_id}")
@@ -744,7 +745,7 @@ def _register_artifact_storage_routes(app_router, get_tenant_id, limiter, config
         scope_id: str,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         # Like work sync, runtime storage is private per-tenant
         # data, so guests may use their own scopes too.
         _validate_scope_id(scope_id)
@@ -765,7 +766,7 @@ def _register_artifact_storage_routes(app_router, get_tenant_id, limiter, config
                 entries[field] = value
         return {"entries": entries}
 
-def _register_artifact_storage_write_routes(app_router, get_tenant_id, limiter, config):
+def _register_artifact_storage_write_routes(app_router: Any, get_tenant_id: Any, limiter: Any, config: Any) -> Any:
     """Register artifact runtime storage write and delete endpoints."""
 
     @app_router.put("/api/artifacts/storage/{scope_id}")
@@ -774,7 +775,7 @@ def _register_artifact_storage_write_routes(app_router, get_tenant_id, limiter, 
         scope_id: str,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         _validate_scope_id(scope_id)
         try:
             body = await request.json()
@@ -837,7 +838,7 @@ def _register_artifact_storage_write_routes(app_router, get_tenant_id, limiter, 
         key: str,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         _validate_scope_id(scope_id)
         try:
             store = _get_store(request)
@@ -848,11 +849,11 @@ def _register_artifact_storage_write_routes(app_router, get_tenant_id, limiter, 
             raise HTTPException(status_code=500, detail=str(e))
         return {"deleted": True}
 
-def _register_artifact_public_routes(app_router):
+def _register_artifact_public_routes(app_router: Any) -> Any:
     """Register public artifact HTML preview endpoint."""
 
     @app_router.get("/a/{artifact_id}")
-    async def get_public_artifact(artifact_id: str, request: Request):
+    async def get_public_artifact(artifact_id: str, request: Request) -> Any:
         artifact = await _load_artifact(_get_store(request), artifact_id)
         if artifact is None:
             raise HTTPException(status_code=404, detail="Artifact not found")
@@ -867,8 +868,8 @@ def _register_artifact_public_routes(app_router):
 
 
 def register_artifact_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> None:
     """Register all published-artifact routes with injected auth dependencies."""
     _register_artifact_publish_routes(app_router, get_tenant_id, limiter, config)
     _register_artifact_export_route(app_router, get_tenant_id, limiter, config)

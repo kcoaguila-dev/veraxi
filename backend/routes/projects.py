@@ -2,6 +2,7 @@
 
 import logging
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
@@ -30,12 +31,12 @@ class ProjectAssignRequest(BaseModel):
 
 
 def register_project_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     """Register all project routes with injected auth dependencies."""
 
     @app_router.get("/api/projects")
-    async def list_projects(request: Request, tenant_id: str = Depends(get_tenant_id)):
+    async def list_projects(request: Request, tenant_id: str = Depends(get_tenant_id)) -> Any:
         """List all projects belonging to the authenticated tenant."""
         projects_dict = await request.app.state.redis.hgetall(
             f"tenant:{tenant_id}:projects"
@@ -52,7 +53,7 @@ def register_project_routes(
         payload: ProjectCreateRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Create a new project for the authenticated tenant and return its ID."""
         project_id = str(uuid.uuid4())
         await request.app.state.redis.hset(
@@ -66,7 +67,7 @@ def register_project_routes(
         payload: ProjectRenameRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Rename an existing project owned by the authenticated tenant."""
         if not await request.app.state.redis.hexists(
             f"tenant:{tenant_id}:projects", project_id
@@ -80,7 +81,7 @@ def register_project_routes(
     @app_router.delete("/api/projects/{project_id}")
     async def delete_project(
         project_id: str, request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         """Delete a project and unassign any threads currently linked to it."""
         if not await request.app.state.redis.hexists(
             f"tenant:{tenant_id}:projects", project_id
@@ -103,7 +104,7 @@ def register_project_routes(
         payload: ProjectAssignRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Assign or unassign ``thread_id`` to ``payload.project_id`` and broadcast sync."""
         if not payload.project_id:
             await request.app.state.redis.hdel(

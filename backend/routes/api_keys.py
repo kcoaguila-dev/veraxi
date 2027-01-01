@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from typing import Any
 
 import sentry_sdk
 from backend.security.api_keys import clear_api_key_cache, generate_api_key
@@ -19,17 +20,17 @@ class ApiKeyCreateRequest(BaseModel):
     expires_at: str | None = None  # ISO-8601 string; None = permanent
 
 
-def register_api_key_routes(app_router, get_tenant_id, _get_supabase):
+def register_api_key_routes(app_router: Any, get_tenant_id: Any, _get_supabase: Any) -> Any:
     """Register all API key routes with injected auth dependencies."""
 
     @app_router.get("/api/user/api-keys")
-    async def list_api_keys(tenant_id: str = Depends(get_tenant_id)):
+    async def list_api_keys(tenant_id: str = Depends(get_tenant_id)) -> Any:
         """List all API keys for the current tenant (names, prefixes, dates — never hashes)."""
         sb = _get_supabase()
         if not sb:
             return {"api_keys": []}
         try:
-            def _query():
+            def _query() -> Any:
                 return (
                     sb.table("api_keys")
                     .select(
@@ -51,7 +52,7 @@ def register_api_key_routes(app_router, get_tenant_id, _get_supabase):
     @app_router.post("/api/user/api-keys", status_code=201)
     async def create_api_key_endpoint(
         payload: ApiKeyCreateRequest, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         """Generate a new personal API key. Returns the raw key ONCE — it cannot be retrieved again."""
         sb = _get_supabase()
         if not sb:
@@ -70,7 +71,7 @@ def register_api_key_routes(app_router, get_tenant_id, _get_supabase):
             "expires_at": payload.expires_at,
         }
         try:
-            def _insert():
+            def _insert() -> Any:
                 return sb.table("api_keys").insert(insert_data).execute()
 
             response = await asyncio.to_thread(_insert)
@@ -89,7 +90,7 @@ def register_api_key_routes(app_router, get_tenant_id, _get_supabase):
             raise HTTPException(status_code=500, detail="Failed to create API key")
 
     @app_router.delete("/api/user/api-keys/{key_id}")
-    async def revoke_api_key(key_id: str, tenant_id: str = Depends(get_tenant_id)):
+    async def revoke_api_key(key_id: str, tenant_id: str = Depends(get_tenant_id)) -> Any:
         """Revoke (soft-delete) an API key. The key is immediately invalid."""
         sb = _get_supabase()
         if not sb:
@@ -98,7 +99,7 @@ def register_api_key_routes(app_router, get_tenant_id, _get_supabase):
                 detail="API keys are not supported in stateless local mode",
             )
         try:
-            def _update():
+            def _update() -> Any:
                 return (
                     sb.table("api_keys")
                     .update({"is_active": False})

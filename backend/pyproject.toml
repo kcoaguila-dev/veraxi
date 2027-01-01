@@ -145,7 +145,7 @@ max-complexity = 15
 veraxi = { path = "../packages/veraxi-cli" }
 
 [[tool.mypy.overrides]]
-module = ["backend.storage.*", "backend.security.*", "backend.retrieval.*", "backend.ingestion.*", "backend.services.*", "backend.sandbox.*", "backend.mcp_server.*"]
+module = ["backend.storage.*", "backend.security.*", "backend.retrieval.*", "backend.ingestion.*", "backend.services.*", "backend.sandbox.*", "backend.mcp_server.*", "backend.routes.*", "backend.worker", "backend.api_gateway"]
 disallow_untyped_defs = true
 
 [tool.interrogate]

@@ -12,6 +12,7 @@ is only the HTTP boundary: validation, size caps and error mapping.
 import asyncio
 import json
 import logging
+from typing import Any
 
 import sentry_sdk
 from backend.ingestion.dbt_lineage import parse_dbt_manifest, write_dbt_graph
@@ -31,7 +32,7 @@ class DbtIngestRequest(BaseModel):
     manifest: dict
 
 
-def _default_neo4j_client():
+def _default_neo4j_client() -> Any:
     """Build the production Neo4j storage client from config."""
     from backend.config import get_config
     from backend.storage.neo4j_client import Neo4jStorageClient
@@ -39,19 +40,19 @@ def _default_neo4j_client():
     return Neo4jStorageClient.from_config(get_config())
 
 
-def _write_dbt_graph(graph, tenant_id: str) -> dict:
+def _write_dbt_graph(graph: Any, tenant_id: str) -> dict:
     """Persist a parsed dbt graph via the default storage client."""
     return write_dbt_graph(_default_neo4j_client(), graph, tenant_id=tenant_id)
 
 
 def register_corpus_insights_routes(
-    app_router,
-    get_tenant_id,
-    _get_supabase=None,
-    config=None,
-    verify_infrastructure_access=None,
-    limiter=None,
-):
+    app_router: Any,
+    get_tenant_id: Any,
+    _get_supabase: Any=None,
+    config: Any=None,
+    verify_infrastructure_access: Any=None,
+    limiter: Any=None,
+) -> Any:
     """Register corpus-briefing and dbt-lineage routes."""
     infra_dep = verify_infrastructure_access or get_tenant_id
     ingest_limit = (
@@ -61,7 +62,7 @@ def register_corpus_insights_routes(
     )
 
     @app_router.get("/api/v1/corpus/briefing")
-    async def get_corpus_briefing(tenant_id: str = Depends(infra_dep)):
+    async def get_corpus_briefing(tenant_id: str = Depends(infra_dep)) -> Any:
         """Return the deterministic corpus briefing as JSON + markdown."""
         try:
             briefing = await asyncio.to_thread(build_briefing, tenant_id=tenant_id)
@@ -78,7 +79,7 @@ def register_corpus_insights_routes(
         request: Request,
         payload: DbtIngestRequest,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Validate and ingest a dbt manifest.json payload.
 
         The body is JSON (``{"manifest": {...}}``) rather than
@@ -113,7 +114,7 @@ def register_corpus_insights_routes(
     @app_router.get("/api/v1/dbt/datasets")
     async def search_datasets(
         q: str = "", tenant_id: str = Depends(infra_dep)
-    ):
+    ) -> Any:
         """Search datasets/models by name fragment or exact column name."""
         try:
             return await asyncio.to_thread(dataset_discovery, q, tenant_id=tenant_id)

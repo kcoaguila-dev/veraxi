@@ -104,7 +104,7 @@ def _merged_code_meta(existing_raw: Any, chat_request: ChatRequest) -> dict[str,
     return merged
 
 
-async def _save_thread_code_meta(redis, tenant_id: str, thread_id: str, meta: dict) -> None:
+async def _save_thread_code_meta(redis: Any, tenant_id: str, thread_id: str, meta: dict) -> None:
     """Persist code meta in the ``thread_code_meta`` Redis hash.
 
     Written from the same code path that writes ``thread_projects`` /
@@ -156,8 +156,8 @@ def _effective_tool_settings(chat_request: ChatRequest) -> dict:
 
 
 def _build_thread_list(
-    threads, titles, pinned, archived, projects, timestamps, code_meta=None
-):
+    threads: Any, titles: Any, pinned: Any, archived: Any, projects: Any, timestamps: Any, code_meta: Any=None
+) -> Any:
     thread_list = []
     for t in threads:
         tid = t.decode("utf-8")

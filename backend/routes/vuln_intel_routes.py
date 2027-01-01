@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from datetime import UTC, datetime
+from typing import Any
 
 import sentry_sdk
 from backend.ingestion.dependencies import extract_dependencies_from_repo
@@ -13,7 +14,7 @@ from fastapi import Depends, HTTPException, Request
 logger = logging.getLogger(__name__)
 
 
-def _register_vuln_sync_and_report_routes(app_router, infra_dep, ingest_limit, _get_supabase=None):
+def _register_vuln_sync_and_report_routes(app_router: Any, infra_dep: Any, ingest_limit: Any, _get_supabase: Any=None) -> Any:
     import backend.routes.code_intel as ci
     from backend.routes.code_intel import (
         VulnReportRequest,
@@ -21,7 +22,7 @@ def _register_vuln_sync_and_report_routes(app_router, infra_dep, ingest_limit, _
 
     @app_router.post("/api/v1/vuln/sync")
     @ingest_limit
-    async def sync_vuln(request: Request, tenant_id: str = Depends(infra_dep)):
+    async def sync_vuln(request: Request, tenant_id: str = Depends(infra_dep)) -> Any:
         """Fetch the latest NVD + CISA KEV data into the graph."""
         try:
             counts = await asyncio.to_thread(ci._sync_vuln_intel, tenant_id)
@@ -38,7 +39,7 @@ def _register_vuln_sync_and_report_routes(app_router, infra_dep, ingest_limit, _
     async def get_vuln_report(
         payload: VulnReportRequest,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Join a repo's (or an explicit list of / SBOM) dependencies to CVEs."""
         if payload.dependencies is not None:
             dependencies = payload.dependencies
@@ -114,7 +115,7 @@ def _register_vuln_sync_and_report_routes(app_router, infra_dep, ingest_limit, _
         return report
 
 
-def _register_vuln_ignore_and_audit_routes(app_router, infra_dep, ingest_limit, _get_supabase=None):
+def _register_vuln_ignore_and_audit_routes(app_router: Any, infra_dep: Any, ingest_limit: Any, _get_supabase: Any=None) -> Any:
     import backend.routes.code_intel as ci
     from backend.routes.code_intel import (
         AuditDiffRequest,
@@ -125,7 +126,7 @@ def _register_vuln_ignore_and_audit_routes(app_router, infra_dep, ingest_limit, 
     async def ignore_vuln(
         payload: VulnIgnoreRequest,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Persist an audit-safe vulnerability suppression for a CVE + package."""
         try:
             result = await asyncio.to_thread(
@@ -150,7 +151,7 @@ def _register_vuln_ignore_and_audit_routes(app_router, infra_dep, ingest_limit, 
     async def audit_diff(
         payload: AuditDiffRequest,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Scope Neo4j reachability + SAST/secret checks to touched diff files."""
         touched_files = ci._extract_diff_paths(payload.files, payload.diff)
         try:
@@ -168,7 +169,7 @@ def _register_vuln_ignore_and_audit_routes(app_router, infra_dep, ingest_limit, 
             ) from e
 
 
-def _register_vuln_review_and_sarif_routes(app_router, infra_dep, ingest_limit, _get_supabase=None):
+def _register_vuln_review_and_sarif_routes(app_router: Any, infra_dep: Any, ingest_limit: Any, _get_supabase: Any=None) -> Any:
     import backend.routes.code_intel as ci
     from backend.routes.code_intel import (
         SarifIngestRequest,
@@ -180,7 +181,7 @@ def _register_vuln_review_and_sarif_routes(app_router, infra_dep, ingest_limit, 
         request: Request,
         payload: ReviewRequest,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Run structured diff/PR review with deterministic lint deduplication."""
         validated_root: str | None = None
         if payload.run_server_lint:
@@ -229,7 +230,7 @@ def _register_vuln_review_and_sarif_routes(app_router, infra_dep, ingest_limit, 
         request: Request,
         payload: SarifIngestRequest,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Ingest SARIF 2.1.0 SAST findings into Neo4j and Qdrant."""
         from backend.ingestion.sarif import parse_sarif_payload, write_sarif_findings
 
@@ -259,7 +260,7 @@ def _register_vuln_review_and_sarif_routes(app_router, infra_dep, ingest_limit, 
             ) from e
         return {"status": "ok", "tenant_id": tenant_id, **counts}
 
-def _register_vuln_recon_route(app_router, infra_dep, ingest_limit, _get_supabase=None):
+def _register_vuln_recon_route(app_router: Any, infra_dep: Any, ingest_limit: Any, _get_supabase: Any=None) -> Any:
     import backend.routes.code_intel as ci
     from backend.routes.code_intel import ReconIngestRequest
 
@@ -269,7 +270,7 @@ def _register_vuln_recon_route(app_router, infra_dep, ingest_limit, _get_supabas
         request: Request,
         payload: ReconIngestRequest,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Ingest Nuclei, Nmap XML, Burp XML, or Caido recon/DAST findings."""
         from backend.ingestion.recon import parse_recon_output, write_recon_findings
 
@@ -300,7 +301,7 @@ def _register_vuln_recon_route(app_router, infra_dep, ingest_limit, _get_supabas
         return {"status": "ok", "tenant_id": tenant_id, **counts}
 
 
-def _register_vuln_attack_and_alert_routes(app_router, infra_dep, ingest_limit, _get_supabase=None):
+def _register_vuln_attack_and_alert_routes(app_router: Any, infra_dep: Any, ingest_limit: Any, _get_supabase: Any=None) -> Any:
     import backend.routes.code_intel as ci
     from backend.routes.code_intel import (
         AlertIngestRequest,
@@ -313,7 +314,7 @@ def _register_vuln_attack_and_alert_routes(app_router, infra_dep, ingest_limit, 
         request: Request,
         payload: AttackSyncRequest | None = None,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Ingest MITRE ATT&CK (STIX 2.1) techniques, tactics, and mitigations."""
         from backend.ingestion.attack_intel import (
             fetch_attack_stix,
@@ -358,7 +359,7 @@ def _register_vuln_attack_and_alert_routes(app_router, infra_dep, ingest_limit, 
         request: Request,
         payload: AlertIngestRequest,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Ingest SOC/SIEM security alerts & IOCs into Neo4j and Qdrant."""
         from backend.ingestion.alerts import parse_alert_payload, write_security_alerts
 
@@ -389,7 +390,7 @@ def _register_vuln_attack_and_alert_routes(app_router, infra_dep, ingest_limit, 
         return {"status": "ok", "tenant_id": tenant_id, **counts}
 
 
-def register_vuln_intel_routes(app_router, infra_dep, ingest_limit, _get_supabase=None):
+def register_vuln_intel_routes(app_router: Any, infra_dep: Any, ingest_limit: Any, _get_supabase: Any=None) -> None:
     """Register routes via cohesive sub-registrars."""
     _register_vuln_sync_and_report_routes(app_router, infra_dep, ingest_limit, _get_supabase)
     _register_vuln_ignore_and_audit_routes(app_router, infra_dep, ingest_limit, _get_supabase)

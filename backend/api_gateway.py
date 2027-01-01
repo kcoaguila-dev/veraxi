@@ -11,6 +11,7 @@ import logging
 import os
 import sys
 from contextlib import asynccontextmanager
+from typing import Any
 
 import jwt
 import sentry_sdk
@@ -69,7 +70,7 @@ jwks_client = PyJWKClient(jwks_url)
 # ---------------------------------------------------------------------------
 
 
-async def _verify_github_app_startup(config) -> None:
+async def _verify_github_app_startup(config: Any) -> None:
     """Non-blocking startup check for GitHub App credentials."""
     try:
         from backend.services import github_app_client as gh_client
@@ -84,12 +85,12 @@ async def _verify_github_app_startup(config) -> None:
             # failures (JWT minting / GitHub /app diagnostics) and may embed
             # exception text or configured credential identifiers.
             logger.error("GitHub App credential preflight failed")
-    except (ImportError, *SERVICE_BOUNDARY_ERRORS) as exc:
+    except (ImportError,) + SERVICE_BOUNDARY_ERRORS as exc:
         logger.warning("GitHub App startup verification error: %s", exc)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> Any:
     config = get_config()
     if config.redis_url.startswith("memory://"):
         from backend.storage.memory_redis import InMemoryRedisPool
@@ -182,10 +183,10 @@ from fastapi.responses import JSONResponse  # noqa: E402
 
 
 class ByodContextMiddleware:
-    def __init__(self, app):
+    def __init__(self, app: Any) -> None:
         self.app = app
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> Any:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -398,7 +399,7 @@ async def is_tenant_subscribed(request: Request, tenant_id: str) -> bool:
     else:
         import asyncio
 
-        def _fetch_sub():
+        def _fetch_sub() -> Any:
             sb = _get_supabase()
             if not sb:
                 return False
@@ -410,7 +411,9 @@ async def is_tenant_subscribed(request: Request, tenant_id: str) -> bool:
                     .execute()
                 )
                 if res.data and len(res.data) > 0:
-                    return bool(res.data[0].get("is_subscribed", False))
+                    first_row = res.data[0]
+                    if isinstance(first_row, dict):
+                        return bool(first_row.get("is_subscribed", False))
             except Exception as e:  # noqa: BLE001 — PostgREST/Supabase SDK raises APIError (Exception subclass)
                 logger.error(f"Failed to check subscription status: {e}")
             return False

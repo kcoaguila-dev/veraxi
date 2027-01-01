@@ -255,7 +255,7 @@ async def _handle_create_checkout_session(
         interval = plan_spec["interval"]
         tier = plan_spec["tier"]
 
-        def _create_session():
+        def _create_session() -> Any:
             return stripe.checkout.Session.create(
                 line_items=[
                     {

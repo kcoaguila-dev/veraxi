@@ -23,6 +23,7 @@ the caller supplies dataset + rankings with every run.
 """
 
 import logging
+from typing import Any
 
 import sentry_sdk
 from backend.evaluation.ablation import run_ablation
@@ -43,8 +44,8 @@ class AblationRequest(BaseModel):
 
 
 def register_eval_routes(
-    app_router, get_tenant_id, _get_supabase=None, config=None, limiter=None
-):
+    app_router: Any, get_tenant_id: Any, _get_supabase: Any=None, config: Any=None, limiter: Any=None
+) -> Any:
     """Register the evidence-evals routes."""
     limit_dec = (
         limiter.limit(getattr(config, "rate_limit_ingest", "20/minute"))
@@ -58,7 +59,7 @@ def register_eval_routes(
         request: Request,
         payload: AblationRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Run the typed ablation over caller-supplied rankings."""
         raw_dataset = payload.dataset
         if raw_dataset is None and payload.cases is not None:

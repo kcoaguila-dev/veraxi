@@ -13,6 +13,7 @@ only a ``has_auth`` boolean.
 import asyncio
 import logging
 import time
+from typing import Any
 from urllib.parse import urlparse
 
 import sentry_sdk
@@ -59,7 +60,7 @@ def _invalidate_mcp_cache(row: dict | None) -> None:
 
         invalidate_cache(
             integration_id=str(row.get("id") or "") or None,
-            tenant_id=str(row.get("tenant_id") or "") or None,
+            tenant_id=str(row.get("tenant_id") or ""),
         )
     except Exception as e:  # noqa: BLE001 — Cache invalidation must never fail a request.
         sentry_sdk.capture_exception(e)
@@ -76,7 +77,7 @@ def _invalidate_mcp_cache(row: dict | None) -> None:
         logger.warning("Failed to invalidate MCP tool cache for %s: %s", url, e)
 
 
-def _require_supabase(_get_supabase):
+def _require_supabase(_get_supabase: Any) -> Any:
     sb = _get_supabase()
     if not sb:
         raise HTTPException(
@@ -87,8 +88,8 @@ def _require_supabase(_get_supabase):
 
 
 async def _handle_create_mcp_integration(
-    _get_supabase, payload: McpIntegrationCreateRequest, tenant_id: str
-):
+    _get_supabase: Any, payload: McpIntegrationCreateRequest, tenant_id: str
+) -> Any:
     sb = _require_supabase(_get_supabase)
     if payload.transport not in ("auto", "streamable_http", "sse"):
         raise HTTPException(
@@ -139,11 +140,11 @@ async def _handle_create_mcp_integration(
 
 
 async def _handle_patch_integration(
-    _get_supabase,
+    _get_supabase: Any,
     integration_id: str,
     payload: IntegrationPatchRequest,
     tenant_id: str,
-):
+) -> Any:
     sb = _require_supabase(_get_supabase)
     try:
         existing = await asyncio.to_thread(
@@ -187,8 +188,8 @@ async def _handle_patch_integration(
 
 
 async def _handle_test_integration(
-    _get_supabase, integration_id: str, tenant_id: str
-):
+    _get_supabase: Any, integration_id: str, tenant_id: str
+) -> Any:
     sb = _require_supabase(_get_supabase)
     try:
         row = await asyncio.to_thread(
@@ -253,11 +254,11 @@ async def _handle_test_integration(
         ) from e
 
 
-def register_integration_routes(app_router, get_tenant_id, _get_supabase, config=None):
+def register_integration_routes(app_router: Any, get_tenant_id: Any, _get_supabase: Any, config: Any=None) -> Any:
     """Register all integration routes with injected auth dependencies."""
 
     @app_router.get("/api/integrations")
-    async def list_integrations(tenant_id: str = Depends(get_tenant_id)):
+    async def list_integrations(tenant_id: str = Depends(get_tenant_id)) -> Any:
         """List the tenant's integrations (secrets masked to has_auth)."""
         sb = _require_supabase(_get_supabase)
         try:
@@ -277,7 +278,7 @@ def register_integration_routes(app_router, get_tenant_id, _get_supabase, config
     async def create_mcp_integration(
         payload: McpIntegrationCreateRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Validate, handshake-test, and persist a custom MCP server."""
         return await _handle_create_mcp_integration(_get_supabase, payload, tenant_id)
 
@@ -286,7 +287,7 @@ def register_integration_routes(app_router, get_tenant_id, _get_supabase, config
         integration_id: str,
         payload: IntegrationPatchRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Update name/config/secrets or toggle an integration."""
         return await _handle_patch_integration(
             _get_supabase, integration_id, payload, tenant_id
@@ -296,7 +297,7 @@ def register_integration_routes(app_router, get_tenant_id, _get_supabase, config
     async def delete_integration(
         integration_id: str,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Delete an integration and invalidate its MCP cache entry."""
         sb = _require_supabase(_get_supabase)
         try:
@@ -322,7 +323,7 @@ def register_integration_routes(app_router, get_tenant_id, _get_supabase, config
     async def test_integration(
         integration_id: str,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Run a live connectivity/tool-discovery check for an MCP integration."""
         return await _handle_test_integration(_get_supabase, integration_id, tenant_id)
 
@@ -334,8 +335,8 @@ def register_integration_routes(app_router, get_tenant_id, _get_supabase, config
 
 
 def register_integration_extension_routes(
-    app_router, get_tenant_id, _get_supabase, config=None
-):
+    app_router: Any, get_tenant_id: Any, _get_supabase: Any, config: Any=None
+) -> None:
     """Extension routes (OAuth/OpenAPI/sync) registered by later phases.
 
     Kept as a separate function so each stacked phase extends the

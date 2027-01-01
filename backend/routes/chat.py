@@ -5,6 +5,7 @@ import json
 import logging
 import time
 import uuid
+from typing import Any
 
 import sentry_sdk
 from backend.mcp_server.llm_loop import (
@@ -63,14 +64,14 @@ from backend.routes.chat_schemas import (  # noqa: E402, F401
 
 
 async def _generate_and_save_title(
-    question,
-    tenant_id,
-    thread_id,
-    redis,
-    api_key_override=None,
-    base_url_override=None,
-    model_override=None,
-):
+    question: Any,
+    tenant_id: Any,
+    thread_id: Any,
+    redis: Any,
+    api_key_override: Any=None,
+    base_url_override: Any=None,
+    model_override: Any=None,
+) -> Any:
     try:
         title = await generate_chat_title(
             question,
@@ -85,7 +86,7 @@ async def _generate_and_save_title(
             redis, tenant_id, "thread_renamed", {"thread_id": thread_id, "title": title}
         )
         return title
-    except (OpenAIError, *SERVICE_BOUNDARY_ERRORS) as e:
+    except (OpenAIError,) + SERVICE_BOUNDARY_ERRORS as e:
         sentry_sdk.capture_exception(e)
         logger.error(f"Error generating title for thread {thread_id}: {e}")
         return None
@@ -128,8 +129,8 @@ from backend.routes.chat_metadata import (  # noqa: E402, F401
 
 
 async def _stream_events(
-    chat_request, tenant_id, thread_id, api_key_override, title_task, redis
-):
+    chat_request: Any, tenant_id: Any, thread_id: Any, api_key_override: Any, title_task: Any, redis: Any
+) -> Any:
     activity: list[dict] = []
     reasoning_parts: list[str] = []
     reasoning_duration_seconds: float | None = None
@@ -177,7 +178,7 @@ async def _stream_events(
                 event, reasoning_parts, reasoning_duration_seconds
             )
 
-            def custom_encoder(obj):
+            def custom_encoder(obj: Any) -> Any:
                 if hasattr(obj, "model_dump"):
                     return obj.model_dump()
                 if hasattr(obj, "dict"):
@@ -190,7 +191,7 @@ async def _stream_events(
                 title = await asyncio.wait_for(title_task, timeout=10.0)
                 if title:
                     yield f"data: {json.dumps({'event': 'metadata', 'data': {'thread_title': title}})}\n\n"
-            except (OpenAIError, *SERVICE_BOUNDARY_ERRORS) as e:
+            except (OpenAIError,) + SERVICE_BOUNDARY_ERRORS as e:
                 logger.error(f"Error waiting for title task: {e}")
         _complete_activity(activity)
         files_changed = await _collect_turn_files_changed(
@@ -237,7 +238,7 @@ async def _stream_events(
 
 
 async def _notify_thread_message_mutation(
-    redis_client,
+    redis_client: Any,
     tenant_id: str,
     thread_id: str,
     event_type: str = "message_updated",
@@ -262,8 +263,8 @@ async def _notify_thread_message_mutation(
 
 
 async def notify_sync_event(
-    redis_client, tenant_id: str, event_type: str, data: dict | None = None
-):
+    redis_client: Any, tenant_id: str, event_type: str, data: dict | None = None
+) -> None:
     if tenant_id == "local_guest" or redis_client is None:
         return
     version_str = "0"
@@ -317,7 +318,7 @@ async def _delete_postgres_checkpoints(thread_ids: list[str]) -> None:
                 "DELETE FROM checkpoint_blobs WHERE thread_id = ANY(%s)", (thread_ids,)
             )
             await conn.commit()
-    except (*POSTGRES_ERRORS, RuntimeError, ValueError) as e:
+    except POSTGRES_ERRORS + (RuntimeError, ValueError) as e:
         logger.debug(
             f"Failed to delete Postgres checkpoints for threads {thread_ids}: {e}"
         )
@@ -327,7 +328,7 @@ async def _validate_and_prepare_chat_request(
     request: Request,
     chat_request: ChatRequest,
     tenant_id: str,
-    verify_infrastructure_access,
+    verify_infrastructure_access: Any,
 ) -> tuple[bool, str | None]:
     """Validate chat request parameters, thinking policy, and content moderation."""
     is_acp_runtime = chat_request.agent_runtime == "antigravity_acp"
@@ -400,13 +401,13 @@ async def _validate_and_prepare_chat_request(
 
 
 async def _persist_chat_thread_metadata(
-    redis,
+    redis: Any,
     tenant_id: str,
     thread_id: str,
     chat_request: ChatRequest,
     is_acp_runtime: bool,
     api_key_override: str | None,
-):
+) -> Any:
     """Register thread ownership, merge Code Mode metadata, and schedule title generation."""
     added = await redis.sadd(f"tenant:{tenant_id}:threads", thread_id)
     await redis.hset(f"tenant:{tenant_id}:thread_timestamps", thread_id, str(time.time()))
@@ -486,7 +487,7 @@ async def _persist_chat_thread_metadata(
     return title_task
 
 
-def _register_chat_confirm_route(app_router, get_tenant_id):
+def _register_chat_confirm_route(app_router: Any, get_tenant_id: Any) -> Any:
     """Register tool confirmation endpoint."""
 
     @app_router.post("/api/chat/confirm-tool")
@@ -494,7 +495,7 @@ def _register_chat_confirm_route(app_router, get_tenant_id):
         payload: ConfirmToolRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Approve or reject a gated external tool call.
 
         The chat dispatch gate (tool_dispatch) refuses mutating
@@ -538,19 +539,19 @@ def _register_chat_confirm_route(app_router, get_tenant_id):
             "result": context_str,
         }
 
-def _register_chat_sync_route(app_router, get_tenant_id, config):
+def _register_chat_sync_route(app_router: Any, get_tenant_id: Any, config: Any) -> Any:
     """Register cross-device chat sync SSE endpoint."""
 
     @app_router.get("/api/chat/sync")
     async def chat_sync_stream(
         request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         if not getattr(config, "chat_live_sync_sse", True):
             return Response(status_code=204)
         if tenant_id == "local_guest":
             return StreamingResponse(iter([]), media_type="text/event-stream")
 
-        async def event_generator():
+        async def event_generator() -> Any:
             pubsub = request.app.state.redis.pubsub()
             await pubsub.subscribe(f"tenant:{tenant_id}:sync_events")
             last_ping = time.monotonic()
@@ -599,7 +600,7 @@ def _register_chat_sync_route(app_router, get_tenant_id, config):
             },
         )
 
-def _register_chat_import_route(app_router, get_tenant_id):
+def _register_chat_import_route(app_router: Any, get_tenant_id: Any) -> Any:
     """Register local guest thread import endpoint."""
 
     @app_router.post("/api/chat/threads/import")
@@ -607,7 +608,7 @@ def _register_chat_import_route(app_router, get_tenant_id):
         payload: ImportThreadsRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Merge device-local threads into the authenticated tenant.
 
         Existing tenant threads are never overwritten. A checkpoint already
@@ -705,8 +706,8 @@ def _register_chat_import_route(app_router, get_tenant_id):
         return {"imported": imported_count, "skipped": skipped_count}
 
 def _register_chat_completion_route(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     """Register main /api/chat completion and streaming endpoint."""
 
     @app_router.post("/api/chat", response_model=ChatResponse)
@@ -715,7 +716,7 @@ def _register_chat_completion_route(
         request: Request,
         chat_request: ChatRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         logger.debug(
             "Received chat request for tenant: %s (tool_settings keys: %s)",
             tenant_id,
@@ -756,7 +757,7 @@ def _register_chat_completion_route(
             async with _get_thread_mutation_lock(thread_id):
                 _active_thread_generations.add(thread_id)
             try:
-                answer, context, metrics = await answer_question(
+                answer_result: Any = await answer_question(
                     chat_request.question,
                     tenant_id=tenant_id,
                     thread_id=thread_id,
@@ -769,6 +770,7 @@ def _register_chat_completion_route(
                     calculate_grounding=chat_request.calculate_grounding,
                     tool_settings=ts,
                 )
+                answer, context, metrics = answer_result
             finally:
                 _active_thread_generations.discard(thread_id)
             if not chat_request.is_temporary:
@@ -801,8 +803,8 @@ def _register_chat_completion_route(
 
 
 def register_chat_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> None:
     """Register all chat routes with injected auth dependencies."""
     _register_chat_confirm_route(app_router, get_tenant_id)
     _register_chat_sync_route(app_router, get_tenant_id, config)

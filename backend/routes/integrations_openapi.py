@@ -5,6 +5,7 @@ Registered from ``routes/integrations.py``'s extension hook.
 
 import asyncio
 import logging
+from typing import Any
 
 import httpx
 from backend.security.ssrf import SsrfBlockedError
@@ -32,7 +33,7 @@ class OpenApiCreateRequest(BaseModel):
     auth_name: str | None = None  # header/query name for api_key auth
 
 
-def _require_supabase(_get_supabase):
+def _require_supabase(_get_supabase: Any) -> Any:
     sb = _get_supabase()
     if not sb:
         raise HTTPException(
@@ -60,14 +61,14 @@ async def _load_spec(payload: OpenApiPreviewRequest | OpenApiCreateRequest) -> d
     )
 
 
-def register_openapi_routes(app_router, get_tenant_id, _get_supabase, config=None):
+def register_openapi_routes(app_router: Any, get_tenant_id: Any, _get_supabase: Any, config: Any=None) -> Any:
     """Register the OpenAPI preview/create routes."""
 
     @app_router.post("/api/integrations/openapi/preview")
     async def preview_openapi(
         payload: OpenApiPreviewRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Parse a spec and return its selectable operations."""
         try:
             spec = await _load_spec(payload)
@@ -88,7 +89,7 @@ def register_openapi_routes(app_router, get_tenant_id, _get_supabase, config=Non
     async def create_openapi(
         payload: OpenApiCreateRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Save selected operations + encrypted auth as an integration."""
         sb = _require_supabase(_get_supabase)
         if payload.auth_type not in ("bearer", "api_key_header", "api_key_query"):

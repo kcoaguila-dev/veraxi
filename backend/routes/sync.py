@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -15,7 +16,7 @@ class SyncPutRequest(BaseModel):
     salt: str
 
 
-def _require_supabase(get_supabase) -> Client:
+def _require_supabase(get_supabase: Any) -> Client:
     """Return a live Supabase client or raise 503.
 
     Centralises the None-guard so individual handlers stay flat.
@@ -43,11 +44,11 @@ def _require_premium(sb: Client, tenant_id: str, is_enterprise: bool = True) -> 
         raise HTTPException(status_code=403, detail="Sync is a premium feature.")
 
 
-def register_sync_routes(app_router, get_tenant_id, get_supabase, config):
+def register_sync_routes(app_router: Any, get_tenant_id: Any, get_supabase: Any, config: Any) -> Any:
     is_enterprise = getattr(config, "is_enterprise", True)
 
     @app_router.get("/api/sync/byod")
-    async def get_byod_sync(tenant_id: str = Depends(get_tenant_id)):
+    async def get_byod_sync(tenant_id: str = Depends(get_tenant_id)) -> Any:
         sb = _require_supabase(get_supabase)
 
         # 1. Check premium status
@@ -56,7 +57,7 @@ def register_sync_routes(app_router, get_tenant_id, get_supabase, config):
         )
 
         # 2. Fetch sync data
-        def _fetch():
+        def _fetch() -> Any:
             return (
                 sb.table("user_sync_data")
                 .select("encrypted_blob,salt")
@@ -82,7 +83,7 @@ def register_sync_routes(app_router, get_tenant_id, get_supabase, config):
     @app_router.put("/api/sync/byod")
     async def put_byod_sync(
         request: SyncPutRequest, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         sb = _require_supabase(get_supabase)
 
         # 1. Check premium status
@@ -91,7 +92,7 @@ def register_sync_routes(app_router, get_tenant_id, get_supabase, config):
         )
 
         # 2. Upsert sync data
-        def _upsert():
+        def _upsert() -> Any:
             return (
                 sb.table("user_sync_data")
                 .upsert(

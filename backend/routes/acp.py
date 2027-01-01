@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from backend.acp.broker import get_acp_broker
 from fastapi import Depends, HTTPException, Request
@@ -15,8 +15,8 @@ class AcpPermissionRequest(BaseModel):
 
 
 def register_acp_routes(
-    app_router, get_tenant_id, _get_supabase=None, config=None, limiter=None
-):
+    app_router: Any, get_tenant_id: Any, _get_supabase: Any=None, config: Any=None, limiter: Any=None
+) -> Any:
     """Register ACP runtime control routes with injected auth dependencies."""
     limit_dec = (
         limiter.limit(getattr(config, "rate_limit_chat", "60/minute"))
@@ -25,7 +25,7 @@ def register_acp_routes(
     )
 
     @app_router.get("/api/acp/status")
-    async def acp_status(tenant_id: str = Depends(get_tenant_id)):
+    async def acp_status(tenant_id: str = Depends(get_tenant_id)) -> Any:
         """Return ACP transport availability and read-only local usage summary."""
         return get_acp_broker().get_status(tenant_id)
 
@@ -36,7 +36,7 @@ def register_acp_routes(
         session_id: str,
         payload: AcpPermissionRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Resolve an interactive ``session/request_permission`` prompt."""
         ok = await get_acp_broker().resolve_permission(
             tenant_id=tenant_id,
@@ -57,7 +57,7 @@ def register_acp_routes(
         request: Request,
         session_id: str,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Cancel an in-flight ACP prompt turn."""
         cancelled = await get_acp_broker().cancel_session(
             tenant_id=tenant_id,
@@ -71,7 +71,7 @@ def register_acp_routes(
         request: Request,
         session_id: str,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Terminate an ACP session subprocess."""
         closed = await get_acp_broker().close_session(session_id, tenant_id=tenant_id)
         if not closed:

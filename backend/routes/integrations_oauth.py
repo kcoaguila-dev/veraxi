@@ -10,6 +10,7 @@ import asyncio
 import html
 import json
 import logging
+from typing import Any
 from urllib.parse import urlparse
 
 import sentry_sdk
@@ -28,7 +29,7 @@ class SyncRequest(BaseModel):
     include_issues: bool = False
 
 
-def _require_supabase(_get_supabase):
+def _require_supabase(_get_supabase: Any) -> Any:
     sb = _get_supabase()
     if not sb:
         raise HTTPException(
@@ -171,13 +172,13 @@ def _oauth_callback_html(
     return HTMLResponse(content=body, status_code=200)
 
 
-def _redis(request: Request):
+def _redis(request: Request) -> Any:
     return request.app.state.redis
 
 
 async def _handle_oauth_start(
-    config, provider: str, request: Request, tenant_id: str
-):
+    config: Any, provider: str, request: Request, tenant_id: str
+) -> Any:
     from backend.config import get_config
 
     cfg = config or get_config()
@@ -196,8 +197,8 @@ async def _handle_oauth_start(
 
 
 async def _handle_oauth_callback(
-    config, _get_supabase, provider: str, request: Request, code: str, state: str, error: str
-):
+    config: Any, _get_supabase: Any, provider: str, request: Request, code: str, state: str, error: str
+) -> Any:
     from backend.config import get_config
 
     cfg = config or get_config()
@@ -224,11 +225,11 @@ async def _handle_oauth_callback(
     return _oauth_callback_html(app_base, provider, "connected")
 
 
-def register_oauth_routes(app_router, get_tenant_id, _get_supabase, config=None):
+def register_oauth_routes(app_router: Any, get_tenant_id: Any, _get_supabase: Any, config: Any=None) -> Any:
     """Register OAuth start/callback and GitHub sync routes."""
 
     @app_router.get("/api/integrations/oauth/providers")
-    async def list_oauth_providers(tenant_id: str = Depends(get_tenant_id)):
+    async def list_oauth_providers(tenant_id: str = Depends(get_tenant_id)) -> Any:
         """Catalog of OAuth providers (GitHub live; others structured)."""
         from backend.config import get_config
 
@@ -239,7 +240,7 @@ def register_oauth_routes(app_router, get_tenant_id, _get_supabase, config=None)
         provider: str,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Begin an OAuth flow: returns the provider authorization URL."""
         return await _handle_oauth_start(config, provider, request, tenant_id)
 
@@ -250,7 +251,7 @@ def register_oauth_routes(app_router, get_tenant_id, _get_supabase, config=None)
         code: str = "",
         state: str = "",
         error: str = "",
-    ):
+    ) -> Any:
         """Provider redirect target: exchange the code and bounce to the app."""
         return await _handle_oauth_callback(
             config, _get_supabase, provider, request, code, state, error
@@ -262,7 +263,7 @@ def register_oauth_routes(app_router, get_tenant_id, _get_supabase, config=None)
         payload: SyncRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Sync GitHub repos into the knowledge graph (ARQ or inline)."""
         sb = _require_supabase(_get_supabase)
         if not payload.repos:
