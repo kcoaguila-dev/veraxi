@@ -813,7 +813,7 @@ def test_learn_lifecycle(capsys):
             run_learn(auto=True, project="test-project", tenant_id="default")
             mock_remember.assert_called_once()
             call_kwargs = mock_remember.call_args[1]
-            assert call_kwargs["name"] == "Add tenant_id filter to all queries."
+            assert call_kwargs["insight"] == "Add tenant_id filter to all queries."
             assert call_kwargs["tag"] == "db"
             assert call_kwargs["project"] == "test-project"
 

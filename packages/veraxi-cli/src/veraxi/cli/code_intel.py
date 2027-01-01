@@ -22,14 +22,16 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import tomllib
 
 _SEVERITY_RANK = {"none": 0, "low": 1, "medium": 2, "moderate": 2, "high": 3, "critical": 4}
 
 
-def _print_result(data, as_json, render):
+def _print_result(data: Any, as_json: bool, render: Callable[[Any], None]) -> None:
     if as_json:
         print(json.dumps(data, indent=2))
         return
@@ -59,7 +61,7 @@ _LOCAL_SKIPPED_DIRS = {
 _LOCAL_IMPORT_RE = re.compile(r"""^\s*import\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]""")
 
 
-def _local_module_qn(relative_path):
+def _local_module_qn(relative_path: str) -> str:
     """Dotted module name, honouring src layouts (mirrors the backend).
 
     ``packages/<pkg>/src/<pkg>/cli/main.py`` -> ``<pkg>.cli.main``.
@@ -79,8 +81,18 @@ def _local_module_qn(relative_path):
     return ".".join(parts)
 
 
-def _local_node(nodes, seen, label, name, qn, path, line, language, resolved=True,
-                end_line=None):
+def _local_node(
+    nodes: list[dict[str, Any]],
+    seen: set[tuple[str, str]],
+    label: str,
+    name: str,
+    qn: str,
+    path: str,
+    line: int | None,
+    language: str,
+    resolved: bool = True,
+    end_line: int | None = None,
+) -> None:
     if (label, qn) in seen:
         return
     seen.add((label, qn))
@@ -91,7 +103,14 @@ def _local_node(nodes, seen, label, name, qn, path, line, language, resolved=Tru
     nodes.append(node)
 
 
-def _parse_python_locally(tree, module_qn, relative, nodes, edges, seen):
+def _parse_python_locally(
+    tree: ast.Module,
+    module_qn: str,
+    relative: str,
+    nodes: list[dict[str, Any]],
+    edges: list[dict[str, Any]],
+    seen: set[tuple[str, str]],
+) -> None:
     for node in tree.body:
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -122,7 +141,7 @@ def _parse_python_locally(tree, module_qn, relative, nodes, edges, seen):
                                   "target_qn": mqn, "target_label": "Function"})
 
 
-def _local_git_head(root):
+def _local_git_head(root: Path) -> str | None:
     """The HEAD commit SHA of the checkout at ``root``, or None.
 
     Provenance for the ingest payload: the server stamps it into the
@@ -144,7 +163,7 @@ def _local_git_head(root):
     return result.stdout.strip() or None
 
 
-def parse_repo_locally(repo_path):
+def parse_repo_locally(repo_path: str) -> dict[str, Any]:
     """Parse a local repo into an ingest-graph payload (client-side).
 
     The CLI distribution is standalone (no backend package), so this is
@@ -153,7 +172,9 @@ def parse_repo_locally(repo_path):
     ``{"repo_name", "nodes", "edges"}`` for POST /api/v1/code/ingest-graph.
     """
     root = Path(repo_path).resolve()
-    nodes, edges, seen = [], [], set()
+    nodes: list[dict[str, Any]] = []
+    edges: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
         dirnames[:] = sorted(d for d in dirnames if d not in _LOCAL_SKIPPED_DIRS)
         for filename in sorted(filenames):
@@ -193,13 +214,13 @@ def parse_repo_locally(repo_path):
     }
 
 
-def _offline_graph_path(repo_path=".", graph_file=None):
+def _offline_graph_path(repo_path: str = ".", graph_file: str | None = None) -> Path:
     if graph_file:
         return Path(graph_file)
     return Path(repo_path).resolve() / ".veraxi" / "graph.json"
 
 
-def _load_offline_graph(graph_file=None):
+def _load_offline_graph(graph_file: str | None = None) -> dict[str, Any]:
     path = _offline_graph_path(".", graph_file=graph_file)
     if not path.exists():
         print(
@@ -214,7 +235,9 @@ def _load_offline_graph(graph_file=None):
         sys.exit(1)
 
 
-def _offline_symbol_matches(nodes, query, resolved_only=False):
+def _offline_symbol_matches(
+    nodes: list[dict[str, Any]], query: str, resolved_only: bool = False
+) -> tuple[str | None, list[dict[str, Any]]]:
     exact = [n for n in nodes if n.get("qualified_name") == query]
     matches = exact if exact else [n for n in nodes if n.get("name") == query]
     if resolved_only:
@@ -222,7 +245,7 @@ def _offline_symbol_matches(nodes, query, resolved_only=False):
     return ("qualified_name" if exact else ("name" if matches else None)), matches
 
 
-def _offline_impact(payload, symbol, max_depth=3):
+def _offline_impact(payload: dict[str, Any], symbol: str, max_depth: int = 3) -> dict[str, Any]:
     nodes = payload.get("nodes") or []
     edges = payload.get("edges") or []
     by_qn = {n.get("qualified_name"): n for n in nodes if n.get("qualified_name")}
@@ -238,7 +261,7 @@ def _offline_impact(payload, symbol, max_depth=3):
             "confidence": "low",
         }
     impact_types = {"CALLS", "IMPORTS", "INHERITS", "REFERENCES"}
-    incoming = {}
+    incoming: dict[str, list[dict[str, Any]]] = {}
     for edge in edges:
         if edge.get("type") in impact_types:
             incoming.setdefault(edge.get("target_qn"), []).append(edge)
@@ -283,7 +306,17 @@ def _offline_impact(payload, symbol, max_depth=3):
     }
 
 
-def run_xray_index(repo_path, endpoint=None, key=None, tenant=None, as_json=False, local=False, update=False, offline=False, graph_file=None):
+def run_xray_index(
+    repo_path: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+    local: bool = False,
+    update: bool = False,
+    offline: bool = False,
+    graph_file: str | None = None,
+) -> None:
     if offline:
         payload = parse_repo_locally(repo_path)
         out_path = _offline_graph_path(repo_path, graph_file=graph_file)
@@ -345,7 +378,7 @@ def run_xray_index(repo_path, endpoint=None, key=None, tenant=None, as_json=Fals
     sys.exit(0)
 
 
-def _derive_repo_key(repo_path):
+def _derive_repo_key(repo_path: str | Path) -> str:
     """Canonical repo key for ``repo_path``, mirroring the backend's
     ``derive_repo_key`` (backend/ingestion/code_graph.py) — the CLI is
     a standalone distribution with no backend package, so the logic is
@@ -369,7 +402,14 @@ def _derive_repo_key(repo_path):
     return str(root)
 
 
-def run_xray_index_scip(scip_path, endpoint=None, key=None, tenant=None, as_json=False, repo_key=None):
+def run_xray_index_scip(
+    scip_path: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+    repo_key: str | None = None,
+) -> None:
     """Upload a SCIP JSON index (``scip print --json`` output) to /api/v1/code/ingest-scip."""
     from veraxi.cli.http_client import api_request
 
@@ -381,7 +421,7 @@ def run_xray_index_scip(scip_path, endpoint=None, key=None, tenant=None, as_json
     if not isinstance(payload, dict) or not isinstance(payload.get("documents"), list):
         print(f"Error: SCIP JSON in {scip_path} must be an object with a documents list", file=sys.stderr)
         sys.exit(1)
-    body = {"scip": payload}
+    body: dict[str, Any] = {"scip": payload}
     if repo_key:
         body["repo_key"] = repo_key
     data = api_request("POST", "/api/v1/code/ingest-scip", body=body,
@@ -393,7 +433,9 @@ def run_xray_index_scip(scip_path, endpoint=None, key=None, tenant=None, as_json
     sys.exit(0)
 
 
-def _scip_tool_binary(name, env_var, extra_candidates=()):
+def _scip_tool_binary(
+    name: str, env_var: str, extra_candidates: tuple[str | Path, ...] = ()
+) -> str | None:
     """Resolve a SCIP tool binary: explicit env override, PATH, or fallback paths."""
     override = os.environ.get(env_var)
     if override:
@@ -407,7 +449,7 @@ def _scip_tool_binary(name, env_var, extra_candidates=()):
     return None
 
 
-def _detect_scip_language(repo, lang):
+def _detect_scip_language(repo: Path, lang: str) -> str:
     """Resolve ``auto`` language for ``--generate-scip`` from repo manifests."""
     normalized = (lang or "auto").strip().lower()
     if normalized in ("python", "dart", "typescript", "go"):
@@ -421,7 +463,7 @@ def _detect_scip_language(repo, lang):
     return "python"
 
 
-def _repo_head_version(repo):
+def _repo_head_version(repo: Path) -> str | None:
     """Git HEAD SHA of ``repo`` as the SCIP project version, else None."""
     try:
         result = subprocess.run(
@@ -434,7 +476,7 @@ def _repo_head_version(repo):
     return sha or None
 
 
-def _prepare_scip_index_command(repo, index_path, language):
+def _prepare_scip_index_command(repo: Path, index_path: Path, language: str) -> tuple[list[str], str]:
     """Resolve indexer binary + argv for ``language`` (python, dart, typescript, go)."""
     if language == "dart":
         if not (repo / ".dart_tool" / "package_config.json").is_file():
@@ -512,7 +554,7 @@ _NON_CODE_EXTENSIONS = {".md", ".mdx", ".txt", ".rst", ".adoc", ".png", ".jpg", 
 _NON_CODE_PREFIXES = ("docs/", ".github/")
 
 
-def _is_non_code_path(rel_path):
+def _is_non_code_path(rel_path: str) -> bool:
     """Return True when a repo-relative path is documentation or static assets."""
     normalized = rel_path.strip().replace("\\", "/").lstrip("./")
     if not normalized:
@@ -523,7 +565,7 @@ def _is_non_code_path(rel_path):
     return suffix in _NON_CODE_EXTENSIONS
 
 
-def _git_status_paths(repo):
+def _git_status_paths(repo: Path) -> list[str] | None:
     """Return list of dirty/untracked paths from git status --porcelain, or None on error."""
     try:
         res = subprocess.run(
@@ -544,7 +586,7 @@ def _git_status_paths(repo):
     return paths
 
 
-def _git_diff_paths(repo, base_commit, head_commit):
+def _git_diff_paths(repo: Path, base_commit: str, head_commit: str) -> list[str] | None:
     """Return list of changed paths between base_commit and head_commit, or None on error."""
     try:
         res = subprocess.run(
@@ -558,7 +600,9 @@ def _git_diff_paths(repo, base_commit, head_commit):
     return [line.strip() for line in res.stdout.splitlines() if line.strip()]
 
 
-def _fetch_server_source_commit(repo_key, endpoint, key, tenant):
+def _fetch_server_source_commit(
+    repo_key: str, endpoint: str | None, key: str | None, tenant: str | None
+) -> str | None:
     """Fetch the indexed source_commit for repo_key from GET /api/v1/code/repos."""
     from veraxi.cli.http_client import api_request
 
@@ -576,7 +620,9 @@ def _fetch_server_source_commit(repo_key, endpoint, key, tenant):
     return None
 
 
-def _check_incremental_scip_skip(repo, repo_key, endpoint, key, tenant):
+def _check_incremental_scip_skip(
+    repo: Path, repo_key: str, endpoint: str | None, key: str | None, tenant: str | None
+) -> dict[str, Any] | None:
     """Return skip payload dict if SCIP regeneration can be skipped, else None."""
     local_head = _local_git_head(repo)
     if not local_head:
@@ -607,8 +653,14 @@ def _check_incremental_scip_skip(repo, repo_key, endpoint, key, tenant):
 
 
 def run_xray_index_generate_scip(
-    repo_path, endpoint=None, key=None, tenant=None, as_json=False, lang="auto", incremental=False
-):
+    repo_path: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+    lang: str = "auto",
+    incremental: bool = False,
+) -> None:
     """Generate a SCIP index locally and upload it (ADR-0007 Phase 4 / ADR-0008).
 
     Runs ``scip-python index`` (Python) or ``scip_dart`` (Dart) and
@@ -685,7 +737,16 @@ def run_xray_index_generate_scip(
         )
 
 
-def run_xray_symbol(name, endpoint=None, key=None, tenant=None, as_json=False, resolved_only=False, offline=False, graph_file=None):
+def run_xray_symbol(
+    name: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+    resolved_only: bool = False,
+    offline: bool = False,
+    graph_file: str | None = None,
+) -> None:
     if offline:
         payload = _load_offline_graph(graph_file=graph_file)
         match_type, matches = _offline_symbol_matches(
@@ -704,11 +765,19 @@ def run_xray_symbol(name, endpoint=None, key=None, tenant=None, as_json=False, r
                            tenant=tenant, params={"name": name})
         if resolved_only and isinstance(data, dict):
             for field in ("symbols", "matches"):
-                if isinstance(data.get(field), list):
-                    data = {**data, field: [s for s in data[field] if s.get("resolved", True)]}
+                raw_items = data.get(field)
+                if isinstance(raw_items, list):
+                    data = {
+                        **data,
+                        field: [
+                            s
+                            for s in raw_items
+                            if isinstance(s, dict) and s.get("resolved", True)
+                        ],
+                    }
                     break
 
-    def render(d):
+    def render(d: dict[str, Any]) -> None:
         symbols = d.get("symbols") or d.get("matches") or []
         if isinstance(d, dict) and not symbols and d:
             print(json.dumps(d, indent=2))
@@ -721,7 +790,16 @@ def run_xray_symbol(name, endpoint=None, key=None, tenant=None, as_json=False, r
     sys.exit(0)
 
 
-def run_xray_impact(name, endpoint=None, key=None, tenant=None, as_json=False, max_depth=3, offline=False, graph_file=None):
+def run_xray_impact(
+    name: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+    max_depth: int = 3,
+    offline: bool = False,
+    graph_file: str | None = None,
+) -> None:
     if offline:
         payload = _load_offline_graph(graph_file=graph_file)
         data = _offline_impact(payload, name, max_depth=max_depth)
@@ -731,14 +809,19 @@ def run_xray_impact(name, endpoint=None, key=None, tenant=None, as_json=False, m
         data = api_request("GET", "/api/v1/code/impact", endpoint=endpoint, key=key,
                            tenant=tenant, params={"symbol": name, "max_depth": max_depth})
 
-    def render(d):
+    def render(d: dict[str, Any]) -> None:
         print(json.dumps(d, indent=2))
 
     _print_result(data, as_json, render)
     sys.exit(0)
 
 
-def run_vuln_sync(endpoint=None, key=None, tenant=None, as_json=False):
+def run_vuln_sync(
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+) -> None:
     from veraxi.cli.http_client import api_request
 
     data = api_request("POST", "/api/v1/vuln/sync", body={}, endpoint=endpoint, key=key, tenant=tenant, timeout=120)
@@ -746,7 +829,7 @@ def run_vuln_sync(endpoint=None, key=None, tenant=None, as_json=False):
     sys.exit(0)
 
 
-def _load_deps_file(path):
+def _load_deps_file(path: str) -> Any:
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -760,7 +843,7 @@ def _load_deps_file(path):
     return data
 
 
-def _gate_failed(data, fail_on):
+def _gate_failed(data: dict[str, Any], fail_on: str | None) -> bool:
     if not fail_on:
         return False
     threshold = _SEVERITY_RANK.get(str(fail_on).lower())
@@ -777,7 +860,7 @@ _VERSION_BASE_RE = re.compile(r"(\d+(?:\.\d+)*)")
 _PEP508_SPLIT_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*(.*)$")
 
 
-def _parse_local_version(spec):
+def _parse_local_version(spec: str) -> str | None:
     text = (spec or "").strip()
     if not text or text in ("*", "any", "latest") or text.startswith(("git+", "git:", "http://", "https://", "file:", "path:")):
         return None
@@ -785,7 +868,7 @@ def _parse_local_version(spec):
     return m.group(1) if m else None
 
 
-def _extract_pyproject_deps(path, relative):
+def _extract_pyproject_deps(path: Path, relative: str) -> list[dict[str, Any]]:
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8", errors="replace"))
     except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
@@ -806,7 +889,7 @@ def _extract_pyproject_deps(path, relative):
     return deps
 
 
-def _extract_package_json_deps(path, relative):
+def _extract_package_json_deps(path: Path, relative: str) -> list[dict[str, Any]]:
     try:
         data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
     except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
@@ -823,7 +906,7 @@ def _extract_package_json_deps(path, relative):
     return deps
 
 
-def _extract_uv_lock_deps(path, relative):
+def _extract_uv_lock_deps(path: Path, relative: str) -> list[dict[str, Any]]:
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8", errors="replace"))
     except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
@@ -842,7 +925,7 @@ def _extract_uv_lock_deps(path, relative):
     return deps
 
 
-def _extract_package_lock_deps(path, relative):
+def _extract_package_lock_deps(path: Path, relative: str) -> list[dict[str, Any]]:
     try:
         data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
     except (OSError, RuntimeError, ValueError, TimeoutError, ImportError):
@@ -862,7 +945,7 @@ def _extract_package_lock_deps(path, relative):
     return deps
 
 
-def extract_deps_locally(repo_path):
+def extract_deps_locally(repo_path: str) -> list[dict[str, Any]]:
     """Extract dependencies from local manifests and lockfiles (for ``vuln report --local``)."""
     root = Path(repo_path).resolve()
     deps = []
@@ -886,8 +969,19 @@ def extract_deps_locally(repo_path):
     return deps
 
 
-def run_vuln_report(repo_path=None, deps=None, sbom=None, endpoint=None, key=None, tenant=None,
-                    as_json=False, fail_on=None, live_osv=False, local=False, reachability=False):
+def run_vuln_report(
+    repo_path: str | None = None,
+    deps: str | None = None,
+    sbom: str | None = None,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+    fail_on: str | None = None,
+    live_osv: bool = False,
+    local: bool = False,
+    reachability: bool = False,
+) -> None:
     from veraxi.cli.http_client import api_request
 
     body = {}
@@ -913,7 +1007,7 @@ def run_vuln_report(repo_path=None, deps=None, sbom=None, endpoint=None, key=Non
     data = api_request("POST", "/api/v1/vuln/report", body=body, endpoint=endpoint, key=key, tenant=tenant,
                        timeout=120 if live_osv else 30)
 
-    def render(d):
+    def render(d: dict[str, Any]) -> None:
         print(f"Dependencies checked: {d.get('dependencies_checked')}  matched: {d.get('matched_count')}  unknown: {d.get('unknown_count')}  KEV: {d.get('kev_count')}")
         for f in d.get("findings") or []:
             epss = f" EPSS={f['epss_score']:.2f}" if f.get("epss_score") is not None else ""
@@ -927,7 +1021,13 @@ def run_vuln_report(repo_path=None, deps=None, sbom=None, endpoint=None, key=Non
     sys.exit(0)
 
 
-def run_vuln_sarif(sarif_path, endpoint=None, key=None, tenant=None, as_json=False):
+def run_vuln_sarif(
+    sarif_path: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+) -> None:
     """Upload a SARIF 2.1.0 JSON file to /api/v1/vuln/sarif."""
     from veraxi.cli.http_client import api_request
 
@@ -944,7 +1044,13 @@ def run_vuln_sarif(sarif_path, endpoint=None, key=None, tenant=None, as_json=Fal
     sys.exit(0)
 
 
-def run_vuln_attack_sync(stix_path=None, endpoint=None, key=None, tenant=None, as_json=False):
+def run_vuln_attack_sync(
+    stix_path: str | None = None,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+) -> None:
     """Sync MITRE ATT&CK (STIX 2.1) into /api/v1/vuln/attack/sync."""
     from veraxi.cli.http_client import api_request
 
@@ -961,7 +1067,13 @@ def run_vuln_attack_sync(stix_path=None, endpoint=None, key=None, tenant=None, a
     sys.exit(0)
 
 
-def run_vuln_recon(nuclei_path, endpoint=None, key=None, tenant=None, as_json=False):
+def run_vuln_recon(
+    nuclei_path: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+) -> None:
     """Upload a Nuclei JSON or JSONL file to /api/v1/vuln/recon."""
     from veraxi.cli.http_client import api_request
 

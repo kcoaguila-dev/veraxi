@@ -1,5 +1,6 @@
 import json
 import sys
+from typing import Any
 
 
 def run_query(
@@ -9,7 +10,7 @@ def run_query(
     limit: int = 10,
     endpoint: str = "https://api.veraxi.me/sse",
     key: str | None = None,
-):
+) -> dict[str, Any]:
     """
     Executes a query using Just-In-Time retrieval logic.
     Attempts local direct execution if running on a Veraxi backend host,
@@ -75,8 +76,8 @@ def run_query(
             entities = chunk.get("linked_entities", [])
             if entities:
                 print("Linked Entities:")
-                for e in entities:
-                    print(f"  - {e.get('name')} ({e.get('type')})")
+                for ent in entities:
+                    print(f"  - {ent.get('name')} ({ent.get('type')})")
 
             text = chunk.get("text", "")
             if len(text) > 300:

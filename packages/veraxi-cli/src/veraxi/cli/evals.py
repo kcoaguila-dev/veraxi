@@ -9,9 +9,11 @@ Exit codes: 0 ok, 1 error/bad JSON, 2 threshold gate failed.
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 
-def _load_json_file(path, label):
+def _load_json_file(path: str | Path | None, label: str) -> dict[str, Any]:
+    assert path is not None
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -26,9 +28,14 @@ def _load_json_file(path, label):
     return data
 
 
-def _check_thresholds(results_dict, min_recall=None, min_hit_rate=None, min_grounding=None):
+def _check_thresholds(
+    results_dict: dict[str, Any],
+    min_recall: float | None = None,
+    min_hit_rate: float | None = None,
+    min_grounding: float | None = None,
+) -> list[str]:
     """Return list of failure strings; empty = pass. Checks per-query_type and overall."""
-    failures = []
+    failures: list[str] = []
     thresholds = (("recall_at_k", min_recall), ("hit_rate", min_hit_rate), ("grounding_score", min_grounding))
     if all(v is None for _, v in thresholds):
         return failures
@@ -51,7 +58,7 @@ def _check_thresholds(results_dict, min_recall=None, min_hit_rate=None, min_grou
     return failures
 
 
-def _print_human(results_dict):
+def _print_human(results_dict: dict[str, Any]) -> None:
     print(f"Dataset: {results_dict.get('dataset')}  k={results_dict.get('k')}")
     for config, payload in (results_dict.get("configurations") or {}).items():
         print(f"\n{config}:")
@@ -69,7 +76,14 @@ def _print_human(results_dict):
             )
 
 
-def _remote_ablation(dataset_data, rankings, k, endpoint, key, tenant=None):
+def _remote_ablation(
+    dataset_data: dict[str, Any],
+    rankings: dict[str, Any],
+    k: int,
+    endpoint: str,
+    key: str | None,
+    tenant: str | None = None,
+) -> Any:
     from veraxi.cli.http_client import api_request
 
     body = {"dataset": dataset_data, "rankings": rankings, "k": k}
@@ -77,20 +91,20 @@ def _remote_ablation(dataset_data, rankings, k, endpoint, key, tenant=None):
 
 
 def run_eval_ablation(
-    dataset=None,
-    rankings=None,
-    k=5,
-    as_json=False,
-    out_markdown=None,
-    remote=False,
-    endpoint="https://api.veraxi.me/sse",
-    key=None,
-    tenant=None,
-    min_recall=None,
-    min_hit_rate=None,
-    min_grounding=None,
-    repo_root=None,
-):
+    dataset: str | None = None,
+    rankings: str | None = None,
+    k: int = 5,
+    as_json: bool = False,
+    out_markdown: str | None = None,
+    remote: bool = False,
+    endpoint: str = "https://api.veraxi.me/sse",
+    key: str | None = None,
+    tenant: str | None = None,
+    min_recall: float | None = None,
+    min_hit_rate: float | None = None,
+    min_grounding: float | None = None,
+    repo_root: str | None = None,
+) -> None:
     if not dataset or (not rankings and not repo_root):
         print(
             "Error: --dataset and (--rankings or --repo-root) are required.",

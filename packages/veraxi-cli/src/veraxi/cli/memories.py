@@ -20,15 +20,22 @@ Exit codes: 0 ok, 1 error.
 
 import json
 import sys
+from typing import Any
 
 
-def _render_memory(row):
+def _render_memory(row: dict[str, Any]) -> None:
     valid_to = row.get("valid_to")
     suffix = f" valid_to={valid_to}" if valid_to else ""
     print(f"{row.get('id')} [{row.get('source')}] {row.get('content')}{suffix}")
 
 
-def run_memories_list(endpoint=None, key=None, tenant=None, as_json=False, include_all=False):
+def run_memories_list(
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+    include_all: bool = False,
+) -> None:
     from veraxi.cli.http_client import api_request
 
     data = api_request("GET", "/api/v1/memories", endpoint=endpoint, key=key, tenant=tenant,
@@ -48,7 +55,14 @@ def run_memories_list(endpoint=None, key=None, tenant=None, as_json=False, inclu
     sys.exit(0)
 
 
-def run_memories_add(content, endpoint=None, key=None, tenant=None, as_json=False, source="manual"):
+def run_memories_add(
+    content: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+    source: str = "manual",
+) -> None:
     from veraxi.cli.http_client import api_request
 
     if not content or not content.strip():
@@ -63,7 +77,15 @@ def run_memories_add(content, endpoint=None, key=None, tenant=None, as_json=Fals
     sys.exit(0)
 
 
-def run_memories_edit(memory_id, content=None, source=None, endpoint=None, key=None, tenant=None, as_json=False):
+def run_memories_edit(
+    memory_id: str,
+    content: str | None = None,
+    source: str | None = None,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+) -> None:
     from veraxi.cli.http_client import api_request
 
     body = {}
@@ -83,7 +105,13 @@ def run_memories_edit(memory_id, content=None, source=None, endpoint=None, key=N
     sys.exit(0)
 
 
-def run_memories_expire(memory_id, endpoint=None, key=None, tenant=None, as_json=False):
+def run_memories_expire(
+    memory_id: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+) -> None:
     from veraxi.cli.http_client import api_request
 
     data = api_request("POST", f"/api/v1/memories/{memory_id}/expire", body={},
@@ -95,7 +123,13 @@ def run_memories_expire(memory_id, endpoint=None, key=None, tenant=None, as_json
     sys.exit(0)
 
 
-def run_memories_delete(memory_id, endpoint=None, key=None, tenant=None, as_json=False):
+def run_memories_delete(
+    memory_id: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+) -> None:
     from veraxi.cli.http_client import api_request
 
     data = api_request("DELETE", f"/api/v1/memories/{memory_id}",
@@ -107,7 +141,12 @@ def run_memories_delete(memory_id, endpoint=None, key=None, tenant=None, as_json
     sys.exit(0)
 
 
-def run_memories_stats(endpoint=None, key=None, tenant=None, as_json=False):
+def run_memories_stats(
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+) -> None:
     from veraxi.cli.http_client import api_request
 
     data = api_request("GET", "/api/v1/memories", endpoint=endpoint, key=key, tenant=tenant,

@@ -3,6 +3,7 @@ import logging
 import os
 import re
 import sys
+from typing import Any
 
 from veraxi.cli.cluster import get_cluster_repos
 from veraxi.cli.utils import get_utc_now, resolve_project_scope
@@ -244,13 +245,13 @@ def audit_diff_against_rules(diff_text: str, rules: list[dict]) -> list[dict]:
     3. Forbidden or deprecated library usages.
     4. Plaintext API keys or secrets in committed code.
     """
-    violations = []
+    violations: list[dict[str, Any]] = []
     if not diff_text or not rules:
         return violations
 
     file_diffs = []
     current_file = None
-    current_lines = []
+    current_lines: list[str] = []
 
     for line in diff_text.splitlines():
         if line.startswith("+++ b/"):
@@ -479,8 +480,8 @@ def run_rules_sync(
 
     print(f"\n  Project: {bold}{project_scope}{reset}")
     print(f"  {green}✓ Synchronized {len(active_rules)} active constraint(s) across {len(updated_files)} AI config file(s):{reset}")
-    for f in updated_files:
-        print(f"    • {bold}{f}{reset}")
+    for updated_file in updated_files:
+        print(f"    • {bold}{updated_file}{reset}")
 
     print("\n  AI coding agents (Claude Code, Cursor, Cline) now have immediate access")
     print("  to current architectural constraints without token-flooding on resolved issues.\n")

@@ -63,6 +63,9 @@ def run_schema(
     print(f"{bold}{cyan}║                 Veraxi Knowledge Graph Schema                      ║{reset}")
     print(f"{bold}{cyan}╚════════════════════════════════════════════════════════════════════╝{reset}")
 
+    if not isinstance(schema_data, dict):
+        schema_data = {}
+
     labels = schema_data.get("node_labels", [])
     rels = schema_data.get("relationship_types", [])
 

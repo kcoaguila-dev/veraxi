@@ -33,7 +33,7 @@ def check_endpoint(endpoint: str, key: str | None = None) -> tuple[bool, str]:
         return False, f"Connection Failed: {e}"
 
 
-def run_doctor(endpoint: str, key: str | None = None):
+def run_doctor(endpoint: str, key: str | None = None) -> None:
     print("Veraxi MCP Doctor")
     print("=================\n")
 

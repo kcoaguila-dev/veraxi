@@ -12,7 +12,13 @@ import sys
 from pathlib import Path
 
 
-def run_briefing(endpoint=None, key=None, tenant=None, as_json=False, out=None):
+def run_briefing(
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+    out: str | None = None,
+) -> None:
     from veraxi.cli.http_client import api_request
 
     data = api_request("GET", "/api/v1/corpus/briefing", endpoint=endpoint, key=key, tenant=tenant)
@@ -32,7 +38,13 @@ def run_briefing(endpoint=None, key=None, tenant=None, as_json=False, out=None):
     sys.exit(0)
 
 
-def run_dbt_upload(manifest_path, endpoint=None, key=None, tenant=None, as_json=False):
+def run_dbt_upload(
+    manifest_path: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+) -> None:
     from veraxi.cli.http_client import api_request
 
     try:
@@ -55,7 +67,13 @@ def run_dbt_upload(manifest_path, endpoint=None, key=None, tenant=None, as_json=
     sys.exit(0)
 
 
-def run_dbt_lineage(target, endpoint=None, key=None, tenant=None, as_json=False):
+def run_dbt_lineage(
+    target: str,
+    endpoint: str | None = None,
+    key: str | None = None,
+    tenant: str | None = None,
+    as_json: bool = False,
+) -> None:
     from veraxi.cli.http_client import api_request
 
     data = api_request("GET", "/api/v1/dbt/datasets", endpoint=endpoint, key=key,

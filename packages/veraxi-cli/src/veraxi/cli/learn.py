@@ -180,7 +180,7 @@ def run_learn(
 
     # Persist the rule
     run_remember(
-        name=confirmed_rule,
+        insight=confirmed_rule,
         tag=confirmed_tag,
         project=project_scope,
         tenant_id=tenant_id,

@@ -6,7 +6,7 @@ import urllib.request
 from pathlib import Path
 
 
-def _upload_file(filepath: Path, endpoint: str, key: str | None):
+def _upload_file(filepath: Path, endpoint: str, key: str | None) -> None:
     try:
         with open(filepath, 'rb') as f:
             file_data = f.read()
@@ -42,7 +42,7 @@ def _upload_file(filepath: Path, endpoint: str, key: str | None):
         print(f"[Error] {e}", file=sys.stderr)
 
 
-def _ingest_url(url: str, endpoint: str, key: str | None):
+def _ingest_url(url: str, endpoint: str, key: str | None) -> None:
     data = json.dumps({"url": url}).encode("utf-8")
     req = urllib.request.Request(f"{endpoint}/api/admin/ingest/url", data=data)
     req.add_header("Content-Type", "application/json")
@@ -64,7 +64,7 @@ def run_ingest(
     target: str,
     key: str | None = None,
     endpoint: str = "https://api.veraxi.me",
-):
+) -> None:
     """
     CLI Document & URL Ingest
     """

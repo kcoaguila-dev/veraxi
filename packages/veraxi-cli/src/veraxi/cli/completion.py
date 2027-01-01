@@ -154,7 +154,7 @@ _veraxi "$@"
 """
 
 
-def run_completion(shell: str = "bash"):
+def run_completion(shell: str = "bash") -> None:
     if shell == "bash":
         print(BASH_COMPLETION.strip())
     elif shell == "zsh":
