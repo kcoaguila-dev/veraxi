@@ -68,7 +68,7 @@ async def generate_chat_title(
     return _sanitize_thread_title(response.content)
 
 
-def _completion_response_text(content) -> str:
+def _completion_response_text(content: Any) -> str:
     """Normalize an LLM response payload to plain text.
 
     Chat models return either a string or a list of content blocks
@@ -132,7 +132,7 @@ async def answer_question(
     model_override: str | None = None,
     calculate_grounding: bool = False,
     tool_settings: dict | None = None,
-) -> str | tuple[str, str] | tuple[str, str, dict]:
+) -> str | tuple[str, str] | tuple[str, dict] | tuple[str, str, dict]:
     """
     Executes the LangGraph state machine.
     Maintains conversation memory per thread_id, unless is_temporary is True.
@@ -440,7 +440,7 @@ def _check_tool_loop_guard(
     return emitted, False
 
 
-async def _process_langgraph_stream(stream):
+async def _process_langgraph_stream(stream: Any) -> Any:
     tool_start_times: dict[str, float] = {}
     current_step = 1
     think_parser = ThinkTagStreamParser()

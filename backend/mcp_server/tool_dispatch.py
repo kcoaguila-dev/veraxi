@@ -65,7 +65,7 @@ def _execute_single_tool(
     if tool_name in {"read_file", "write_file", "list_files", "run_shell", "open_app"}:
 
         class ClientToolHit:
-            def __init__(self):
+            def __init__(self) -> None:
                 self.id = "client_tool"
                 self.payload = {"status": "Tool delegated to Android client"}
                 self.sources = ["Android Client"]

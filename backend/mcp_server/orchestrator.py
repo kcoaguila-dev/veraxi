@@ -79,7 +79,7 @@ class AgentState(TypedDict):
     tool_settings: dict | None
 
 
-def _get_workflow():
+def _get_workflow() -> Any:
     workflow = StateGraph(AgentState)
     workflow.add_node("agent", call_model)
     workflow.add_node("tools", execute_tools)
@@ -320,7 +320,7 @@ async def _bind_call_model_tools(
     return llm.bind_tools(tools_list, parallel_tool_calls=True), tools_list, modified_messages
 
 
-async def call_model(state: AgentState):
+async def call_model(state: AgentState) -> Any:
     """The AI Agent node that decides what to do."""
     messages = state["messages"]
     started_at = time.perf_counter()
@@ -511,7 +511,7 @@ async def call_model(state: AgentState):
     return {"messages": [response]}
 
 
-async def execute_tools(state: AgentState):
+async def execute_tools(state: AgentState) -> Any:
     """The Tool execution node that runs DB queries and merges them."""
     from backend.mcp_server.tool_dispatch import execute_tools_internal
 
@@ -600,7 +600,7 @@ def should_continue(state: AgentState) -> str:
     return END
 
 
-def _apply_observability_settings(tool_settings: dict | None):
+def _apply_observability_settings(tool_settings: dict | None) -> None:
     """Per-request observability hook.
 
     Process-global ``os.environ`` MUST NOT be mutated per request because
@@ -661,7 +661,7 @@ def _build_crag_grounding_prompt(context_str: str) -> str:
     )
 
 
-async def web_search_fallback(state: AgentState):
+async def web_search_fallback(state: AgentState) -> Any:
     """Fallback node that triggers SearXNG if the database context is insufficient."""
     logger.info("CRAG: Triggering Web Search Fallback via SearXNG...")
     messages = state["messages"]
@@ -683,7 +683,7 @@ async def web_search_fallback(state: AgentState):
     tool_settings = state.get("tool_settings") or {}
     web_settings = tool_settings.get("web_search") or {}
     if web_settings.get("provider") == "SearXNG" and web_settings.get("searxng_url"):
-        search_url = web_settings.get("searxng_url")
+        search_url = str(web_settings.get("searxng_url"))
 
     try:
         # Perform asynchronous web search in thread
@@ -698,7 +698,7 @@ async def web_search_fallback(state: AgentState):
             optimize_search_query(user_query) or user_query
         )
 
-        def _do_search():
+        def _do_search() -> Any:
             req = urllib.request.Request(
                 f"{search_url}?q={urllib.parse.quote(search_q)}&format=json&language=all",
                 headers={"User-Agent": "VeraxiAgent/1.0"},
@@ -737,7 +737,7 @@ class GradeDocuments(BaseModel):
     )
 
 
-async def evaluate_context(state: AgentState):
+async def evaluate_context(state: AgentState) -> Any:
     """Grades the context retrieved by tools against the user's query."""
     messages = state["messages"]
 

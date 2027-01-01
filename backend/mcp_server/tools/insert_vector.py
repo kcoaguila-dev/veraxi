@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def _sync_vectors_to_neo4j(
-    config, qdrant_client, collection_name: str, point_ids: list[str], tenant_id: str
+    config: Any, qdrant_client: Any, collection_name: str, point_ids: list[str], tenant_id: str
 ) -> None:
     """Enforces dual-engine invariant: links newly inserted Qdrant points with Neo4j :Chunk nodes."""
     try:
@@ -46,7 +46,7 @@ def _sync_vectors_to_neo4j(
             qdrant_client.delete_points(
                 collection_name=collection_name, point_ids=point_ids
             )
-        except (*QDRANT_ERRORS, RuntimeError, ValueError) as rb_exc:
+        except QDRANT_ERRORS + (RuntimeError, ValueError) as rb_exc:
             sentry_sdk.capture_exception(rb_exc)
             logger.error(f"Compensating rollback failed: {rb_exc}")
         raise

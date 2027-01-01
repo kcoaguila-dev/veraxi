@@ -2,6 +2,7 @@ import dataclasses
 import logging
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any
 
 import redis
 from backend.config import get_config
@@ -56,7 +57,7 @@ def _score_ephemeral_graph_row(row: dict, norm_q: str, query_tokens: set[str]) -
     return best_score
 
 
-def _fallback_ephemeral_graph_hits(query: str, ephemeral_tenant_id: str, config) -> list:
+def _fallback_ephemeral_graph_hits(query: str, ephemeral_tenant_id: str, config: Any) -> list:
     neo4j_client = Neo4jStorageClient.from_config(config)
     g_hits: list = []
     try:
@@ -153,7 +154,7 @@ def mcp_ephemeral_web_rag(
                 "results": [],
             }
 
-        urls = [res.get("url") for res in raw_results if res.get("url")]
+        urls = [str(res["url"]) for res in raw_results if res.get("url")]
 
     if not urls:
         return {
@@ -182,7 +183,7 @@ def mcp_ephemeral_web_rag(
 
     try:
         # 3. Concurrently Ingest URLs with RobotsGate pacing
-        def _ingest_url(url: str):
+        def _ingest_url(url: str) -> Any:
             logger.info(f"Ingesting URL: {url}")
             if not RobotsGate.check_and_wait(url, timeout=3.0):
                 logger.warning(f"Deep Research skipped disallowed URL: {url}")
