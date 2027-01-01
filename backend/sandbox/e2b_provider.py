@@ -23,6 +23,8 @@ logger = logging.getLogger(__name__)
 
 
 class E2BProvider(SandboxProvider):
+    """Sandbox provider backed by hosted E2B Firecracker microVMs."""
+
     provider_name = "e2b"
 
     def __init__(self, settings: dict, secrets: dict | None = None):
@@ -45,6 +47,7 @@ class E2BProvider(SandboxProvider):
         return key
 
     async def start_session(self, tenant_id: str, repo_url: str | None = None) -> SandboxSessionInfo:
+        """Provision a new E2B microVM session for ``tenant_id``."""
         e2b = self._import_e2b()
         api_key = self._api_key()
         timeout = int(self.settings.get("max_session_sec") or 3600)
@@ -81,6 +84,7 @@ class E2BProvider(SandboxProvider):
         return sandbox
 
     async def exec_command(self, session_id: str, cmd: str, cwd: str | None = None, timeout_sec: int = 120):
+        """Run ``cmd`` inside the E2B sandbox and yield ``ExecEvent`` output chunks."""
         sandbox = self._sandbox(session_id)
         full_cmd = f"cd {shlex.quote(cwd)} && {cmd}" if cwd else cmd
         try:
@@ -120,6 +124,7 @@ class E2BProvider(SandboxProvider):
         return "".join(parts)
 
     async def read_file(self, session_id: str, path: str) -> str:
+        """Read ``path`` from the E2B sandbox filesystem."""
         sandbox = self._sandbox(session_id)
         files = getattr(sandbox, "files", None)
         if files is not None and hasattr(files, "read"):
@@ -128,6 +133,7 @@ class E2BProvider(SandboxProvider):
         return await self._exec_text(session_id, f"cat -- {shlex.quote(path)}")
 
     async def write_file(self, session_id: str, path: str, content: str) -> None:
+        """Write ``content`` to ``path`` inside the E2B sandbox filesystem."""
         sandbox = self._sandbox(session_id)
         files = getattr(sandbox, "files", None)
         if files is not None and hasattr(files, "write"):
@@ -136,9 +142,11 @@ class E2BProvider(SandboxProvider):
         raise SandboxError("E2B sandbox does not expose a file-write API")
 
     async def get_diff(self, session_id: str) -> str:
+        """Return ``git status --short`` and ``git diff`` from the E2B sandbox."""
         return await self._exec_text(session_id, "git status --short; git diff")
 
     async def pause_session(self, session_id: str) -> None:
+        """Pause the running E2B sandbox to preserve state while idle."""
         sandbox = self._sandbox(session_id)
         if hasattr(sandbox, "pause"):
             await _maybe_await(sandbox.pause())
@@ -148,6 +156,7 @@ class E2BProvider(SandboxProvider):
         self._infos[session_id].status = "paused"
 
     async def resume_session(self, session_id: str) -> None:
+        """Resume or reconnect to a previously paused E2B sandbox."""
         info = self._infos.get(session_id)
         if info is None:
             raise SandboxError(f"Unknown E2B session {session_id}")
@@ -163,6 +172,7 @@ class E2BProvider(SandboxProvider):
         info.touch()
 
     async def stop_session(self, session_id: str) -> None:
+        """Terminate the E2B sandbox and clean up local session state."""
         sandbox = self._sandboxes.pop(session_id, None)
         self._infos.pop(session_id, None)
         if sandbox is not None:

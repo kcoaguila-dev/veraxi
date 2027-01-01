@@ -59,6 +59,8 @@ def _result_text(result) -> str:
 
 
 class RemoteMcpProvider(SandboxProvider):
+    """Sandbox provider that delegates workspace operations to a remote MCP server."""
+
     provider_name = "remote_mcp"
 
     def __init__(self, settings: dict, secrets: dict | None = None, tool_caller=None):
@@ -111,6 +113,7 @@ class RemoteMcpProvider(SandboxProvider):
         return await mcp_manager.call_tool(spec, "", full_name, args)
 
     async def start_session(self, tenant_id: str, repo_url: str | None = None) -> SandboxSessionInfo:
+        """Validate the remote MCP endpoint and open a logical sandbox session."""
         self._validate()
         info = SandboxSessionInfo(tenant_id=tenant_id, provider=self.provider_name, status="running")
         self._infos[info.session_id] = info
@@ -124,6 +127,7 @@ class RemoteMcpProvider(SandboxProvider):
             raise SandboxError(f"Unknown remote MCP session {session_id}")
 
     async def exec_command(self, session_id: str, cmd: str, cwd: str | None = None, timeout_sec: int = 120):
+        """Invoke the remote MCP ``exec`` tool and yield ``ExecEvent`` chunks."""
         self._check(session_id)
         try:
             result = await self._call("exec", {"command": cmd, "cwd": cwd, "timeout_sec": timeout_sec})
@@ -149,16 +153,20 @@ class RemoteMcpProvider(SandboxProvider):
         yield ExecEvent(kind="exit", data="", exit_code=exit_code)
 
     async def read_file(self, session_id: str, path: str) -> str:
+        """Read ``path`` via the remote MCP ``read_file`` tool."""
         self._check(session_id)
         return _result_text(await self._call("read_file", {"path": path}))
 
     async def write_file(self, session_id: str, path: str, content: str) -> None:
+        """Write ``content`` to ``path`` via the remote MCP ``write_file`` tool."""
         self._check(session_id)
         await self._call("write_file", {"path": path, "content": content})
 
     async def get_diff(self, session_id: str) -> str:
+        """Fetch the workspace diff via the remote MCP ``diff`` tool."""
         self._check(session_id)
         return _result_text(await self._call("diff", {}))
 
     async def stop_session(self, session_id: str) -> None:
+        """Release local tracking state for ``session_id``."""
         self._infos.pop(session_id, None)
