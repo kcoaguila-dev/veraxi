@@ -144,6 +144,10 @@ max-complexity = 15
 [tool.uv.sources]
 veraxi = { path = "../packages/veraxi-cli" }
 
+[[tool.mypy.overrides]]
+module = ["backend.storage.*", "backend.security.*", "backend.retrieval.*"]
+disallow_untyped_defs = true
+
 [tool.interrogate]
 ignore-init-method = true
 ignore-init-module = true

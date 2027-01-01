@@ -63,7 +63,7 @@ _CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
 _NAT64_NET = ipaddress.ip_network("64:ff9b::/96")
 
 
-def _unwrap_ip(ip_text: str):
+def _unwrap_ip(ip_text: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
     ip = ipaddress.ip_address(ip_text)
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         return ip.ipv4_mapped

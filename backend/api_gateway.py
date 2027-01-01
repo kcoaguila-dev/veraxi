@@ -119,7 +119,10 @@ async def lifespan(app: FastAPI):
     finally:
         if verify_task is not None and not verify_task.done():
             verify_task.cancel()
-        await app.state.redis.close()
+        if hasattr(app.state.redis, "aclose"):
+            await app.state.redis.aclose()
+        else:
+            await app.state.redis.close()
 
 
 app = FastAPI(

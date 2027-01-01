@@ -89,12 +89,14 @@ def build_lazy_graph_dossier(
             )
             for r in records:
                 qid = r.get("q_id")
+                if not isinstance(qid, str):
+                    continue
                 if qid not in entities_by_chunk:
                     entities_by_chunk[qid] = []
                 entities_by_chunk[qid].append(
                     {"name": r.get("name"), "type": r.get("type")}
                 )
-        except (*NEO4J_ERRORS, RuntimeError, ValueError) as e:
+        except NEO4J_ERRORS as e:
             logger.warning(f"Error querying Neo4j entity anchors: {e}")
         finally:
             neo4j.close()

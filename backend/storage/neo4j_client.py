@@ -57,7 +57,7 @@ def _cache_put_driver(
             logger.debug("Failed closing evicted Neo4j driver: %s", err)
 
 
-def close_all_neo4j_drivers():
+def close_all_neo4j_drivers() -> None:
     """Explicitly close all cached Neo4j drivers (e.g., during app shutdown)."""
     with _CACHE_LOCK:
         drivers = list(_PINNED_DRIVERS.values()) + list(_DRIVER_CACHE.values())
@@ -134,7 +134,7 @@ class Neo4jStorageClient:
         self._uri = uri
         self._ensured_labels: set[str] = set()
 
-    def _ensure_single_label_constraint(self, label: str):
+    def _ensure_single_label_constraint(self, label: str) -> None:
         if not label.isalnum():
             raise ValueError("Label must be alphanumeric")
 
@@ -165,14 +165,14 @@ class Neo4jStorageClient:
         if getattr(self, "_is_pooled", False):
             _ENSURED_LABELS_CACHE.add(global_key)
 
-    def ensure_entity_constraint(self, label: str):
+    def ensure_entity_constraint(self, label: str) -> None:
         """Ensure uniqueness constraints exist for ``label`` (and ``Entity`` when applicable)."""
         self._ensure_single_label_constraint(label)
         if label != "Chunk" and label != "Entity":
             self._ensure_single_label_constraint("Entity")
 
     @classmethod
-    def from_config(cls, config) -> "Neo4jStorageClient":
+    def from_config(cls, config: Any) -> "Neo4jStorageClient":
         """Build a client from BYOD request context if present, else from ``config``."""
         # Check if BYOD context variables are set (from request headers)
         request_uri = byod_context.request_neo4j_uri.get()
@@ -197,7 +197,7 @@ class Neo4jStorageClient:
             password=config.neo4j_password,
         )
 
-    def close(self, force: bool = False):
+    def close(self, force: bool = False) -> None:
         """Close the underlying driver unless it is pooled and ``force`` is ``False``."""
         if force or not getattr(self, "_is_pooled", False):
             self.driver.close()
@@ -303,7 +303,7 @@ class Neo4jStorageClient:
 
     def upsert_relationship(
         self, from_id: str, to_id: str, rel_type: str, properties: dict[str, Any]
-    ):
+    ) -> None:
         """Merge a directed ``rel_type`` edge between ``from_id`` and ``to_id``."""
         if not rel_type.replace("_", "").isalnum():
             raise ValueError("Relationship type must be alphanumeric/underscores")
@@ -362,7 +362,7 @@ class Neo4jStorageClient:
         to_id: str,
         rel_type: str,
         properties: dict[str, Any] | None = None,
-    ):
+    ) -> None:
         """Create a relationship between two nodes by their IDs."""
         if not rel_type.replace("_", "").isalnum():
             raise ValueError("Relationship type must be alphanumeric/underscores")
