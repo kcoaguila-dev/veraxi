@@ -1,3 +1,5 @@
+"""Content-safety moderation helper backed by the OpenAI Moderation API."""
+
 import logging
 import os
 

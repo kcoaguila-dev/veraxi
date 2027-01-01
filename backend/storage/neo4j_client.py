@@ -1,3 +1,5 @@
+"""Pooled Neo4j storage client with BYOD URI validation and entity upsert helpers."""
+
 import logging
 import threading
 import uuid
@@ -71,6 +73,8 @@ def close_all_neo4j_drivers() -> None:
 
 
 class Neo4jStorageClient:
+    """Thread-safe Neo4j client supporting pooled hosted and per-request BYOD drivers."""
+
     def __init__(
         self,
         uri: str | None = None,
@@ -162,12 +166,14 @@ class Neo4jStorageClient:
             _ENSURED_LABELS_CACHE.add(global_key)
 
     def ensure_entity_constraint(self, label: str) -> None:
+        """Ensure uniqueness constraints exist for ``label`` (and ``Entity`` when applicable)."""
         self._ensure_single_label_constraint(label)
         if label != "Chunk" and label != "Entity":
             self._ensure_single_label_constraint("Entity")
 
     @classmethod
     def from_config(cls, config: Any) -> "Neo4jStorageClient":
+        """Build a client from BYOD request context if present, else from ``config``."""
         # Check if BYOD context variables are set (from request headers)
         request_uri = byod_context.request_neo4j_uri.get()
         request_user = byod_context.request_neo4j_user.get()
@@ -192,6 +198,7 @@ class Neo4jStorageClient:
         )
 
     def close(self, force: bool = False) -> None:
+        """Close the underlying driver unless it is pooled and ``force`` is ``False``."""
         if force or not getattr(self, "_is_pooled", False):
             self.driver.close()
 
@@ -204,6 +211,7 @@ class Neo4jStorageClient:
         properties: dict[str, Any],
         qdrant_point_ids: list[str],
     ) -> str:
+        """Create or merge a tenant-scoped entity node linked to ``qdrant_point_ids``."""
         if not label.isalnum():
             raise ValueError("Label must be alphanumeric")
 
@@ -296,6 +304,7 @@ class Neo4jStorageClient:
     def upsert_relationship(
         self, from_id: str, to_id: str, rel_type: str, properties: dict[str, Any]
     ) -> None:
+        """Merge a directed ``rel_type`` edge between ``from_id`` and ``to_id``."""
         if not rel_type.replace("_", "").isalnum():
             raise ValueError("Relationship type must be alphanumeric/underscores")
 
