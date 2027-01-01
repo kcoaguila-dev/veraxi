@@ -108,7 +108,6 @@ class QdrantStorageClient:
 
         is_mock = _is_test_mock(QdrantClient)
         is_memory_or_path = url == ":memory:" or url.startswith(("file://", "./", "/"))
-        self._is_local = is_memory_or_path
         cache_key = (url, api_key)
 
         cached_client = None
@@ -131,11 +130,9 @@ class QdrantStorageClient:
             elif url.startswith(("./", "/")):
                 self.client = QdrantClient(path=url)
             elif api_key:
-                self.client = QdrantClient(
-                    url=url, api_key=api_key, check_compatibility=False
-                )
+                self.client = QdrantClient(url=url, api_key=api_key)
             else:
-                self.client = QdrantClient(url=url, check_compatibility=False)
+                self.client = QdrantClient(url=url)
 
             if not is_mock and not is_memory_or_path:
                 _cache_put_client(cache_key, self.client)
@@ -275,7 +272,7 @@ class QdrantStorageClient:
 
         from qdrant_client.http import models
 
-        if not getattr(self, "_is_local", False):
+        if type(getattr(self.client, "_client", None)).__name__ != "QdrantLocal":
             for field in [
                 "tenant_id",
                 "file_hash",
@@ -492,7 +489,7 @@ class QdrantStorageClient:
         prefetch_limit = max(limit * prefetch_mult, 20)
 
         search_params = None
-        if not getattr(self, "_is_local", False) and getattr(
+        if type(getattr(self.client, "_client", None)).__name__ != "QdrantLocal" and getattr(
             cfg, "qdrant_quantization_enabled", True
         ):
             search_params = models.SearchParams(
