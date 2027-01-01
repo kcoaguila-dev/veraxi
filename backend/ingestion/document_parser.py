@@ -2,6 +2,7 @@
 
 import logging
 import re
+from typing import Any
 
 import sentry_sdk
 from backend.storage.errors import SERVICE_BOUNDARY_ERRORS
@@ -27,7 +28,7 @@ def extract_pdf_with_pypdf(file_path: str, include_page_markers: bool = True) ->
     return "\n\n".join(pages)
 
 
-def _render_docling_items_with_markers(doc) -> str:
+def _render_docling_items_with_markers(doc: Any) -> str:
     page_items: list[str] = []
     header_stack: list[tuple[int, str]] = []
     current_page_no = None

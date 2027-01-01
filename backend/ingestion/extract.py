@@ -341,13 +341,17 @@ def _is_passive_reversed(tok1: Any, tok2: Any, path_tokens: list[Any]) -> bool:
     )
 
 
-def _extract_relations_from_sentence(sent, entity_name_to_type, allowed_relations):
+def _extract_relations_from_sentence(
+    sent: Any,
+    entity_name_to_type: dict[str, str],
+    allowed_relations: dict[Any, Any],
+) -> list[dict[str, Any]]:
     """
     Extract relations from a sentence using spaCy's syntactic dependency tree.
     Emits a specific schema relation ONLY when grounded in the dependency path verbs/lemmas
     without negation; otherwise emits an honest 'MENTIONED_WITH' co-occurrence edge.
     """
-    relations = []
+    relations: list[dict[str, Any]] = []
     valid_spans = [ent for ent in sent.ents if ent.text.strip() in entity_name_to_type]
 
     if len(valid_spans) < 2:
@@ -434,7 +438,7 @@ _SPACY_MODEL_MAP = {
 }
 
 
-def _load_spacy_model(language: str):
+def _load_spacy_model(language: str) -> Any:
     """Load the requested spaCy model, falling back to multilingual xx_ent_wiki_sm or blank pipeline."""
     import spacy
 
@@ -557,7 +561,7 @@ def extract_entities_and_relations_fast(
         entity_name_to_type[name] = mapped_type
 
     # Extract Relationships based on sentence co-occurrence
-    relations = []
+    relations: list[dict[str, Any]] = []
     allowed_relations = schema.get("relations", {})
 
     for sent in doc.sents:

@@ -589,7 +589,7 @@ def _process_clusters(
     clusters: list[list[dict[str, Any]]],
     resolved_entities: list[dict[str, Any]],
     alias_to_canonical: dict[str, str],
-):
+) -> None:
     for cluster in clusters:
         merged = _merge_cluster(cluster)
         resolved_entities.append(merged)
