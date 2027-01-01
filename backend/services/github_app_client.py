@@ -425,7 +425,7 @@ async def verify_app_credentials(config: Any) -> tuple[bool, str]:
         return False, "GitHub App is not configured"
     try:
         app_jwt = mint_app_jwt(config)
-    except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as exc:
+    except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as exc:
         return False, f"Failed to mint GitHub App JWT: {exc}"
 
     try:

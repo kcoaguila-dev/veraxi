@@ -208,7 +208,7 @@ def _default_ai_reviewer(
             f"Diff:\n{diff[:_DIFF_PREVIEW_CHARS]}"
         )
         response = client.chat.completions.create(
-            model=cfg.llm_model,
+            model=cfg.llm_model_name,
             messages=[
                 {
                     "role": "system",

@@ -27,6 +27,7 @@ import json
 import logging
 import secrets as stdlib_secrets
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import httpx
 import sentry_sdk
@@ -38,7 +39,7 @@ STATE_TTL_SECONDS = 600
 _REFRESH_LOCK_TTL = 30
 
 
-def _provider_registry(config) -> dict:
+def _provider_registry(config: Any) -> dict:
     """Provider definitions; only GitHub is enabled (credentials permitting)."""
     return {
         "github": {
@@ -99,14 +100,14 @@ def _provider_registry(config) -> dict:
     }
 
 
-def get_provider(config, provider: str) -> dict:
+def get_provider(config: Any, provider: str) -> dict:
     registry = _provider_registry(config)
     if provider not in registry:
         raise ValueError(f"Unknown OAuth provider: {provider}")
     return registry[provider]
 
 
-def list_providers(config) -> list[dict]:
+def list_providers(config: Any) -> list[dict]:
     """Catalog entries for the settings UI (no secrets)."""
     out = []
     for key, prov in _provider_registry(config).items():
@@ -121,7 +122,7 @@ def list_providers(config) -> list[dict]:
     return out
 
 
-def redirect_uri(config, provider: str) -> str:
+def redirect_uri(config: Any, provider: str) -> str:
     base = (config.oauth_redirect_base_url if config else "") or (
         config.public_app_url if config else ""
     )
@@ -139,7 +140,7 @@ def _pkce_pair() -> tuple[str, str]:
     return verifier, challenge
 
 
-async def build_authorize_url(config, redis_client, provider: str, tenant_id: str) -> str:
+async def build_authorize_url(config: Any, redis_client: Any, provider: str, tenant_id: str) -> str:
     """Create state+PKCE, persist them in Redis, return the authorize URL."""
     prov = get_provider(config, provider)
     if not prov["enabled"]:
@@ -167,7 +168,7 @@ async def build_authorize_url(config, redis_client, provider: str, tenant_id: st
     return str(request.url)
 
 
-async def _consume_state(redis_client, state: str, provider: str) -> dict:
+async def _consume_state(redis_client: Any, state: str, provider: str) -> dict:
     raw = await redis_client.get(_state_key(state))
     if raw is None:
         raise ValueError("OAuth state is invalid or has expired")
@@ -180,7 +181,7 @@ async def _consume_state(redis_client, state: str, provider: str) -> dict:
     return data
 
 
-async def _exchange_code(config, provider: str, code: str, verifier: str) -> dict:
+async def _exchange_code(config: Any, provider: str, code: str, verifier: str) -> dict:
     prov = get_provider(config, provider)
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.post(
@@ -206,7 +207,7 @@ def _expires_at(token_payload: dict) -> str | None:
     return (datetime.now(UTC) + timedelta(seconds=int(expires_in))).isoformat()
 
 
-def _store_tokens(sb, config, provider: str, tenant_id: str, token_payload: dict) -> dict:
+def _store_tokens(sb: Any, config: Any, provider: str, tenant_id: str, token_payload: dict) -> dict:
     prov = get_provider(config, provider)
     secrets_payload = {"access_token": token_payload.get("access_token", "")}
     if token_payload.get("refresh_token"):
@@ -214,7 +215,7 @@ def _store_tokens(sb, config, provider: str, tenant_id: str, token_payload: dict
     scopes = (token_payload.get("scope") or "").replace(",", " ").split()
     existing = store.get_integration_by_provider(sb, tenant_id, provider)
     if existing:
-        return store.update_integration(
+        updated = store.update_integration(
             sb,
             tenant_id,
             existing["id"],
@@ -224,6 +225,7 @@ def _store_tokens(sb, config, provider: str, tenant_id: str, token_payload: dict
             status="connected",
             display_name=existing.get("display_name") or prov["display_name"],
         )
+        return updated if updated is not None else existing
     return store.create_integration(
         sb,
         tenant_id,
@@ -238,7 +240,7 @@ def _store_tokens(sb, config, provider: str, tenant_id: str, token_payload: dict
     )
 
 
-async def handle_callback(config, redis_client, sb, provider: str, code: str, state: str) -> dict:
+async def handle_callback(config: Any, redis_client: Any, sb: Any, provider: str, code: str, state: str) -> dict:
     """Validate state, exchange the code, and store encrypted tokens."""
     state_data = await _consume_state(redis_client, state, provider)
     token_payload = await _exchange_code(
@@ -269,7 +271,7 @@ def _token_expired(row: dict) -> bool:
     return parsed <= datetime.now(UTC) + timedelta(seconds=60)
 
 
-async def _refresh_tokens(config, provider: str, refresh_token: str) -> dict:
+async def _refresh_tokens(config: Any, provider: str, refresh_token: str) -> dict:
     prov = get_provider(config, provider)
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.post(
@@ -287,7 +289,7 @@ async def _refresh_tokens(config, provider: str, refresh_token: str) -> dict:
 
 
 async def get_valid_access_token(
-    config, sb, tenant_id: str, provider: str, redis_client=None
+    config: Any, sb: Any, tenant_id: str, provider: str, redis_client: Any = None
 ) -> str:
     """Return a non-expired access token, refreshing under a lock if needed."""
     row = store.get_integration_by_provider(sb, tenant_id, provider)

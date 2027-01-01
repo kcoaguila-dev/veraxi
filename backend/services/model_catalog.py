@@ -343,7 +343,7 @@ class ModelCatalogService:
                 return None
             parsed = self._parse_upstream_payload(raw)
             return parsed if parsed else None
-        except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as exc:
+        except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as exc:
             logger.warning("Remote model catalog fetch failed (%s); using snapshot", exc)
             return None
 

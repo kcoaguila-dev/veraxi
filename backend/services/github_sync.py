@@ -17,6 +17,7 @@ import asyncio
 import base64
 import logging
 from datetime import UTC, datetime
+from typing import Any
 
 import httpx
 import sentry_sdk
@@ -61,7 +62,7 @@ def should_ingest_file(path: str, size: int | None = None) -> bool:
     return not (dot > 0 and name[dot:].lower() in _BINARY_EXTENSIONS)
 
 
-async def _api(token: str, path: str, **kwargs) -> httpx.Response:
+async def _api(token: str, path: str, **kwargs: Any) -> httpx.Response:
     headers = {
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github+json",
@@ -138,7 +139,7 @@ def _run_ingestion_for_texts(texts: list[tuple[str, str]], tenant_id: str, schem
 
 
 async def sync_github_repo(
-    sb,
+    sb: Any,
     tenant_id: str,
     integration_row: dict,
     repo: str,
@@ -217,7 +218,7 @@ async def sync_github_repo(
 
 
 async def run_sync_for_integration(
-    sb, tenant_id: str, integration_id: str, repos: list[str], include_issues: bool, schema: dict | None
+    sb: Any, tenant_id: str, integration_id: str, repos: list[str], include_issues: bool, schema: dict | None
 ) -> dict:
     """Entry shared by the sync route (inline) and the ARQ worker task."""
     row = store.get_integration(sb, tenant_id, integration_id)

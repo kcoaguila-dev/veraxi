@@ -16,6 +16,7 @@ in ``asyncio.to_thread``.
 
 import logging
 from datetime import UTC, datetime
+from typing import Any
 
 import sentry_sdk
 from backend.security.token_vault import decrypt_secrets, encrypt_secrets
@@ -97,7 +98,7 @@ def validate_config_fields(data: dict) -> None:
         raise ValueError(f"egress_mode must be one of {_EGRESS}")
 
 
-def get_config(sb, tenant_id: str) -> dict | None:
+def get_config(sb: Any, tenant_id: str) -> dict | None:
     """Return the tenant's raw sandbox config row, or None."""
     response = (
         sb.table(CONFIG_TABLE).select(_CONFIG_COLUMNS)
@@ -107,7 +108,7 @@ def get_config(sb, tenant_id: str) -> dict | None:
     return rows[0] if rows else None
 
 
-def upsert_config(sb, tenant_id: str, data: dict, secrets: dict | None = None) -> dict:
+def upsert_config(sb: Any, tenant_id: str, data: dict, secrets: dict | None = None) -> dict:
     """Create or update the tenant's sandbox config row.
 
     ``secrets=None`` leaves stored secrets untouched; a dict *replaces*
@@ -141,7 +142,7 @@ def upsert_config(sb, tenant_id: str, data: dict, secrets: dict | None = None) -
     return rows[0]
 
 
-def list_sessions(sb, tenant_id: str) -> list[dict]:
+def list_sessions(sb: Any, tenant_id: str) -> list[dict]:
     """Return raw session rows for a tenant."""
     response = (
         sb.table(SESSION_TABLE).select(_SESSION_COLUMNS)
@@ -150,7 +151,7 @@ def list_sessions(sb, tenant_id: str) -> list[dict]:
     return response.data or []
 
 
-def get_session(sb, tenant_id: str, session_id: str) -> dict | None:
+def get_session(sb: Any, tenant_id: str, session_id: str) -> dict | None:
     response = (
         sb.table(SESSION_TABLE).select(_SESSION_COLUMNS)
         .eq("tenant_id", tenant_id).eq("id", session_id).execute()
@@ -159,7 +160,7 @@ def get_session(sb, tenant_id: str, session_id: str) -> dict | None:
     return rows[0] if rows else None
 
 
-def create_session(sb, tenant_id: str, data: dict) -> dict:
+def create_session(sb: Any, tenant_id: str, data: dict) -> dict:
     payload = {"tenant_id": tenant_id, **data}
     response = sb.table(SESSION_TABLE).insert(payload).execute()
     rows = response.data or []
@@ -168,7 +169,7 @@ def create_session(sb, tenant_id: str, data: dict) -> dict:
     return rows[0]
 
 
-def update_session(sb, tenant_id: str, session_id: str, data: dict) -> dict | None:
+def update_session(sb: Any, tenant_id: str, session_id: str, data: dict) -> dict | None:
     response = (
         sb.table(SESSION_TABLE).update(data)
         .eq("tenant_id", tenant_id).eq("id", session_id).execute()
@@ -177,7 +178,7 @@ def update_session(sb, tenant_id: str, session_id: str, data: dict) -> dict | No
     return rows[0] if rows else None
 
 
-def delete_session(sb, tenant_id: str, session_id: str) -> bool:
+def delete_session(sb: Any, tenant_id: str, session_id: str) -> bool:
     response = (
         sb.table(SESSION_TABLE).delete()
         .eq("tenant_id", tenant_id).eq("id", session_id).execute()

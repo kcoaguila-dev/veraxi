@@ -32,7 +32,7 @@ def context_window_tokens_for_model(
         )
         if catalog_window is not None and catalog_window > 0:
             return catalog_window
-    except (ImportError, *SERVICE_BOUNDARY_ERRORS) as exc:
+    except (ImportError,) + SERVICE_BOUNDARY_ERRORS as exc:
         logger.debug("Catalog context window lookup failed: %s", exc)
     try:
         import litellm
