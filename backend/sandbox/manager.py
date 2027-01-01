@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import logging
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import sentry_sdk
 from backend.sandbox.base import (
@@ -28,7 +29,13 @@ logger = logging.getLogger(__name__)
 class SandboxManager:
     """Factory and registry for sandbox providers and sessions."""
 
-    def __init__(self, supabase=None, provider_factory=None, config=None, registry=None):
+    def __init__(
+        self,
+        supabase: Any = None,
+        provider_factory: Any = None,
+        config: Any = None,
+        registry: Any = None,
+    ) -> None:
         self._supabase = supabase
         self._provider_factory = provider_factory  # seam for tests
         self._config = config
@@ -41,7 +48,7 @@ class SandboxManager:
         self.approved_sessions: set[str] = set()
 
     # -- configuration --------------------------------------------------
-    def set_supabase(self, supabase) -> None:
+    def set_supabase(self, supabase: Any) -> None:
         if supabase is not None:
             self._supabase = supabase
 
@@ -317,7 +324,13 @@ def set_default_manager(manager: SandboxManager | None) -> None:
     _default_manager = manager
 
 
-async def _gather_exec(provider, session_id: str, cmd: str, cwd=None, timeout_sec: int = 120):
+async def _gather_exec(
+    provider: Any,
+    session_id: str,
+    cmd: str,
+    cwd: str | None = None,
+    timeout_sec: int = 120,
+) -> tuple[str, str, int | None, list[dict[str, Any]]]:
     """Collect exec events into (stdout, stderr, exit_code, events)."""
     stdout_parts: list[str] = []
     stderr_parts: list[str] = []
@@ -338,7 +351,7 @@ async def _gather_exec(provider, session_id: str, cmd: str, cwd=None, timeout_se
 cleanup_task = None
 
 
-async def periodic_idle_cleanup(manager: SandboxManager, interval_sec: int = 60):  # pragma: no cover
+async def periodic_idle_cleanup(manager: SandboxManager, interval_sec: int = 60) -> None:  # pragma: no cover
     while True:
         await asyncio.sleep(interval_sec)
         await manager.cleanup_idle_sessions()

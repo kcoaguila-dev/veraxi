@@ -12,6 +12,7 @@ import asyncio
 import json
 import logging
 import uuid
+from typing import Any
 
 import sentry_sdk
 from backend.sandbox.base import (
@@ -29,21 +30,21 @@ REQUEST_TIMEOUT_SEC = 30.0
 class RunnerRegistry:
     """In-process map of tenant_id -> connected runner websocket."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._sockets: dict[str, object] = {}
         self.pending: dict[str, asyncio.Queue] = {}
 
-    def register(self, tenant_id: str, websocket) -> None:
+    def register(self, tenant_id: str, websocket: Any) -> None:
         """Bind a connected runner ``websocket`` to ``tenant_id``."""
         self._sockets[tenant_id] = websocket
 
-    def unregister(self, tenant_id: str, websocket=None) -> None:
+    def unregister(self, tenant_id: str, websocket: Any = None) -> None:
         """Remove ``tenant_id``'s runner socket if it matches ``websocket`` (or unconditionally)."""
         current = self._sockets.get(tenant_id)
         if websocket is None or current is websocket:
             self._sockets.pop(tenant_id, None)
 
-    def get(self, tenant_id: str):
+    def get(self, tenant_id: str) -> Any:
         """Return the active runner websocket for ``tenant_id``, or ``None``."""
         return self._sockets.get(tenant_id)
 
@@ -61,7 +62,7 @@ class WsRunnerProvider(SandboxProvider):
 
     provider_name = "local_runner"
 
-    def __init__(self, settings: dict, secrets: dict | None = None, registry: RunnerRegistry | None = None):
+    def __init__(self, settings: dict, secrets: dict | None = None, registry: RunnerRegistry | None = None) -> None:
         super().__init__(settings, secrets)
         self.registry = registry or GLOBAL_REGISTRY
         self._infos: dict[str, SandboxSessionInfo] = {}
@@ -138,7 +139,7 @@ class WsRunnerProvider(SandboxProvider):
             raise SandboxError(f"Unknown runner session {session_id}")
         return info.tenant_id
 
-    async def exec_command(self, session_id: str, cmd: str, cwd: str | None = None, timeout_sec: int = 120):
+    async def exec_command(self, session_id: str, cmd: str, cwd: str | None = None, timeout_sec: int = 120) -> Any:
         """Execute ``cmd`` on the remote runner and yield streaming ``ExecEvent`` chunks."""
         tenant_id = self._tenant_for(session_id)
         request_id = uuid.uuid4().hex

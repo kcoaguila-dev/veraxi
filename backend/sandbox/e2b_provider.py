@@ -9,6 +9,7 @@ Supports pause/resume on idle timeout via the SDK.
 
 import logging
 import shlex
+from typing import Any
 
 import sentry_sdk
 from backend.sandbox.base import (
@@ -27,12 +28,12 @@ class E2BProvider(SandboxProvider):
 
     provider_name = "e2b"
 
-    def __init__(self, settings: dict, secrets: dict | None = None):
+    def __init__(self, settings: dict, secrets: dict | None = None) -> None:
         super().__init__(settings, secrets)
         self._sandboxes: dict[str, object] = {}
         self._infos: dict[str, SandboxSessionInfo] = {}
 
-    def _import_e2b(self):
+    def _import_e2b(self) -> Any:
         try:
             import e2b  # Lazy: SDK is an optional runtime dependency.
         except ImportError as e:
@@ -77,13 +78,13 @@ class E2BProvider(SandboxProvider):
         info.touch()
         return info
 
-    def _sandbox(self, session_id: str):
+    def _sandbox(self, session_id: str) -> Any:
         sandbox = self._sandboxes.get(session_id)
         if sandbox is None:
             raise SandboxError(f"Unknown E2B session {session_id}")
         return sandbox
 
-    async def exec_command(self, session_id: str, cmd: str, cwd: str | None = None, timeout_sec: int = 120):
+    async def exec_command(self, session_id: str, cmd: str, cwd: str | None = None, timeout_sec: int = 120) -> Any:
         """Run ``cmd`` inside the E2B sandbox and yield ``ExecEvent`` output chunks."""
         sandbox = self._sandbox(session_id)
         full_cmd = f"cd {shlex.quote(cwd)} && {cmd}" if cwd else cmd
