@@ -171,7 +171,9 @@ def _extract_entities_deep(
     entities = []
     relations = []
 
-    def _extract_chunk(chunk_item: tuple[str, str | None]):
+    def _extract_chunk(
+        chunk_item: tuple[str, str | None],
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         c_text, c_pid = chunk_item
         with _LLM_EXTRACTION_SEMAPHORE:
             c_ents, c_rels = extract_entities_and_relations(
@@ -268,7 +270,7 @@ def _prune_superseded_versions(
 
 
 def run_ingestion(
-    config,
+    config: Any,
     text: str,
     schema: dict,
     tenant_id: str,
@@ -282,7 +284,7 @@ def run_ingestion(
     document_id: str | None = None,
     source_type: str = "document",
     file_hash: str | None = None,
-):
+) -> dict[str, Any]:
     # 1. Initialize clients
     qdrant = QdrantStorageClient.from_config(config)
     neo4j = Neo4jStorageClient.from_config(config)
@@ -458,7 +460,7 @@ def run_ingestion(
                 chunks_with_meta,
                 source=source or "unknown",
                 document_id=document_id or "default",
-                file_hash=file_hash,
+                file_hash=file_hash or "",
                 tenant_id=tenant_id,
                 collection_name=COLLECTION_NAME,
                 qdrant=qdrant,
@@ -514,7 +516,7 @@ def run_ingestion(
     return result
 
 
-def main():
+def main() -> None:
     config = get_config()
     import os
 

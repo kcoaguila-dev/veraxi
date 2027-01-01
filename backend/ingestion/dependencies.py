@@ -504,7 +504,7 @@ _PARSERS = {
 }
 
 
-def _parser_for_filename(filename: str):
+def _parser_for_filename(filename: str) -> Any:
     parser = _PARSERS.get(filename)
     if parser is not None:
         return parser
