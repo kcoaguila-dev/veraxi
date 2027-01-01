@@ -1,3 +1,5 @@
+"""FastMCP server definition exposing Veraxi GraphRAG, code-intel, and research tools."""
+
 import json
 
 from backend.config import get_config
@@ -59,6 +61,7 @@ def mcp_search_vectors(
     limit: int = 10,
     source_ids: list[str] | None = None,
 ) -> str:
+    """MCP wrapper for semantic vector search over indexed document chunks."""
     payload: dict = {"query_text": query_text, "limit": limit}
     if source_ids:
         payload["source_ids"] = source_ids
@@ -74,6 +77,7 @@ def mcp_query_graph(
     max_hops: int = 2,
     source_ids: list[str] | None = None,
 ) -> str:
+    """MCP wrapper for multi-hop Neo4j relationship traversal from ``entity_name``."""
     payload: dict = {"entity_name": entity_name, "max_hops": max_hops}
     if source_ids:
         payload["source_ids"] = source_ids
@@ -89,6 +93,7 @@ def mcp_query_graph(
     ),
 )
 def mcp_document_overview(source_names: list[str], focus: str = "") -> str:
+    """MCP wrapper returning structure, outline, and key entities for indexed documents."""
     payload: dict = {"source_names": source_names}
     if focus:
         payload["focus"] = focus
@@ -100,6 +105,7 @@ def mcp_document_overview(source_names: list[str], focus: str = "") -> str:
     description="Insert structured nodes and relations into the Neo4j Knowledge Graph. The Host AI should extract these from unstructured text first.",
 )
 def mcp_insert_graph_nodes(nodes: list, relations: list) -> str:
+    """MCP wrapper for inserting extracted entity nodes and relations into Neo4j."""
     return _dispatch("mcp_insert_graph_nodes", {"nodes": nodes, "relations": relations})
 
 
@@ -108,6 +114,7 @@ def mcp_insert_graph_nodes(nodes: list, relations: list) -> str:
     description="Generate embeddings and insert text chunks into the Qdrant Vector Database.",
 )
 def mcp_insert_vectors(texts: list) -> str:
+    """MCP wrapper for embedding and upserting text chunks into Qdrant."""
     return _dispatch("mcp_insert_vectors", {"texts": texts})
 
 
@@ -125,6 +132,7 @@ def mcp_merge_rank(
     graph_weight: float = 1.0,
     source_ids: list[str] | None = None,
 ) -> str:
+    """MCP wrapper for primary hybrid vector + graph retrieval with merge ranking."""
     payload: dict = {
         "query_text": query_text,
         "entity_name": entity_name,
@@ -148,6 +156,7 @@ def mcp_merge_rank(
     description="Retrieves all unique Node Labels and Relationship Types currently in the Neo4j database. Call this before inserting data to understand the current schema.",
 )
 def mcp_get_graph_schema() -> str:
+    """MCP wrapper returning all distinct Neo4j node labels and relationship types."""
     return _dispatch("mcp_get_graph_schema", {})
 
 
@@ -156,6 +165,7 @@ def mcp_get_graph_schema() -> str:
     description="Deletes a specific entity and all its relationships from Neo4j.",
 )
 def mcp_delete_entity(entity_name: str) -> str:
+    """MCP wrapper for deleting an entity node and its incident edges from Neo4j."""
     return _dispatch("mcp_delete_entity", {"entity_name": entity_name})
 
 
@@ -164,6 +174,7 @@ def mcp_delete_entity(entity_name: str) -> str:
     description="Deletes a specific document chunk from Qdrant using its document ID.",
 )
 def mcp_delete_document(document_id: str) -> str:
+    """MCP wrapper for deleting a vector document chunk from Qdrant."""
     return _dispatch("mcp_delete_document", {"document_id": document_id})
 
 
@@ -172,6 +183,7 @@ def mcp_delete_document(document_id: str) -> str:
     description="Updates the properties of an existing Neo4j entity. Only provide the properties you want to add or overwrite.",
 )
 def mcp_update_entity(entity_name: str, properties: dict) -> str:
+    """MCP wrapper for updating properties on an existing Neo4j entity."""
     return _dispatch(
         "mcp_update_entity", {"entity_name": entity_name, "properties": properties}
     )
@@ -182,6 +194,7 @@ def mcp_update_entity(entity_name: str, properties: dict) -> str:
     description="Retrieves high-level statistics about the size of the database (nodes, relationships, vectors).",
 )
 def mcp_get_database_stats() -> str:
+    """MCP wrapper returning high-level Neo4j and Qdrant storage statistics."""
     return _dispatch("mcp_get_database_stats", {})
 
 
@@ -190,6 +203,7 @@ def mcp_get_database_stats() -> str:
     description="Look up a code symbol (class, function, module or file) in the Repo X-Ray code graph by exact qualified name, falling back to exact simple name.",
 )
 def mcp_code_symbol(name: str) -> str:
+    """MCP wrapper for looking up a symbol in the Repo X-Ray code graph."""
     return _dispatch("mcp_code_symbol", {"name": name})
 
 
@@ -198,6 +212,7 @@ def mcp_code_symbol(name: str) -> str:
     description="Impact analysis: find everything that CALLS or IMPORTS a code symbol, transitively, in the Repo X-Ray code graph.",
 )
 def mcp_code_impact(symbol: str, max_depth: int = 3) -> str:
+    """MCP wrapper for transitive caller/importer impact analysis on ``symbol``."""
     return _dispatch("mcp_code_impact", {"symbol": symbol, "max_depth": max_depth})
 
 
@@ -206,6 +221,7 @@ def mcp_code_impact(symbol: str, max_depth: int = 3) -> str:
     description="Repo X-Ray overview: code node/edge counts and the most connected symbols for the tenant, optionally under a path prefix.",
 )
 def mcp_code_overview(path_prefix: str = "") -> str:
+    """MCP wrapper returning Repo X-Ray node/edge counts and top connected symbols."""
     return _dispatch(
         "mcp_code_overview", {"path_prefix": path_prefix or None}
     )
@@ -218,6 +234,7 @@ def mcp_code_overview(path_prefix: str = "") -> str:
 async def mcp_code_list_files(
     repo: str = "", path: str = "", pattern: str = "", limit: int = 80
 ) -> str:
+    """MCP wrapper for listing files and directories in an indexed repository."""
     return await _adispatch(
         "mcp_code_list_files",
         {
@@ -239,6 +256,7 @@ async def mcp_code_read_file(
     start_line: int | None = None,
     end_line: int | None = None,
 ) -> str:
+    """MCP wrapper for reading a numbered UTF-8 file from an indexed repository."""
     return await _adispatch(
         "mcp_code_read_file",
         {
@@ -259,6 +277,7 @@ def mcp_vuln_report(
     repo_path: str = "",
     include_reachability: bool = False,
 ) -> str:
+    """MCP wrapper for generating a CVE/KEV vulnerability report for dependencies."""
     return _dispatch(
         "mcp_vuln_report",
         {
@@ -274,6 +293,7 @@ def mcp_vuln_report(
     description="Deterministic corpus briefing: corpus counts, top communities with top entities, newest entities, and heuristic contradiction flags. No LLM is used.",
 )
 def mcp_corpus_briefing(include_markdown: bool = False) -> str:
+    """MCP wrapper returning a deterministic corpus summary without LLM calls."""
     return _dispatch(
         "mcp_corpus_briefing", {"include_markdown": include_markdown}
     )
@@ -284,6 +304,7 @@ def mcp_corpus_briefing(include_markdown: bool = False) -> str:
     description="Discover dbt datasets/models by dataset-name fragment or exact column name, with one-hop upstream/downstream lineage.",
 )
 def mcp_dataset_discovery(query: str) -> str:
+    """MCP wrapper for discovering dbt datasets/models and one-hop lineage."""
     return _dispatch("mcp_dataset_discovery", {"query": query})
 
 
@@ -292,6 +313,7 @@ def mcp_dataset_discovery(query: str) -> str:
     description="Runs a Graph Data Science community detection algorithm to find clusters of connected entities.",
 )
 def mcp_run_community_detection(min_size: int = 2) -> str:
+    """MCP wrapper for running Louvain community detection on the tenant graph."""
     return _dispatch("mcp_run_community_detection", {"min_size": min_size})
 
 
@@ -300,6 +322,7 @@ def mcp_run_community_detection(min_size: int = 2) -> str:
     description="Deletes a specific relationship edge between two entities without deleting the entities themselves.",
 )
 def mcp_delete_relationship(from_entity: str, to_entity: str, rel_type: str) -> str:
+    """MCP wrapper for deleting a specific relationship edge between two entities."""
     return _dispatch(
         "mcp_delete_relationship",
         {"from_entity": from_entity, "to_entity": to_entity, "rel_type": rel_type},
@@ -311,6 +334,7 @@ def mcp_delete_relationship(from_entity: str, to_entity: str, rel_type: str) -> 
     description="Updates or adds metadata properties to an existing vector document chunk in Qdrant.",
 )
 def mcp_update_document_metadata(document_id: str, payload: dict) -> str:
+    """MCP wrapper for updating payload metadata on a Qdrant document chunk."""
     return _dispatch(
         "mcp_update_document_metadata",
         {"document_id": document_id, "payload": payload},
@@ -328,6 +352,7 @@ def mcp_evaluate_grounding(
     api_key: str | None = None,
     model_name: str | None = None,
 ) -> str:
+    """MCP wrapper for scoring how well ``response_text`` is grounded in ``context_text``."""
     return _dispatch(
         "mcp_evaluate_grounding",
         {
@@ -345,6 +370,7 @@ def mcp_evaluate_grounding(
     description="[FACT-CHECK PROOF ENGINE] Verify any financial claim against the knowledge base. Extracts verbatim sub-sentence quote, exact page number, and clickable PDF link (OSC 8 / Markdown), returning a formatted proof card with page peek.",
 )
 def mcp_fact_check(claim: str, min_score: float = 0.8, peek: bool = True) -> str:
+    """MCP wrapper for verifying a claim with verbatim quote and PDF citation proof."""
     return _dispatch(
         "mcp_fact_check",
         {"claim": claim, "min_score": min_score, "peek": peek},
@@ -356,6 +382,7 @@ def mcp_fact_check(claim: str, min_score: float = 0.8, peek: bool = True) -> str
     description="Fallback mechanism to search the live web when internal retrieval yields insufficient context. Returns a list of JSON snippets.",
 )
 def mcp_web_search(query: str | None = None, max_results: int = 3) -> str:
+    """MCP wrapper for live web search returning JSON snippets."""
     return _dispatch("mcp_web_search", {"query": query, "max_results": max_results})
 
 
@@ -364,6 +391,7 @@ def mcp_web_search(query: str | None = None, max_results: int = 3) -> str:
     description="Lists available agentic skills for tool augmentation.",
 )
 def mcp_skills() -> str:
+    """MCP wrapper listing available agentic skills."""
     return _dispatch("mcp_skills", {})
 
 
@@ -372,6 +400,7 @@ def mcp_skills() -> str:
     description="Executes Python code in a local subprocess with timeout and sanitised environment (no secret access). Returns stdout/stderr.",
 )
 def mcp_run_code(code: str) -> str:
+    """MCP wrapper for executing Python code in a sanitized local subprocess."""
     return _dispatch("mcp_run_code", {"code": code})
 
 
@@ -380,6 +409,7 @@ def mcp_run_code(code: str) -> str:
     description="Lists all artifacts stored in the workspace for the current tenant.",
 )
 def mcp_list_artifacts() -> str:
+    """MCP wrapper listing workspace artifacts for the current tenant."""
     return _dispatch("mcp_list_artifacts", {})
 
 
@@ -388,6 +418,7 @@ def mcp_list_artifacts() -> str:
     description="Reads the content of a specific artifact by its name.",
 )
 def mcp_read_artifact(artifact_name: str) -> str:
+    """MCP wrapper reading the contents of a named workspace artifact."""
     return _dispatch("mcp_read_artifact", {"artifact_name": artifact_name})
 
 
@@ -404,6 +435,7 @@ def mcp_ingest_document(
     chunk_overlap: int = 50,
     wait_for_completion: bool = False,
 ) -> str:
+    """MCP wrapper submitting a file or URL to the Veraxi ingestion pipeline."""
     return _dispatch(
         "mcp_ingest_document",
         {
@@ -423,6 +455,7 @@ def mcp_ingest_document(
     description="Polls the status of an active ingestion job.",
 )
 def mcp_get_ingest_status(job_id: str) -> str:
+    """MCP wrapper polling the status of an ingestion job."""
     return _dispatch("mcp_get_ingest_status", {"job_id": job_id})
 
 
@@ -433,6 +466,7 @@ def mcp_get_ingest_status(job_id: str) -> str:
 def mcp_dynamic_web_graph(
     query: str, language: str = "en", max_results: int = 5
 ) -> str:
+    """MCP wrapper returning a live web-search Knowledge Graph of entities and relations."""
     return _dispatch(
         "mcp_dynamic_web_graph",
         {"query": query, "language": language, "max_results": max_results},
@@ -446,6 +480,7 @@ def mcp_dynamic_web_graph(
 def mcp_ephemeral_web_rag(
     query: str | None = None, max_results: int = 3, urls: list | None = None
 ) -> str:
+    """MCP wrapper for full-page web crawling and ephemeral sandboxed GraphRAG."""
     return _dispatch(
         "mcp_ephemeral_web_rag",
         {"query": query, "max_results": max_results, "urls": urls},
@@ -457,6 +492,7 @@ def mcp_ephemeral_web_rag(
     description="[HEAVY - Long Running (15-30s)] Multi-agent debate swarm with adversarial Skeptic fact-checking. Dispatches Vector, Knowledge Graph, and Web specialists, synthesizes evidence with strict citations, and enforces an adversarial verification loop. ONLY call when the user explicitly asks for 'deep research', 'exhaustive audit', or 'multi-agent debate'. Do not use for routine lookups.",
 )
 async def mcp_agentic_debate(query: str) -> str:
+    """MCP wrapper launching the multi-agent adversarial fact-checking debate swarm."""
     return await _adispatch("mcp_agentic_debate", {"query": query})
 
 
@@ -467,6 +503,7 @@ async def mcp_agentic_debate(query: str) -> str:
 def mcp_export_data(
     data: list, format: str = "csv", output_name: str = "veraxi_export"
 ) -> str:
+    """MCP wrapper exporting structured datasets to CSV, OTIO, or FCPXML."""
     return _dispatch(
         "mcp_export_data",
         {"data": data, "format": format, "output_name": output_name},
@@ -478,6 +515,7 @@ def mcp_export_data(
     description="Extracts a comprehensive research dossier from ingested documents using Hybrid Vector Search (Dense + SPLADE) fused with existing Neo4j entity anchors. Generates structured evidence chunks and instructions for Host AI to extract high-precision causal triples.",
 )
 def mcp_build_lazy_dossier(query: str, limit: int = 15) -> str:
+    """MCP wrapper building a hybrid-search evidence dossier for host-side extraction."""
     return _dispatch("mcp_build_lazy_dossier", {"query": query, "limit": limit})
 
 
@@ -486,6 +524,7 @@ def mcp_build_lazy_dossier(query: str, limit: int = 15) -> str:
     description="Purges all raw sentence-level co-occurrence ('MENTIONED_WITH') relationships from Neo4j for the current tenant. Leaves all entity nodes, book titles, and Qdrant vector links intact to eliminate graph noise.",
 )
 def mcp_purge_noisy_relationships() -> str:
+    """MCP wrapper purging raw ``MENTIONED_WITH`` co-occurrence edges for the tenant."""
     return _dispatch("mcp_purge_noisy_relationships", {})
 
 
@@ -497,6 +536,7 @@ def mcp_list_models(
     provider: str | None = None,
     include_legacy: bool = False,
 ) -> str:
+    """MCP wrapper listing available LLM models and capabilities from the model catalog."""
     import json
 
     from backend.services.model_catalog import (
@@ -572,6 +612,7 @@ _PROFILE_ALLOWLISTS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
 
 
 def apply_mcp_profile(server: MCPServer, profile: str) -> None:
+    """Filter registered MCP tools and prompts on ``server`` according to ``profile``."""
     allowlist = _PROFILE_ALLOWLISTS.get(profile)
     if allowlist is None:
         return

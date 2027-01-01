@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 
 
 class ChatRequest(BaseModel):
+    """Request payload for chat and code-mode completions."""
+
     question: str
     calculate_grounding: bool = False
     thread_id: str | None = None
@@ -46,6 +48,8 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    """Non-streaming response payload returned by chat endpoints."""
+
     answer: str
     context: str | None = None
     grounding_score: float | None = None
@@ -54,19 +58,27 @@ class ChatResponse(BaseModel):
 
 
 class FeedbackRequest(BaseModel):
+    """Thumbs-up/down feedback payload for a chat message."""
+
     value: int
 
 
 class EditRequest(BaseModel):
+    """Request payload for editing an existing user message in a thread."""
+
     content: str
     thread_id: str
 
 
 class TitleRequest(BaseModel):
+    """Request payload for renaming a chat thread."""
+
     title: str
 
 
 class CompactPreviewRequest(BaseModel):
+    """Request payload to preview thread compaction before applying."""
+
     model: str | None = None
     api_key: str | None = None
     base_url: str | None = None
@@ -75,15 +87,21 @@ class CompactPreviewRequest(BaseModel):
 
 
 class CompactApplyRequest(BaseModel):
+    """Request payload to apply a generated compaction summary to a thread."""
+
     summary: str
     keep_recent_turns: int = 4
 
 
 class ClearToolResultsRequest(BaseModel):
+    """Request payload to prune older tool-result payloads from a thread."""
+
     keep_recent_turns: int = 4
 
 
 class ImportedMessage(BaseModel):
+    """Single message record inside an imported chat thread."""
+
     id: str
     role: Literal["user", "assistant"]
     content: str
@@ -96,6 +114,8 @@ class ImportedMessage(BaseModel):
 
 
 class ImportedThread(BaseModel):
+    """Thread metadata and message list for bulk thread import."""
+
     thread_id: str
     title: str
     is_pinned: bool = False
@@ -106,10 +126,14 @@ class ImportedThread(BaseModel):
 
 
 class ImportThreadsRequest(BaseModel):
+    """Request payload for importing one or more chat threads."""
+
     threads: list[ImportedThread]
 
 
 class ConfirmToolRequest(BaseModel):
+    """User approval or rejection payload for a gated tool invocation."""
+
     tool_name: str
     args: dict = {}
     approve: bool = False

@@ -83,10 +83,14 @@ from backend.routes.code_intel_paths import (  # noqa: E402, F401
 
 
 class CodeIngestRequest(BaseModel):
+    """Request payload for indexing a local repository path."""
+
     repo_path: str
 
 
 class CodeIngestGraphRequest(BaseModel):
+    """Request payload for pushing a pre-parsed code graph (nodes + edges)."""
+
     repo_name: str
     nodes: list[dict] = []
     edges: list[dict] = []
@@ -98,6 +102,8 @@ class CodeIngestGraphRequest(BaseModel):
 
 
 class VulnReportRequest(BaseModel):
+    """Request payload for generating a CVE/KEV vulnerability report."""
+
     repo_path: str | None = None
     dependencies: list[dict] | None = None
     sbom_json: dict | None = None
@@ -112,22 +118,32 @@ class VulnReportRequest(BaseModel):
 
 
 class SarifIngestRequest(BaseModel):
+    """Request payload for ingesting a SARIF static-analysis report."""
+
     sarif: dict
 
 
 class AttackSyncRequest(BaseModel):
+    """Request payload for syncing MITRE ATT&CK STIX data."""
+
     stix_json: dict | None = None
 
 
 class ReconIngestRequest(BaseModel):
+    """Request payload for ingesting Nuclei reconnaissance findings."""
+
     nuclei: str | list[dict]
 
 
 class AlertIngestRequest(BaseModel):
+    """Request payload for ingesting security alert records."""
+
     alerts: dict | list[dict]
 
 
 class ScipIngestRequest(BaseModel):
+    """Request payload for ingesting a SCIP semantic code index."""
+
     scip: dict
     # Optional canonical repo identity (owner/repo, as derive_repo_key
     # derives it for an AST ingest of the same repo). When given, the
@@ -138,6 +154,8 @@ class ScipIngestRequest(BaseModel):
 
 
 class VulnIgnoreRequest(BaseModel):
+    """Request payload for suppressing or snoozing a CVE finding for a package."""
+
     cve_id: str = Field(..., min_length=1)
     package: str = Field(..., min_length=1)
     reason: Literal["false_positive", "not_reachable", "snooze_30d"]
@@ -146,6 +164,8 @@ class VulnIgnoreRequest(BaseModel):
 
 
 class AuditDiffRequest(BaseModel):
+    """Request payload for running a diff-scoped code-intel impact audit."""
+
     files: list[str] = Field(default_factory=list)
     diff: str = ""
     repo: str | None = None
