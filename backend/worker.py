@@ -51,7 +51,7 @@ async def _load_and_consume_byod_override(
 
 
 async def process_ingestion_task(
-    ctx,
+    ctx: Any,
     text: str,
     tenant_id: str,
     fast_extraction: bool = False,
@@ -64,7 +64,7 @@ async def process_ingestion_task(
     *,
     byod_ref: str | None = None,
     require_byod: bool = False,
-):
+) -> Any:
     """
     Background worker task to ingest a document.
     """
@@ -145,7 +145,7 @@ async def process_ingestion_task(
 
 
 async def sync_github_repo_task(
-    ctx,
+    ctx: Any,
     tenant_id: str,
     integration_id: str,
     repos: list,
@@ -153,7 +153,7 @@ async def sync_github_repo_task(
     scheduled: bool = False,
     plan: str | None = None,
     days_since_active: int | None = None,
-):
+) -> Any:
     """Background worker task to sync GitHub repos into the knowledge graph.
 
     Mirrors process_ingestion_task: the tenant ontology is loaded from
@@ -194,12 +194,12 @@ async def sync_github_repo_task(
 
 
 async def index_github_app_repo_task(
-    ctx,
+    ctx: Any,
     tenant_id: str,
     installation_id: int,
     repo_full_name: str,
     branch: str | None = None,
-):
+) -> Any:
     """Background worker task to ephemerally index a GitHub App repository."""
     from backend.services.github_app_ingest import index_github_app_repo
     from supabase import create_client
@@ -221,12 +221,12 @@ async def index_github_app_repo_task(
 
 
 async def sync_github_app_push_task(
-    ctx,
+    ctx: Any,
     installation_id: int,
     repo_full_name: str,
     head_sha: str,
     branch: str | None = None,
-):
+) -> Any:
     """Background worker task to incrementally refresh GitHub App repos on push."""
     from backend.services import github_app_store as gh_store
     from backend.services.github_app_ingest import update_github_app_repo_incremental
@@ -279,7 +279,7 @@ async def sync_github_app_push_task(
                 sentry_sdk.capture_exception(exc)
 
 
-async def purge_github_app_repos_task(ctx, targets: list[list[str]]):
+async def purge_github_app_repos_task(ctx: Any, targets: list[list[str]]) -> Any:
     """Background worker task to purge Neo4j code graphs after webhook removal."""
     from backend.services.github_app_ingest import purge_github_app_repo
 
@@ -318,7 +318,7 @@ def _sync_public_vuln_intel() -> dict:
         neo4j.close()
 
 
-async def sync_public_vuln_intel_task(ctx):
+async def sync_public_vuln_intel_task(ctx: Any) -> Any:
     """Daily global NVD + KEV + EPSS sync into shared ``public`` graph (0 LLM cost)."""
     try:
         loop = asyncio.get_running_loop()
@@ -357,7 +357,7 @@ def _sync_public_attack_intel() -> dict:
         neo4j.close()
 
 
-async def sync_public_attack_intel_task(ctx):
+async def sync_public_attack_intel_task(ctx: Any) -> Any:
     """Weekly global MITRE ATT&CK sync into shared ``public`` graph (0 LLM cost)."""
     try:
         loop = asyncio.get_running_loop()
@@ -396,7 +396,7 @@ async def reconcile_links_nightly_task(ctx: dict) -> dict:
     neo4j = Neo4jStorageClient.from_config(cfg)
 
     rows = await asyncio.to_thread(
-        neo4j.execute_query,
+        neo4j.execute_read,
         "MATCH (n) WHERE n.tenant_id IS NOT NULL RETURN DISTINCT n.tenant_id AS tenant_id",
         {},
     )
@@ -450,8 +450,8 @@ class WorkerSettings:
     ]
 
     # Optional: startup and shutdown logic
-    async def on_startup(ctx):
+    async def on_startup(ctx: Any) -> None:
         logger.info("ARQ Worker starting up...")
 
-    async def on_shutdown(ctx):
+    async def on_shutdown(ctx: Any) -> None:
         logger.info("ARQ Worker shutting down...")

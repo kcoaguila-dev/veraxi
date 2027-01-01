@@ -21,7 +21,7 @@ from fastapi import Depends, HTTPException, Request
 logger = logging.getLogger(__name__)
 
 
-def _register_chat_message_interaction_routes(app_router, get_tenant_id, chat_mod):
+def _register_chat_message_interaction_routes(app_router: Any, get_tenant_id: Any, chat_mod: Any) -> Any:
     """Register message feedback and edit endpoints."""
 
     @app_router.post("/api/chat/messages/{message_id}/feedback")
@@ -30,7 +30,7 @@ def _register_chat_message_interaction_routes(app_router, get_tenant_id, chat_mo
         payload: FeedbackRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         try:
             if payload.value == 0:
                 await request.app.state.redis.hdel(
@@ -55,7 +55,7 @@ def _register_chat_message_interaction_routes(app_router, get_tenant_id, chat_mo
         payload: EditRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         try:
             is_owner = await request.app.state.redis.sismember(
                 f"tenant:{tenant_id}:threads", payload.thread_id
@@ -126,7 +126,7 @@ def _register_chat_message_interaction_routes(app_router, get_tenant_id, chat_mo
                 detail="Internal server error. Please try again later.",
             )
 
-async def _compaction_saver(request: Request, tenant_id: str, thread_id: str):
+async def _compaction_saver(request: Request, tenant_id: str, thread_id: str) -> Any:
     """Ownership check + checkpointer saver for the compaction
     endpoints (same pattern as edit_message). Server threads only:
     local-guest threads live on-device and have no server state."""
@@ -155,7 +155,7 @@ async def _compaction_saver(request: Request, tenant_id: str, thread_id: str):
     return config_obj, saver_ctx
 
 
-async def _replace_thread_messages(memory, thread_id: str, new_messages: list):
+async def _replace_thread_messages(memory: Any, thread_id: str, new_messages: list) -> None:
     """Replace a thread's full message list in the checkpointer."""
     import backend.routes.chat as chat_mod
     from langchain_core.messages import RemoveMessage
@@ -169,7 +169,7 @@ async def _replace_thread_messages(memory, thread_id: str, new_messages: list):
     )
 
 
-def _register_chat_compaction_preview_routes(app_router, get_tenant_id, chat_mod):
+def _register_chat_compaction_preview_routes(app_router: Any, get_tenant_id: Any, chat_mod: Any) -> Any:
     """Register compaction preview and apply endpoints."""
 
     @app_router.post("/api/chat/threads/{thread_id}/compact/preview")
@@ -178,7 +178,7 @@ def _register_chat_compaction_preview_routes(app_router, get_tenant_id, chat_mod
         payload: CompactPreviewRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Generate a compaction summary WITHOUT applying anything."""
         from backend.mcp_server.compaction import (
             CompactionError,
@@ -262,7 +262,7 @@ def _register_chat_compaction_preview_routes(app_router, get_tenant_id, chat_mod
         payload: CompactApplyRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Apply a user-accepted (possibly edited) compaction summary."""
         try:
             config_obj, saver_ctx = await _compaction_saver(
@@ -301,7 +301,7 @@ def _register_chat_compaction_preview_routes(app_router, get_tenant_id, chat_mod
                 detail="Internal server error. Please try again later.",
             )
 
-def _register_chat_compaction_recovery_routes(app_router, get_tenant_id, chat_mod):
+def _register_chat_compaction_recovery_routes(app_router: Any, get_tenant_id: Any, chat_mod: Any) -> Any:
     """Register compaction restore, clear-tool-results, and regenerate endpoints."""
 
     @app_router.post("/api/chat/threads/{thread_id}/compact/restore")
@@ -309,7 +309,7 @@ def _register_chat_compaction_recovery_routes(app_router, get_tenant_id, chat_mo
         thread_id: str,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Undo the latest compaction: roll the thread back to the
         checkpoint just before it was applied. Messages sent after
         the compaction are removed — the app warns about exactly
@@ -358,7 +358,7 @@ def _register_chat_compaction_recovery_routes(app_router, get_tenant_id, chat_mo
         payload: ClearToolResultsRequest,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Stage 0: replace old tool-result bodies with placeholders.
 
         Deterministic, no LLM call — the cheap context-recovery step
@@ -401,13 +401,13 @@ def _register_chat_compaction_recovery_routes(app_router, get_tenant_id, chat_mo
     @app_router.post("/api/chat/threads/{thread_id}/regenerate")
     async def regenerate_response(
         thread_id: str, request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         return {"status": "ok", "message": "Regenerate triggered (mock)"}
 
 
 def register_chat_interaction_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> None:
     """Register feedback, message edit, compaction, and regenerate endpoints."""
     import backend.routes.chat as chat_mod
 

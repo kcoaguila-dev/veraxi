@@ -195,7 +195,7 @@ def _extract_diff_paths(files: list[str], diff: str) -> list[str]:
     return cleaned
 
 
-def _default_neo4j_client():
+def _default_neo4j_client() -> Any:
     """Build the production Neo4j storage client from config.
 
     Same construction ``code_graph.write_repo_code_graph`` uses when
@@ -351,7 +351,7 @@ def _sync_vuln_intel(tenant_id: str) -> dict:
 
 async def _fetch_github_app_code_file(
     request: Request,
-    _get_supabase,
+    _get_supabase: Any,
     config: Any,
     tenant_id: str,
     repo_key: str,
@@ -424,7 +424,7 @@ def _filter_incomplete_github_app_repos(
     return [r for r in repos if str(r.get("repo_key") or "") not in incomplete]
 
 
-def _register_code_intel_ingest_routes(app_router, infra_dep, ingest_limit):
+def _register_code_intel_ingest_routes(app_router: Any, infra_dep: Any, ingest_limit: Any) -> Any:
     """Register server-side code graph ingest, update, and webhook endpoints."""
 
     @app_router.post("/api/v1/code/ingest")
@@ -433,7 +433,7 @@ def _register_code_intel_ingest_routes(app_router, infra_dep, ingest_limit):
         request: Request,
         payload: CodeIngestRequest,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Parse a repo into the code graph for this tenant."""
         resolved = _validate_repo_path(payload.repo_path)
         try:
@@ -453,7 +453,7 @@ def _register_code_intel_ingest_routes(app_router, infra_dep, ingest_limit):
         request: Request,
         payload: CodeIngestRequest,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Incrementally refresh a previously indexed repo.
 
         Diffs the index stamp's commit against the checkout and
@@ -474,11 +474,11 @@ def _register_code_intel_ingest_routes(app_router, infra_dep, ingest_limit):
             ) from e
         return {"status": "ok", "repo_path": resolved, **counts}
 
-def _register_code_intel_webhook_route(app_router):
+def _register_code_intel_webhook_route(app_router: Any) -> Any:
     """Register GitHub push webhook endpoint for incremental code-graph updates."""
 
     @app_router.post("/api/v1/code/github-webhook")
-    async def github_push_webhook(request: Request):
+    async def github_push_webhook(request: Request) -> Any:
         """Trigger a code-graph update on a GitHub push.
 
         Thin by design: verify, resolve, sync, delegate. The
@@ -612,7 +612,7 @@ def _register_code_intel_webhook_route(app_router):
             "updates": updates,
         }
 
-def _register_code_intel_client_ingest_routes(app_router, infra_dep, ingest_limit):
+def _register_code_intel_client_ingest_routes(app_router: Any, infra_dep: Any, ingest_limit: Any) -> Any:
     """Register client-parsed graph and SCIP upload endpoints."""
 
     @app_router.post("/api/v1/code/ingest-graph")
@@ -621,7 +621,7 @@ def _register_code_intel_client_ingest_routes(app_router, infra_dep, ingest_limi
         request: Request,
         payload: CodeIngestGraphRequest,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Persist a client-parsed code graph (CLI ``xray index --local``).
 
         The client parses a repo the server cannot read; node/edge
@@ -648,7 +648,7 @@ def _register_code_intel_client_ingest_routes(app_router, infra_dep, ingest_limi
     async def ingest_scip_graph(
         request: Request,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Persist a SCIP index (``scip print --json`` output).
 
         The payload is the parsed JSON document (``documents[]`` with
@@ -710,12 +710,12 @@ def _register_code_intel_client_ingest_routes(app_router, infra_dep, ingest_limi
         return {"status": "ok", **counts}
 
 def _register_code_intel_query_routes(
-    app_router, infra_dep, _get_supabase, config
-):
+    app_router: Any, infra_dep: Any, _get_supabase: Any, config: Any
+) -> Any:
     """Register indexed repo, file, overview, symbol, and impact read endpoints."""
 
     @app_router.get("/api/v1/code/repos")
-    async def get_indexed_repos(tenant_id: str = Depends(infra_dep)):
+    async def get_indexed_repos(tenant_id: str = Depends(infra_dep)) -> Any:
         """List all indexed repositories for this tenant with counts and freshness."""
         try:
             repos = await asyncio.to_thread(list_indexed_repos, tenant_id=tenant_id)
@@ -737,7 +737,7 @@ def _register_code_intel_query_routes(
         q: str | None = None,
         limit: int = 50,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """List indexed code files for this tenant (Code Mode picker).
 
         Queries ``:CodeFile`` nodes with parameterized Cypher only:
@@ -762,7 +762,7 @@ def _register_code_intel_query_routes(
     @app_router.get("/api/v1/code/overview")
     async def get_code_overview(
         repo: str | None = None, tenant_id: str = Depends(infra_dep)
-    ):
+    ) -> Any:
         """Node/edge counts plus the most-connected symbols.
 
         ``repo`` (a repo key) scopes the overview to one indexed
@@ -783,7 +783,7 @@ def _register_code_intel_query_routes(
         name: str = "",
         repo: str | None = None,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Look up a code symbol by qualified or simple name."""
         try:
             return await asyncio.to_thread(
@@ -801,7 +801,7 @@ def _register_code_intel_query_routes(
         max_depth: int = 3,
         repo: str | None = None,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Reverse-dependency impact tree for a symbol."""
         try:
             return await asyncio.to_thread(
@@ -817,7 +817,7 @@ def _register_code_intel_query_routes(
                 status_code=500, detail="Failed to run impact analysis"
             ) from e
 
-def _register_code_intel_file_route(app_router, infra_dep, _get_supabase, config):
+def _register_code_intel_file_route(app_router: Any, infra_dep: Any, _get_supabase: Any, config: Any) -> Any:
     """Register indexed code-file citation viewer endpoint."""
 
     @app_router.get("/api/v1/code/file")
@@ -826,7 +826,7 @@ def _register_code_intel_file_route(app_router, infra_dep, _get_supabase, config
         path: str = "",
         repo_key: str | None = None,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Serve one indexed code file's content for citation viewing.
 
         ``path`` is the repo-relative path carried by line-anchored
@@ -927,13 +927,13 @@ def _register_code_intel_file_route(app_router, infra_dep, _get_supabase, config
         }
 
 def register_code_intel_routes(
-    app_router,
-    get_tenant_id,
-    _get_supabase=None,
-    config=None,
-    verify_infrastructure_access=None,
-    limiter=None,
-):
+    app_router: Any,
+    get_tenant_id: Any,
+    _get_supabase: Any=None,
+    config: Any=None,
+    verify_infrastructure_access: Any=None,
+    limiter: Any=None,
+) -> None:
     """Register Repo X-Ray and Vuln Intel routes."""
     infra_dep = verify_infrastructure_access or get_tenant_id
     ingest_limit = (

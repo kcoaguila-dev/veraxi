@@ -17,7 +17,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 logger = logging.getLogger(__name__)
 
 
-def _reasoning_from_kwargs(msg) -> tuple[str | None, float | None]:
+def _reasoning_from_kwargs(msg: Any) -> tuple[str | None, float | None]:
     """Read the persisted reasoning trace off a message, if it carries one."""
     kwargs = getattr(msg, "additional_kwargs", {}) or {}
     reasoning = kwargs.get("reasoning_content")
@@ -29,7 +29,7 @@ def _reasoning_from_kwargs(msg) -> tuple[str | None, float | None]:
     return reasoning, float(duration) if duration is not None else None
 
 
-def _process_single_message(msg, tool_results, feedback_dict):
+def _process_single_message(msg: Any, tool_results: Any, feedback_dict: Any) -> Any:
     msg_type = msg.__class__.__name__
     if msg_type not in ["HumanMessage", "AIMessage"]:
         return None
@@ -367,7 +367,7 @@ def _fail_activity(activity: list[dict]) -> None:
 
 
 async def _save_activity_history(
-    redis,
+    redis: Any,
     tenant_id: str,
     thread_id: str,
     activity: list[dict],
@@ -563,7 +563,7 @@ def _prepare_duplicated_messages(raw_messages: list[Any]) -> list[Any]:
 
 
 
-def _to_imported_langchain_messages(messages: list[ImportedMessage]):
+def _to_imported_langchain_messages(messages: list[ImportedMessage]) -> Any:
     imported = []
     for message in messages:
         message_kwargs: dict[str, Any] = {"id": message.id}

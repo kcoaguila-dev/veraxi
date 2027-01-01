@@ -10,6 +10,7 @@ import re
 import shutil
 from html import unescape
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
 
 import emoji
@@ -121,15 +122,15 @@ class FishAudioRequest(BaseModel):
 
 
 def _register_tts_voice_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     """Register all TTS routes with injected auth dependencies."""
 
     @app_router.get("/api/voices", response_model=VoiceListResponse)
     async def get_voices(
         gpt_sovits_url: str | None = None,
         _tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         from backend.tts.gpt_sovits_client import GPTSoVITSClient
         from backend.tts.voices import get_all_voices
 
@@ -140,7 +141,7 @@ def _register_tts_voice_routes(
             client = GPTSoVITSClient(base_url=gpt_sovits_url)
             try:
                 await client.check_connection()
-            except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as e:
+            except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as e:
                 logger.warning(f"GPT-SoVITS instance unreachable: {e!s}")
             finally:
                 await client.close()
@@ -150,13 +151,13 @@ def _register_tts_voice_routes(
     async def save_voices(
         request: VoiceSaveRequest,
         _tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         from backend.tts.voices import get_all_voices
         from backend.tts.voices import save_voices as save_voices_to_disk
 
         try:
             await asyncio.to_thread(save_voices_to_disk, request.voices)
-        except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as e:
+        except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as e:
             sentry_sdk.capture_exception(e)
             raise HTTPException(status_code=500, detail=str(e))
         return {"voices": get_all_voices()}
@@ -167,7 +168,7 @@ def _register_tts_voice_routes(
         prompt_text: str = Form(...),
         file: UploadFile = File(...),  # noqa: B008
         _tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         from backend.tts.voices import add_voice, get_all_voices
 
         try:
@@ -178,7 +179,7 @@ def _register_tts_voice_routes(
             safe_filename = (file.filename or "audio.wav").replace(" ", "_")
             file_path = safe_join(voices_dir, safe_filename)
 
-            def _write_voice_file():
+            def _write_voice_file() -> None:
                 with open(file_path, "wb") as buffer:
                     shutil.copyfileobj(file.file, buffer)
 
@@ -193,7 +194,7 @@ def _register_tts_voice_routes(
                 prompt_text=prompt_text,
             )
             return {"voices": get_all_voices()}
-        except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as e:
+        except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Error uploading voice: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -202,7 +203,7 @@ def _register_tts_voice_routes(
     async def get_fish_audio_models(
         refresh: bool = False,
         _tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Return available Fish Audio TTS models (live OpenAPI + bundled snapshot)."""
         from backend.services.fish_audio_catalog import fish_audio_catalog
 
@@ -210,14 +211,14 @@ def _register_tts_voice_routes(
 
 
 def _register_tts_fish_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.post("/api/chat/audio/fish")
     async def chat_audio_fish(
         request: FishAudioRequest,
         req: Request,
         _tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
 
         from backend.services.fish_audio_catalog import (
             fish_audio_catalog,
@@ -316,7 +317,7 @@ def _register_tts_fish_routes(
                 )
         except HTTPException:
             raise
-        except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as e:
+        except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Failed to synthesize Fish audio: {e}")
             raise HTTPException(
@@ -325,13 +326,13 @@ def _register_tts_fish_routes(
 
 
 def _register_tts_local_audio_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.get("/api/chat/audio/{message_id}")
     async def get_audio(
         message_id: str,
         _tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         import re as _re
 
         if not _re.fullmatch(r"[A-Za-z0-9_-]{1,128}", message_id):
@@ -366,14 +367,14 @@ def _register_tts_local_audio_routes(
 
 
 def _register_tts_chat_audio_route(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.post("/api/chat/audio")
     async def chat_audio(
         request: AudioRequest,
         req: Request,
         _tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         from backend.tts.gpt_sovits_client import GPTSoVITSClient
         from backend.tts.voices import get_voice
 
@@ -435,7 +436,7 @@ def _register_tts_chat_audio_route(
                 media_type="audio/wav",
                 headers={"Content-Disposition": "attachment; filename=audio.wav"},
             )
-        except (*HTTP_ERRORS, *PARSE_ERRORS, RuntimeError) as e:
+        except HTTP_ERRORS + PARSE_ERRORS + (RuntimeError,) as e:
             sentry_sdk.capture_exception(e)
             logger.error(f"Failed to synthesize audio: {e}")
             raise HTTPException(
@@ -446,8 +447,8 @@ def _register_tts_chat_audio_route(
 
 
 def register_tts_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> None:
     """Register all TTS and voice routes with injected auth dependencies."""
     _register_tts_voice_routes(
         app_router, get_tenant_id, verify_infrastructure_access, limiter, config

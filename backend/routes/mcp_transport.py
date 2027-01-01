@@ -1,6 +1,7 @@
 """MCP transport endpoints — connects Host AI to the MCP server via SSE or Streamable HTTP."""
 
 import logging
+from typing import Any
 
 from backend.mcp_server.context import tenant_context
 from backend.mcp_server.server import mcp_server
@@ -45,11 +46,11 @@ class _StreamableHttpApp:
     Eliminates session 404s and directly processes ASGI receive/send without FastAPI response wrapping.
     """
 
-    def __init__(self, app_router, get_tenant_id):
+    def __init__(self, app_router: Any, get_tenant_id: Any) -> None:
         self.app_router = app_router
         self.get_tenant_id = get_tenant_id
 
-    async def _resolve_tenant(self, scope, creds) -> str | None:
+    async def _resolve_tenant(self, scope: Any, creds: Any) -> str | None:
         dummy_req = Request(scope)
         overrides = getattr(self.app_router, "dependency_overrides", {})
         if self.get_tenant_id in overrides:
@@ -84,7 +85,7 @@ class _StreamableHttpApp:
             logger.debug(f"Tenant resolution error on /mcp: {e}")
             return None
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> Any:
         if scope["type"] == "http":
             if scope.get("method") == "OPTIONS":
                 response = Response(status_code=204)
@@ -136,8 +137,8 @@ class _StreamableHttpApp:
 
 
 def register_mcp_transport_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     """Register MCP transport routes (SSE and Stateless Streamable HTTP)."""
 
     streamable_handler = _StreamableHttpApp(app_router, get_tenant_id)
@@ -150,7 +151,7 @@ def register_mcp_transport_routes(
 
     @app_router.get("/sse")
     @limiter.limit(config.rate_limit_sse)
-    async def handle_sse(request: Request, tenant_id: str = Depends(get_tenant_id)):
+    async def handle_sse(request: Request, tenant_id: str = Depends(get_tenant_id)) -> None:
         """Host AI connects to this endpoint to open the SSE stream.
         The Bearer token defines the tenant_id, which is locked into ContextVars."""
         logger.info(f"Opening MCP SSE stream for tenant: {tenant_id}")
@@ -172,7 +173,7 @@ def register_mcp_transport_routes(
         to eliminate 307 redirects and protocol downgrade behind reverse proxies.
         """
 
-        async def __call__(self, scope, receive, send):
+        async def __call__(self, scope: Any, receive: Any, send: Any) -> Any:
             if scope["type"] == "http":
                 if scope.get("method") == "OPTIONS":
                     response = Response(status_code=204)

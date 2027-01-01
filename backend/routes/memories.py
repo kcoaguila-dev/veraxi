@@ -14,6 +14,7 @@ integration routes scope by tenant alone.
 
 import asyncio
 import logging
+from typing import Any
 
 from backend.services import memory_store as store
 from fastapi import Depends, HTTPException
@@ -22,7 +23,7 @@ from pydantic import BaseModel
 logger = logging.getLogger(__name__)
 
 
-def _require_supabase(_get_supabase):
+def _require_supabase(_get_supabase: Any) -> Any:
     sb = _get_supabase()
     if not sb:
         raise HTTPException(
@@ -46,8 +47,8 @@ class MemoryUpdateRequest(BaseModel):
 
 
 async def _handle_list_memories(
-    _get_supabase, include_expired: bool, tenant_id: str
-):
+    _get_supabase: Any, include_expired: bool, tenant_id: str
+) -> Any:
     sb = _require_supabase(_get_supabase)
     try:
         rows = await asyncio.to_thread(
@@ -64,8 +65,8 @@ async def _handle_list_memories(
 
 
 async def _handle_create_memory(
-    _get_supabase, payload: MemoryCreateRequest, tenant_id: str
-):
+    _get_supabase: Any, payload: MemoryCreateRequest, tenant_id: str
+) -> Any:
     sb = _require_supabase(_get_supabase)
     try:
         row = await asyncio.to_thread(
@@ -86,8 +87,8 @@ async def _handle_create_memory(
 
 
 async def _handle_update_memory(
-    _get_supabase, memory_id: str, payload: MemoryUpdateRequest, tenant_id: str
-):
+    _get_supabase: Any, memory_id: str, payload: MemoryUpdateRequest, tenant_id: str
+) -> Any:
     sb = _require_supabase(_get_supabase)
     try:
         row = await asyncio.to_thread(
@@ -108,7 +109,7 @@ async def _handle_update_memory(
     return store.public_view(row)
 
 
-async def _handle_expire_memory(_get_supabase, memory_id: str, tenant_id: str):
+async def _handle_expire_memory(_get_supabase: Any, memory_id: str, tenant_id: str) -> Any:
     sb = _require_supabase(_get_supabase)
     try:
         row = await asyncio.to_thread(
@@ -122,7 +123,7 @@ async def _handle_expire_memory(_get_supabase, memory_id: str, tenant_id: str):
     return store.public_view(row)
 
 
-async def _handle_delete_memory(_get_supabase, memory_id: str, tenant_id: str):
+async def _handle_delete_memory(_get_supabase: Any, memory_id: str, tenant_id: str) -> Any:
     sb = _require_supabase(_get_supabase)
     try:
         removed = await asyncio.to_thread(
@@ -136,14 +137,14 @@ async def _handle_delete_memory(_get_supabase, memory_id: str, tenant_id: str):
     return {"status": "deleted", "id": memory_id}
 
 
-def register_memory_routes(app_router, get_tenant_id, _get_supabase, config=None):
+def register_memory_routes(app_router: Any, get_tenant_id: Any, _get_supabase: Any, config: Any=None) -> Any:
     """Register all user-memory routes with injected auth dependencies."""
 
     @app_router.get("/api/v1/memories")
     async def list_memories(
         include_expired: bool = True,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """List the user's memories (newest first)."""
         return await _handle_list_memories(_get_supabase, include_expired, tenant_id)
 
@@ -151,12 +152,12 @@ def register_memory_routes(app_router, get_tenant_id, _get_supabase, config=None
     async def create_memory(
         payload: MemoryCreateRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Create a memory for the user."""
         return await _handle_create_memory(_get_supabase, payload, tenant_id)
 
     @app_router.get("/api/v1/memories/{memory_id}")
-    async def get_memory(memory_id: str, tenant_id: str = Depends(get_tenant_id)):
+    async def get_memory(memory_id: str, tenant_id: str = Depends(get_tenant_id)) -> Any:
         """Return one of the user's memories."""
         sb = _require_supabase(_get_supabase)
         row = await asyncio.to_thread(
@@ -171,16 +172,16 @@ def register_memory_routes(app_router, get_tenant_id, _get_supabase, config=None
         memory_id: str,
         payload: MemoryUpdateRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Update a memory's content/source/validity."""
         return await _handle_update_memory(_get_supabase, memory_id, payload, tenant_id)
 
     @app_router.post("/api/v1/memories/{memory_id}/expire")
-    async def expire_memory(memory_id: str, tenant_id: str = Depends(get_tenant_id)):
+    async def expire_memory(memory_id: str, tenant_id: str = Depends(get_tenant_id)) -> Any:
         """Soft-expire a memory (sets valid_to; the row is kept)."""
         return await _handle_expire_memory(_get_supabase, memory_id, tenant_id)
 
     @app_router.delete("/api/v1/memories/{memory_id}")
-    async def delete_memory(memory_id: str, tenant_id: str = Depends(get_tenant_id)):
+    async def delete_memory(memory_id: str, tenant_id: str = Depends(get_tenant_id)) -> Any:
         """Hard-delete one of the user's memories."""
         return await _handle_delete_memory(_get_supabase, memory_id, tenant_id)

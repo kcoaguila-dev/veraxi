@@ -15,6 +15,7 @@ sandbox config secrets.
 import asyncio
 import logging
 import time
+from typing import Any
 
 import sentry_sdk
 from backend.sandbox.base import normalize_settings
@@ -48,7 +49,7 @@ def set_sandbox_manager(manager: SandboxManager | None) -> None:
     _manager_override = manager
 
 
-def _require_supabase(_get_supabase):
+def _require_supabase(_get_supabase: Any) -> Any:
     sb = _get_supabase()
     if not sb:
         raise HTTPException(
@@ -93,7 +94,7 @@ class SandboxCommitRequest(BaseModel):
     message: str = ""
 
 
-def _session_provider(mgr, tenant_id: str, session_id: str):
+def _session_provider(mgr: Any, tenant_id: str, session_id: str) -> Any:
     """Resolve a live session's provider, fail-closed on tenant mismatch."""
     entry = mgr.get_session(session_id)
     if entry is None:
@@ -105,7 +106,7 @@ def _session_provider(mgr, tenant_id: str, session_id: str):
     return provider
 
 
-async def _validated_paths(mgr, tenant_id, session_id, paths):
+async def _validated_paths(mgr: Any, tenant_id: Any, session_id: Any, paths: Any) -> Any:
     provider = _session_provider(mgr, tenant_id, session_id)
     try:
         root = await get_repo_root(provider, session_id)
@@ -124,12 +125,12 @@ class SandboxHunkRequest(BaseModel):
 
 
 def _register_sandbox_config_routes(
-    app_router, get_tenant_id, infra_dep, ingest_limit, _get_supabase, config, _manager
-):
+    app_router: Any, get_tenant_id: Any, infra_dep: Any, ingest_limit: Any, _get_supabase: Any, config: Any, _manager: Any
+) -> Any:
     """Register sandbox config and smoke-test endpoints."""
 
     @app_router.get("/api/v1/sandboxes/config")
-    async def get_sandbox_config(tenant_id: str = Depends(get_tenant_id)):
+    async def get_sandbox_config(tenant_id: str = Depends(get_tenant_id)) -> Any:
         """Return the tenant's sandbox config (secrets masked)."""
         sb = _require_supabase(_get_supabase)
         try:
@@ -149,7 +150,7 @@ def _register_sandbox_config_routes(
     async def put_sandbox_config(
         payload: SandboxConfigPutRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Create/update the tenant's sandbox config.
 
         Provided ``secrets`` are merged over the stored set and
@@ -178,8 +179,8 @@ def _register_sandbox_config_routes(
             raise HTTPException(status_code=500, detail="Failed to save sandbox config") from e
 
 def _register_sandbox_test_route(
-    app_router, infra_dep, ingest_limit, _get_supabase, _manager
-):
+    app_router: Any, infra_dep: Any, ingest_limit: Any, _get_supabase: Any, _manager: Any
+) -> Any:
     """Register sandbox smoke-test endpoint."""
 
     @app_router.post("/api/v1/sandboxes/test")
@@ -188,7 +189,7 @@ def _register_sandbox_test_route(
         request: Request,
         payload: SandboxTestRequest | None = None,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         """Boot a sandbox, run a smoke command, report latency, tear down."""
         sb = _get_supabase()
         mgr = _manager(sb)
@@ -231,11 +232,11 @@ def _register_sandbox_test_route(
                     sentry_sdk.capture_exception(e)
                     logger.warning("Sandbox test teardown failed: %s", e)
 
-def _register_sandbox_session_routes(app_router, get_tenant_id, _get_supabase, _manager):
+def _register_sandbox_session_routes(app_router: Any, get_tenant_id: Any, _get_supabase: Any, _manager: Any) -> Any:
     """Register sandbox session listing, pause, delete, and approval endpoints."""
 
     @app_router.get("/api/v1/sandboxes/sessions")
-    async def list_sandbox_sessions(tenant_id: str = Depends(get_tenant_id)):
+    async def list_sandbox_sessions(tenant_id: str = Depends(get_tenant_id)) -> Any:
         """List the tenant's sandbox sessions."""
         sb = _get_supabase()
         mgr = _manager(sb)
@@ -255,7 +256,7 @@ def _register_sandbox_session_routes(app_router, get_tenant_id, _get_supabase, _
     @app_router.post("/api/v1/sandboxes/sessions/{session_id}/pause")
     async def pause_sandbox_session(
         session_id: str, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         sb = _get_supabase()
         mgr = _manager(sb)
         entry = mgr.get_session(session_id)
@@ -280,14 +281,14 @@ def _register_sandbox_session_routes(app_router, get_tenant_id, _get_supabase, _
         return store.session_public_view(row or {})
 
 def _register_sandbox_session_control_routes(
-    app_router, get_tenant_id, _get_supabase, _manager
-):
+    app_router: Any, get_tenant_id: Any, _get_supabase: Any, _manager: Any
+) -> Any:
     """Register sandbox session delete and tool-approval endpoints."""
 
     @app_router.delete("/api/v1/sandboxes/sessions/{session_id}")
     async def delete_sandbox_session(
         session_id: str, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         sb = _get_supabase()
         mgr = _manager(sb)
         entry = mgr.get_session(session_id)
@@ -309,7 +310,7 @@ def _register_sandbox_session_control_routes(
         session_id: str,
         payload: SandboxApproveRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Resolve a pending ``approval_required`` sandbox tool call."""
         sb = _get_supabase()
         mgr = _manager(sb)
@@ -324,7 +325,7 @@ def _register_sandbox_session_control_routes(
         result = mgr.approve_session(session_id, payload.approve, payload.tool_name)
         return {"status": "approved" if payload.approve else "rejected", **result}
 
-def _register_sandbox_diff_routes(app_router, get_tenant_id, _get_supabase, _manager):
+def _register_sandbox_diff_routes(app_router: Any, get_tenant_id: Any, _get_supabase: Any, _manager: Any) -> Any:
     """Register sandbox diff, accept, and revert endpoints."""
 
     @app_router.get("/api/v1/sandboxes/sessions/{session_id}/diff")
@@ -332,7 +333,7 @@ def _register_sandbox_diff_routes(app_router, get_tenant_id, _get_supabase, _man
         session_id: str,
         turn_id: str = "",
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Read-only git diff summary for one session (Code Mode Phase 2)."""
         sb = _get_supabase()
         mgr = _manager(sb)
@@ -352,7 +353,7 @@ def _register_sandbox_diff_routes(app_router, get_tenant_id, _get_supabase, _man
         session_id: str,
         payload: SandboxPathsRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Stage the given files (``git add -- <path>`` per file)."""
         sb = _get_supabase()
         mgr = _manager(sb)
@@ -373,7 +374,7 @@ def _register_sandbox_diff_routes(app_router, get_tenant_id, _get_supabase, _man
         session_id: str,
         payload: SandboxPathsRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Revert the given files: checkout tracked, remove untracked."""
         sb = _get_supabase()
         mgr = _manager(sb)
@@ -390,8 +391,8 @@ def _register_sandbox_diff_routes(app_router, get_tenant_id, _get_supabase, _man
         return {"session_id": session_id, "reverted": rel_paths}
 
 def _register_sandbox_commit_and_ws_routes(
-    app_router, get_tenant_id, _get_supabase, _manager
-):
+    app_router: Any, get_tenant_id: Any, _get_supabase: Any, _manager: Any
+) -> Any:
     """Register sandbox hunk-apply and commit endpoints."""
 
     @app_router.post("/api/v1/sandboxes/sessions/{session_id}/hunks/apply")
@@ -399,7 +400,7 @@ def _register_sandbox_commit_and_ws_routes(
         session_id: str,
         payload: SandboxHunkRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Stage or revert a single unified-diff hunk for one validated path."""
         sb = _get_supabase()
         mgr = _manager(sb)
@@ -432,7 +433,7 @@ def _register_sandbox_commit_and_ws_routes(
         session_id: str,
         payload: SandboxCommitRequest,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         """Commit staged files with the user's message. NEVER pushes."""
         if not payload.message or not payload.message.strip():
             raise HTTPException(status_code=400, detail="Commit message must not be empty")
@@ -455,11 +456,11 @@ def _register_sandbox_commit_and_ws_routes(
             raise HTTPException(status_code=502, detail=f"Sandbox commit failed: {e}") from e
         return {"session_id": session_id, "committed": True, "message": payload.message.strip()}
 
-def _register_sandbox_ws_route(app_router, _get_supabase, _manager):
+def _register_sandbox_ws_route(app_router: Any, _get_supabase: Any, _manager: Any) -> None:
     """Register local sandbox runner WebSocket endpoint."""
 
     @app_router.websocket("/api/v1/sandboxes/runner/ws")
-    async def runner_websocket(websocket: WebSocket):
+    async def runner_websocket(websocket: WebSocket) -> None:
         """Outbound runner tunnel: one socket per tenant, token-auth'd."""
         tenant_id = websocket.query_params.get("tenant_id") or ""
         token = websocket.query_params.get("token") or ""
@@ -490,14 +491,14 @@ def _register_sandbox_ws_route(app_router, _get_supabase, _manager):
 
 
 def register_sandbox_routes(
-    app_router,
-    get_tenant_id,
-    _get_supabase,
-    config=None,
-    manager=None,
-    verify_infrastructure_access=None,
-    limiter=None,
-):
+    app_router: Any,
+    get_tenant_id: Any,
+    _get_supabase: Any,
+    config: Any=None,
+    manager: Any=None,
+    verify_infrastructure_access: Any=None,
+    limiter: Any=None,
+) -> Any:
     """Register all sandbox routes with injected auth dependencies."""
     injected_manager = manager
     infra_dep = verify_infrastructure_access or get_tenant_id
@@ -507,7 +508,7 @@ def register_sandbox_routes(
         else (lambda fn: fn)
     )
 
-    def _manager(sb=None) -> SandboxManager:
+    def _manager(sb: Any=None) -> SandboxManager:
         mgr = injected_manager or _manager_override
         if mgr is not None:
             if sb is not None:

@@ -38,7 +38,7 @@ class GitHubAppIndexRequest(BaseModel):
     auto_sync_on_push: bool = True
 
 
-def _require_supabase(_get_supabase):
+def _require_supabase(_get_supabase: Any) -> Any:
     sb = _get_supabase() if _get_supabase else None
     if not sb:
         raise HTTPException(
@@ -48,13 +48,13 @@ def _require_supabase(_get_supabase):
     return sb
 
 
-def _redis(request: Request):
+def _redis(request: Request) -> Any:
     return getattr(getattr(request, "app", None), "state", None) and getattr(
         request.app.state, "redis", None
     )
 
 
-def _cfg(config):
+def _cfg(config: Any) -> Any:
     if config is not None:
         return config
     from backend.config import get_config
@@ -397,12 +397,12 @@ async def _handle_push_event(
 
 
 def _register_github_app_install_routes(
-    app_router, get_tenant_id, _get_supabase, config
-):
+    app_router: Any, get_tenant_id: Any, _get_supabase: Any, config: Any
+) -> Any:
     """Register GitHub App status and install-start endpoints."""
 
     @app_router.get("/api/v1/github-app/status")
-    async def github_app_status(tenant_id: str = Depends(get_tenant_id)):
+    async def github_app_status(tenant_id: str = Depends(get_tenant_id)) -> Any:
         cfg = _cfg(config)
         configured = gh_client.is_configured(cfg)
         installations: list[dict[str, Any]] = []
@@ -421,7 +421,7 @@ def _register_github_app_install_routes(
     @app_router.get("/api/v1/github-app/install/start")
     async def github_app_install_start(
         request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         cfg = _cfg(config)
         redis_client = _redis(request)
         if not redis_client:
@@ -432,7 +432,7 @@ def _register_github_app_install_routes(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"authorization_url": url, "provider": "github_app"}
 
-def _register_github_app_callback_route(app_router, _get_supabase, config):
+def _register_github_app_callback_route(app_router: Any, _get_supabase: Any, config: Any) -> Any:
     """Register GitHub App OAuth/install callback endpoint."""
 
     @app_router.get("/api/v1/github-app/callback")
@@ -443,7 +443,7 @@ def _register_github_app_callback_route(app_router, _get_supabase, config):
         setup_action: str = "",
         state: str = "",
         error: str = "",
-    ):
+    ) -> Any:
         cfg = _cfg(config)
         app_base = (cfg.public_app_url or "").rstrip("/")
         if error:
@@ -535,8 +535,8 @@ def _register_github_app_callback_route(app_router, _get_supabase, config):
         return _oauth_callback_html(app_base, "github_app", "connected")
 
 def _register_github_app_repo_routes(
-    app_router, get_tenant_id, infra_dep, ingest_limit, _get_supabase, config
-):
+    app_router: Any, get_tenant_id: Any, infra_dep: Any, ingest_limit: Any, _get_supabase: Any, config: Any
+) -> Any:
     """Register GitHub App repo listing and indexing trigger endpoints."""
 
     @app_router.get("/api/v1/github-app/repos")
@@ -545,7 +545,7 @@ def _register_github_app_repo_routes(
         installation_id: int | None = None,
         q: str | None = None,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         sb = _require_supabase(_get_supabase)
         cfg = _cfg(config)
         redis_client = _redis(request)
@@ -576,7 +576,7 @@ def _register_github_app_repo_routes(
         payload: GitHubAppIndexRequest,
         request: Request,
         tenant_id: str = Depends(infra_dep),
-    ):
+    ) -> Any:
         sb = _require_supabase(_get_supabase)
         cfg = _cfg(config)
         redis_client = _redis(request)
@@ -719,8 +719,8 @@ async def _read_job_snapshot(
 
 
 def _register_github_app_job_and_webhook_routes(
-    app_router, get_tenant_id, _get_supabase, config
-):
+    app_router: Any, get_tenant_id: Any, _get_supabase: Any, config: Any
+) -> Any:
     """Register GitHub App job status and SSE progress stream endpoints."""
 
     @app_router.get("/api/v1/github-app/jobs/{job_id}")
@@ -728,7 +728,7 @@ def _register_github_app_job_and_webhook_routes(
         job_id: str,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         redis_client = _redis(request)
         if not redis_client:
             raise HTTPException(status_code=503, detail="Redis is unavailable")
@@ -739,14 +739,14 @@ def _register_github_app_job_and_webhook_routes(
         job_id: str,
         request: Request,
         tenant_id: str = Depends(get_tenant_id),
-    ):
+    ) -> Any:
         redis_client = _redis(request)
         if not redis_client:
             raise HTTPException(status_code=503, detail="Redis is unavailable")
         # Validate job ownership up front before opening SSE stream.
         initial = await _read_job_snapshot(redis_client, job_id, tenant_id)
 
-        async def _event_stream():
+        async def _event_stream() -> Any:
             last_payload = ""
             snapshot = initial
             while True:
@@ -771,14 +771,14 @@ def _register_github_app_job_and_webhook_routes(
         )
 
 def _register_github_app_webhook_routes(
-    app_router, get_tenant_id, _get_supabase, config
-):
+    app_router: Any, get_tenant_id: Any, _get_supabase: Any, config: Any
+) -> Any:
     """Register GitHub App repo disconnect and webhook endpoints."""
 
     @app_router.delete("/api/v1/github-app/repos/{owner}/{repo}")
     async def disconnect_github_app_repo(
         owner: str, repo: str, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         sb = _require_supabase(_get_supabase)
         full_name = f"{owner}/{repo}"
         deleted = await asyncio.to_thread(gh_store.delete_repo, sb, tenant_id, full_name)
@@ -788,7 +788,7 @@ def _register_github_app_webhook_routes(
         return {"status": "deleted", "repo_full_name": full_name}
 
     @app_router.post("/api/v1/github-app/webhook")
-    async def github_app_webhook(request: Request):
+    async def github_app_webhook(request: Request) -> Any:
         cfg = _cfg(config)
         body = await request.body()
         signature = request.headers.get("x-hub-signature-256") or ""
@@ -834,13 +834,13 @@ def _register_github_app_webhook_routes(
 
 
 def register_github_app_routes(
-    app_router,
-    get_tenant_id,
-    _get_supabase=None,
-    config=None,
-    verify_infrastructure_access=None,
-    limiter=None,
-):
+    app_router: Any,
+    get_tenant_id: Any,
+    _get_supabase: Any=None,
+    config: Any=None,
+    verify_infrastructure_access: Any=None,
+    limiter: Any=None,
+) -> None:
     """Register GitHub App OAuth, repo picker, indexing, and webhook routes."""
     infra_dep = verify_infrastructure_access or get_tenant_id
     ingest_limit = (

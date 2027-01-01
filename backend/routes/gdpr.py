@@ -3,6 +3,7 @@
 import asyncio
 import datetime
 import logging
+from typing import Any
 
 import sentry_sdk
 from backend.config import get_config
@@ -17,14 +18,14 @@ router = APIRouter(prefix="/api", tags=["gdpr"])
 
 
 def register_gdpr_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     """Register all GDPR routes with injected auth dependencies."""
 
     @app_router.get("/api/user/export")
     async def export_user_data(
         request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         """GDPR Compliance: Export all user data as JSON."""
         try:
             from langgraph.checkpoint.redis.aio import AsyncRedisSaver
@@ -45,7 +46,7 @@ def register_gdpr_routes(
             ) as memory:
                 sem = asyncio.Semaphore(10)
 
-                async def _fetch_thread_export(t):
+                async def _fetch_thread_export(t: Any) -> Any:
                     tid = t.decode("utf-8") if isinstance(t, bytes) else str(t)
                     title_raw = titles.get(t, b"")
                     title = (
@@ -81,7 +82,7 @@ def register_gdpr_routes(
     @app_router.delete("/api/user/data")
     async def delete_user_data(
         request: Request, tenant_id: str = Depends(get_tenant_id)
-    ):
+    ) -> Any:
         """GDPR Compliance: Delete all user data."""
         try:
             # 1. Delete from Neo4j

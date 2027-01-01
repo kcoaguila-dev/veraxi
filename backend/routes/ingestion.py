@@ -71,7 +71,7 @@ class SourceReindexRequest(BaseModel):
     category: str = "doc"
 
 
-async def _ensure_schema_exists(redis, tenant_id: str, sample_text: str):
+async def _ensure_schema_exists(redis: Any, tenant_id: str, sample_text: str) -> None:
     schema_json = await redis.get(f"tenant:{tenant_id}:schema")
     if schema_json:
         return
@@ -185,7 +185,7 @@ async def _list_active_jobs(redis: Any, tenant_id: str) -> list[dict]:
         return []
 
 
-async def _run_inline_ingestion_task(redis, job_id: str, *args) -> None:
+async def _run_inline_ingestion_task(redis: Any, job_id: str, *args: Any) -> None:
     """Execute ingestion in-process and persist job status to Redis for status polling."""
     from backend.worker import process_ingestion_task
 
@@ -233,7 +233,7 @@ async def _store_encrypted_byod_ref(
     return ref
 
 
-async def _dispatch_ingestion_job(request: Request, config, *args) -> dict:
+async def _dispatch_ingestion_job(request: Request, config: Any, *args: Any) -> dict:
     """Dispatch ingestion task either via in-process background task (inline) or ARQ Redis queue."""
     from backend import context as byod_context
 
@@ -275,15 +275,15 @@ async def _dispatch_ingestion_job(request: Request, config, *args) -> dict:
 
 
 def _register_ingestion_data_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.post("/api/admin/ingest")
     @limiter.limit(config.rate_limit_ingest)
     async def ingest_data(
         request: Request,
         ingest_request: IngestRequest,
         tenant_id: str = Depends(verify_infrastructure_access),
-    ):
+    ) -> Any:
         try:
             await asyncio.to_thread(check_tenant_hard_cap, tenant_id, get_config())
             await _ensure_schema_exists(
@@ -309,7 +309,7 @@ def _register_ingestion_data_routes(
         request: Request,
         memory_request: MemoryIngestRequest,
         tenant_id: str = Depends(verify_infrastructure_access),
-    ):
+    ) -> Any:
         try:
             await asyncio.to_thread(check_tenant_hard_cap, tenant_id, get_config())
             content_with_tag = f"The following is a verified long-term memory fact to be saved about the user:\n{memory_request.content}"
@@ -344,7 +344,7 @@ def _register_ingestion_data_routes(
         chunk_size: int = Form(800),
         chunk_overlap: int = Form(150),
         tenant_id: str = Depends(verify_infrastructure_access),
-    ):
+    ) -> Any:
         try:
             await asyncio.to_thread(check_tenant_hard_cap, tenant_id, get_config())
             MAX_FILE_SIZE = 50 * 1024 * 1024
@@ -413,15 +413,15 @@ def _register_ingestion_data_routes(
 
 
 def _register_ingestion_url_route(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.post("/api/admin/ingest/url")
     @limiter.limit(config.rate_limit_ingest)
     async def ingest_url(
         request: Request,
         url_request: UrlIngestRequest,
         tenant_id: str = Depends(verify_infrastructure_access),
-    ):
+    ) -> Any:
         from backend.security.ssrf import (
             SsrfBlockedError,
             fetch_external_url_safe,
@@ -497,14 +497,14 @@ def _register_ingestion_url_route(
 
 
 def _register_ingestion_status_and_schema_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.get("/api/admin/ingest/status/{job_id}")
     async def get_ingest_status(
         request: Request,
         job_id: str,
         tenant_id: str = Depends(verify_infrastructure_access),
-    ):
+    ) -> Any:
         from arq.jobs import Job, JobStatus
 
         redis = request.app.state.redis
@@ -540,7 +540,7 @@ def _register_ingestion_status_and_schema_routes(
     @app_router.get("/api/admin/schema")
     async def get_schema(
         request: Request, tenant_id: str = Depends(verify_infrastructure_access)
-    ):
+    ) -> Any:
         schema = await request.app.state.redis.get(f"tenant:{tenant_id}:schema")
         if schema:
             return json.loads(schema)
@@ -553,7 +553,7 @@ def _register_ingestion_status_and_schema_routes(
         request: Request,
         schema: SchemaDefinition,
         tenant_id: str = Depends(verify_infrastructure_access),
-    ):
+    ) -> Any:
         await request.app.state.redis.set(
             f"tenant:{tenant_id}:schema", schema.model_dump_json()
         )
@@ -565,7 +565,7 @@ def _register_ingestion_status_and_schema_routes(
         request: Request,
         data: AutoGenerateSchemaRequest,
         tenant_id: str = Depends(verify_infrastructure_access),
-    ):
+    ) -> Any:
         if len(data.description) > 20_000:
             raise HTTPException(
                 status_code=400, detail="Description exceeds maximum allowed length"
@@ -595,17 +595,17 @@ def _register_ingestion_status_and_schema_routes(
 
 
 def _register_ingestion_source_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> Any:
     @app_router.get("/api/admin/sources")
     async def list_sources(
         request: Request,
         tenant_id: str = Depends(verify_infrastructure_access),
-    ):
+    ) -> Any:
         """Return unified indexed sources inventory and active ingestion queue."""
         cfg = get_config()
 
-        def _list_sync():
+        def _list_sync() -> Any:
             neo4j = Neo4jStorageClient.from_config(cfg)
             qdrant = QdrantStorageClient.from_config(cfg)
             try:
@@ -632,13 +632,13 @@ def _register_ingestion_source_routes(
         source_id: str,
         category: str = "doc",
         tenant_id: str = Depends(verify_infrastructure_access),
-    ):
+    ) -> Any:
         """Delete a source from both Neo4j and Qdrant for the current tenant."""
         if not source_id:
             raise HTTPException(status_code=400, detail="source_id required")
         cfg = get_config()
 
-        def _delete_sync():
+        def _delete_sync() -> Any:
             neo4j = Neo4jStorageClient.from_config(cfg)
             qdrant = QdrantStorageClient.from_config(cfg)
             try:
@@ -666,13 +666,15 @@ def _register_ingestion_source_routes(
         request: Request,
         body: SourceReindexRequest,
         tenant_id: str = Depends(verify_infrastructure_access),
-    ):
+    ) -> Any:
         """Trigger a refresh/re-index for a repo, URL, or vulnerability feed."""
         if body.category == "feed":
             from backend.ingestion.vuln_intel import fetch_and_write_vuln_intel
+            from backend.storage.neo4j_client import Neo4jStorageClient
 
+            neo4j = Neo4jStorageClient.from_config(config)
             summary = await asyncio.to_thread(
-                fetch_and_write_vuln_intel, tenant_id=tenant_id
+                fetch_and_write_vuln_intel, neo4j, tenant_id=tenant_id
             )
             return {"status": "ok", "source_id": body.source_id, **summary}
 
@@ -739,8 +741,8 @@ def _register_ingestion_source_routes(
 
 
 def register_ingestion_routes(
-    app_router, get_tenant_id, verify_infrastructure_access, limiter, config
-):
+    app_router: Any, get_tenant_id: Any, verify_infrastructure_access: Any, limiter: Any, config: Any
+) -> None:
     """Register routes via cohesive sub-registrars."""
     _register_ingestion_data_routes(app_router, get_tenant_id, verify_infrastructure_access, limiter, config)
     _register_ingestion_url_route(app_router, get_tenant_id, verify_infrastructure_access, limiter, config)
