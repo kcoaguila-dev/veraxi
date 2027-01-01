@@ -55,12 +55,14 @@ def decrypt_user_tokens(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def token_expires_at_iso(expires_in: int | str | None) -> str | None:
+    """Convert a relative ``expires_in`` seconds value to an ISO-8601 UTC timestamp."""
     if not expires_in:
         return None
     return (datetime.now(UTC) + timedelta(seconds=int(expires_in))).isoformat()
 
 
 def user_token_expired(row: dict[str, Any]) -> bool:
+    """Return ``True`` if the stored user OAuth token expires within 60 seconds."""
     raw = row.get("user_token_expires_at")
     if not raw:
         return False
@@ -74,6 +76,7 @@ def user_token_expired(row: dict[str, Any]) -> bool:
 
 
 def list_installations(sb: Any, tenant_id: str) -> list[dict[str, Any]]:
+    """List all GitHub App installations linked to ``tenant_id``, newest first."""
     resp = (
         sb.table(INSTALLATIONS_TABLE)
         .select(_INSTALLATION_COLUMNS)
@@ -87,6 +90,7 @@ def list_installations(sb: Any, tenant_id: str) -> list[dict[str, Any]]:
 def get_installation(
     sb: Any, tenant_id: str, installation_id: int
 ) -> dict[str, Any] | None:
+    """Fetch a single GitHub App installation row for ``tenant_id`` and ``installation_id``."""
     resp = (
         sb.table(INSTALLATIONS_TABLE)
         .select(_INSTALLATION_COLUMNS)
@@ -125,6 +129,7 @@ def upsert_installation(
     user_token_expires_at: str | None = None,
     status: str = "active",
 ) -> dict[str, Any]:
+    """Create or update a tenant's GitHub App installation record."""
     existing = get_installation(sb, tenant_id, installation_id)
     now_iso = datetime.now(UTC).isoformat()
     payload: dict[str, Any] = {
@@ -173,6 +178,7 @@ def update_installation_status(
     repository_selection: str | None = None,
     permissions: dict[str, Any] | None = None,
 ) -> None:
+    """Update status, repository selection, or permissions across all rows for ``installation_id``."""
     payload: dict[str, Any] = {"updated_at": datetime.now(UTC).isoformat()}
     if status is not None:
         payload["status"] = status
@@ -189,6 +195,7 @@ def update_installation_status(
 
 
 def delete_installation_for_all_tenants(sb: Any, installation_id: int) -> None:
+    """Delete an uninstalled GitHub App installation and its linked repos across all tenants."""
     (
         sb.table(REPOS_TABLE)
         .delete()
@@ -204,6 +211,7 @@ def delete_installation_for_all_tenants(sb: Any, installation_id: int) -> None:
 
 
 def list_repos(sb: Any, tenant_id: str) -> list[dict[str, Any]]:
+    """List all connected GitHub repositories for ``tenant_id``."""
     resp = (
         sb.table(REPOS_TABLE)
         .select(_REPO_COLUMNS)
@@ -215,6 +223,7 @@ def list_repos(sb: Any, tenant_id: str) -> list[dict[str, Any]]:
 
 
 def get_repo(sb: Any, tenant_id: str, repo_full_name: str) -> dict[str, Any] | None:
+    """Fetch a single connected GitHub repository row by ``tenant_id`` and ``repo_full_name``."""
     resp = (
         sb.table(REPOS_TABLE)
         .select(_REPO_COLUMNS)
@@ -229,6 +238,7 @@ def get_repo(sb: Any, tenant_id: str, repo_full_name: str) -> dict[str, Any] | N
 def find_repos_by_installation_and_name(
     sb: Any, installation_id: int, repo_full_name: str
 ) -> list[dict[str, Any]]:
+    """Find all tenant repo rows matching ``installation_id`` and ``repo_full_name``."""
     resp = (
         sb.table(REPOS_TABLE)
         .select(_REPO_COLUMNS)
@@ -255,6 +265,7 @@ def upsert_repo(
     last_error: str | None = None,
     dependencies_snapshot: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    """Create or update a connected GitHub repository record for ``tenant_id``."""
     existing = get_repo(sb, tenant_id, repo_full_name)
     now_iso = datetime.now(UTC).isoformat()
     payload: dict[str, Any] = {
@@ -340,6 +351,7 @@ def update_repo_index_status(
 
 
 def delete_repo(sb: Any, tenant_id: str, repo_full_name: str) -> bool:
+    """Delete a connected repository row and return ``True`` if a row was removed."""
     resp = (
         sb.table(REPOS_TABLE)
         .delete()

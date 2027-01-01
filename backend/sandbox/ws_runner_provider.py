@@ -34,17 +34,21 @@ class RunnerRegistry:
         self.pending: dict[str, asyncio.Queue] = {}
 
     def register(self, tenant_id: str, websocket) -> None:
+        """Bind a connected runner ``websocket`` to ``tenant_id``."""
         self._sockets[tenant_id] = websocket
 
     def unregister(self, tenant_id: str, websocket=None) -> None:
+        """Remove ``tenant_id``'s runner socket if it matches ``websocket`` (or unconditionally)."""
         current = self._sockets.get(tenant_id)
         if websocket is None or current is websocket:
             self._sockets.pop(tenant_id, None)
 
     def get(self, tenant_id: str):
+        """Return the active runner websocket for ``tenant_id``, or ``None``."""
         return self._sockets.get(tenant_id)
 
     def is_connected(self, tenant_id: str) -> bool:
+        """Return ``True`` if a local runner is currently connected for ``tenant_id``."""
         return tenant_id in self._sockets
 
 
@@ -53,6 +57,8 @@ GLOBAL_REGISTRY = RunnerRegistry()
 
 
 class WsRunnerProvider(SandboxProvider):
+    """Sandbox provider that proxies workspace commands to a connected ``veraxi-runner`` over WebSocket."""
+
     provider_name = "local_runner"
 
     def __init__(self, settings: dict, secrets: dict | None = None, registry: RunnerRegistry | None = None):
@@ -116,6 +122,7 @@ class WsRunnerProvider(SandboxProvider):
 
     # -- provider API ---------------------------------------------------
     async def start_session(self, tenant_id: str, repo_url: str | None = None) -> SandboxSessionInfo:
+        """Open a logical sandbox session against ``tenant_id``'s connected local runner."""
         if not self.registry.is_connected(tenant_id):
             raise SandboxError("No veraxi-runner is connected for this tenant")
         info = SandboxSessionInfo(tenant_id=tenant_id, provider=self.provider_name, status="running")
@@ -132,6 +139,7 @@ class WsRunnerProvider(SandboxProvider):
         return info.tenant_id
 
     async def exec_command(self, session_id: str, cmd: str, cwd: str | None = None, timeout_sec: int = 120):
+        """Execute ``cmd`` on the remote runner and yield streaming ``ExecEvent`` chunks."""
         tenant_id = self._tenant_for(session_id)
         request_id = uuid.uuid4().hex
         queue: asyncio.Queue = asyncio.Queue()
@@ -175,23 +183,28 @@ class WsRunnerProvider(SandboxProvider):
                 info.touch()
 
     async def read_file(self, session_id: str, path: str) -> str:
+        """Read ``path`` from the runner workspace and return its UTF-8 content."""
         result = await self._request(self._tenant_for(session_id), "read_file", {"path": path})
         return str(result.get("content") or result.get("value") or "")
 
     async def write_file(self, session_id: str, path: str, content: str) -> None:
+        """Write ``content`` to ``path`` inside the runner workspace."""
         await self._request(self._tenant_for(session_id), "write_file", {"path": path, "content": content})
 
     async def get_diff(self, session_id: str) -> str:
+        """Return the current ``git diff`` from the runner workspace."""
         result = await self._request(self._tenant_for(session_id), "diff", {})
         return str(result.get("diff") or result.get("value") or "")
 
     async def stop_session(self, session_id: str) -> None:
+        """Release local tracking state for ``session_id``."""
         self._infos.pop(session_id, None)
 
     # -- live LSP sidecar RPCs (ADR-0009) -------------------------------
     async def lsp_start(
         self, tenant_id: str, *, language: str | None = None, path: str | None = None
     ) -> dict:
+        """Start an LSP server on ``tenant_id``'s runner for ``language`` or ``path``."""
         return await self._request(
             tenant_id, "lsp_start", {"language": language, "path": path}
         )
@@ -207,6 +220,7 @@ class WsRunnerProvider(SandboxProvider):
         content: str | None = None,
         params: dict | None = None,
     ) -> dict:
+        """Send an LSP JSON-RPC request to ``tenant_id``'s runner and return the result."""
         return await self._request(
             tenant_id,
             "lsp_request",
@@ -223,9 +237,11 @@ class WsRunnerProvider(SandboxProvider):
     async def lsp_notify(
         self, tenant_id: str, *, path: str, method: str, params: dict | None = None
     ) -> dict:
+        """Send a one-way LSP notification to ``tenant_id``'s runner."""
         return await self._request(
             tenant_id, "lsp_notify", {"path": path, "method": method, "params": params}
         )
 
     async def lsp_stop(self, tenant_id: str, *, language: str | None = None) -> dict:
+        """Stop the running LSP server(s) on ``tenant_id``'s runner."""
         return await self._request(tenant_id, "lsp_stop", {"language": language})
