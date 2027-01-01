@@ -27,7 +27,7 @@ def apply_sql_file(conn: psycopg.Connection, path: Path) -> None:
 def postgres_dsn() -> Iterator[str]:
     """Start an ephemeral postgres:15-alpine container via Testcontainers."""
     try:
-        from testcontainers.postgres import PostgresContainer
+        from testcontainers.community.postgres import PostgresContainer
     except ImportError as exc:
         pytest.skip(f"testcontainers[postgres] not available: {exc}")
 
