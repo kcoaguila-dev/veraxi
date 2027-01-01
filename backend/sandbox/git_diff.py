@@ -18,6 +18,7 @@ import base64
 import posixpath
 import re
 import shlex
+from typing import Any
 
 LANGUAGE_BY_EXTENSION: dict[str, str] = {
     ".py": "python",
@@ -95,7 +96,7 @@ def language_for_path(path: str) -> str:
     return ext.lstrip(".") or "text"
 
 
-async def _gather(provider, session_id: str, cmd: str, timeout_sec: int = 60):
+async def _gather(provider: Any, session_id: str, cmd: str, timeout_sec: int = 60) -> tuple[str, str, int | None]:
     """Collect one provider exec into ``(stdout, stderr, exit_code)``."""
     stdout_parts: list[str] = []
     stderr_parts: list[str] = []
@@ -110,7 +111,7 @@ async def _gather(provider, session_id: str, cmd: str, timeout_sec: int = 60):
     return "".join(stdout_parts), "".join(stderr_parts), exit_code
 
 
-async def get_repo_root(provider, session_id: str) -> str:
+async def get_repo_root(provider: Any, session_id: str) -> str:
     """Return the repo root inside the session or raise NotGitRepoError."""
     stdout, stderr, exit_code = await _gather(
         provider, session_id, "git rev-parse --show-toplevel"
@@ -124,7 +125,7 @@ async def get_repo_root(provider, session_id: str) -> str:
     return root
 
 
-def validate_repo_paths(paths, repo_root: str) -> list[str]:
+def validate_repo_paths(paths: Any, repo_root: str) -> list[str]:
     """Validate user paths and return repo-relative POSIX paths.
 
     Strict, fail-closed rules: the list must be non-empty; every path
@@ -144,7 +145,7 @@ def validate_repo_paths(paths, repo_root: str) -> list[str]:
     return validated
 
 
-def _validate_one_path(raw, root: str) -> str:
+def _validate_one_path(raw: Any, root: str) -> str:
     if not isinstance(raw, str) or not raw.strip():
         raise PathValidationError("path must not be empty")
     if "\x00" in raw:
@@ -323,7 +324,7 @@ def build_diff_summary(
     }
 
 
-async def collect_session_diff(provider, session_id: str, turn_id: str = "") -> dict:
+async def collect_session_diff(provider: Any, session_id: str, turn_id: str = "") -> dict:
     """Run the read-only git commands and build the diff summary."""
     await get_repo_root(provider, session_id)
     numstat, stderr, exit_code = await _gather(
@@ -366,7 +367,7 @@ async def collect_session_diff(provider, session_id: str, turn_id: str = "") -> 
     return summary
 
 
-async def git_add_paths(provider, session_id: str, rel_paths: list[str]) -> None:
+async def git_add_paths(provider: Any, session_id: str, rel_paths: list[str]) -> None:
     """Stage each validated path (``git add -- <path>`` per file)."""
     for rel in rel_paths:
         _out, stderr, exit_code = await _gather(
@@ -379,7 +380,7 @@ async def git_add_paths(provider, session_id: str, rel_paths: list[str]) -> None
             )
 
 
-async def git_revert_paths(provider, session_id: str, rel_paths: list[str]) -> None:
+async def git_revert_paths(provider: Any, session_id: str, rel_paths: list[str]) -> None:
     """Revert each validated path to its ``HEAD`` state.
 
     Files present in ``HEAD`` are restored with
@@ -421,7 +422,7 @@ async def git_revert_paths(provider, session_id: str, rel_paths: list[str]) -> N
 
 
 async def git_apply_hunk_patch(
-    provider,
+    provider: Any,
     session_id: str,
     rel_path: str,
     hunk_lines: list[str],
@@ -449,7 +450,7 @@ async def git_apply_hunk_patch(
         )
 
 
-async def git_commit(provider, session_id: str, message: str) -> None:
+async def git_commit(provider: Any, session_id: str, message: str) -> None:
     """Commit staged files with the user's message. NEVER pushes."""
     _out, stderr, exit_code = await _gather(
         provider, session_id, f"git commit -m {shlex.quote(message)}"

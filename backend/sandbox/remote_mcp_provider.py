@@ -12,6 +12,7 @@ decrypted per-tenant secrets.
 """
 
 import logging
+from typing import Any
 
 import sentry_sdk
 from backend.sandbox.base import (
@@ -33,7 +34,7 @@ _DEFAULT_TOOLS = {
 }
 
 
-def _result_text(result) -> str:
+def _result_text(result: Any) -> str:
     """Extract plain text from an MCP SDK call result / plain value."""
     if result is None:
         return ""
@@ -63,7 +64,7 @@ class RemoteMcpProvider(SandboxProvider):
 
     provider_name = "remote_mcp"
 
-    def __init__(self, settings: dict, secrets: dict | None = None, tool_caller=None):
+    def __init__(self, settings: dict, secrets: dict | None = None, tool_caller: Any = None) -> None:
         super().__init__(settings, secrets)
         cfg = self.settings.get("config") or {}
         self.url = str(cfg.get("url") or cfg.get("mcp_url") or "")
@@ -94,7 +95,7 @@ class RemoteMcpProvider(SandboxProvider):
         except SsrfBlockedError as e:
             raise SandboxError(str(e)) from e
 
-    async def _call(self, logical_name: str, args: dict):
+    async def _call(self, logical_name: str, args: dict) -> Any:
         self._validate()
         tool_name = self.tool_names[logical_name]
         if self._tool_caller is not None:
@@ -126,7 +127,7 @@ class RemoteMcpProvider(SandboxProvider):
         if session_id not in self._infos:
             raise SandboxError(f"Unknown remote MCP session {session_id}")
 
-    async def exec_command(self, session_id: str, cmd: str, cwd: str | None = None, timeout_sec: int = 120):
+    async def exec_command(self, session_id: str, cmd: str, cwd: str | None = None, timeout_sec: int = 120) -> Any:
         """Invoke the remote MCP ``exec`` tool and yield ``ExecEvent`` chunks."""
         self._check(session_id)
         try:
