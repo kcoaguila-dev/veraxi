@@ -190,6 +190,8 @@ def test_nightly_reconciler_iterates_all_distinct_tenants(monkeypatch) -> None:
                 return [{"tenant_id": "tenant-1"}, {"tenant_id": "tenant-2"}]
             return []
 
+        execute_read = execute_query
+
     class _EmptyQdrant:
         client = _FakeQdrantRawClient([[]])
 
